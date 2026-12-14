@@ -9,6 +9,7 @@
     "chatflow": "node --env-file-if-exists=.env src/chatflow-cli.ts",
     "tune-retrieval": "node --env-file-if-exists=.env src/tune-cli.ts",
     "smoke": "node --env-file-if-exists=.env src/smoke-cli.ts",
+    "demo-shop": "node --env-file-if-exists=.env src/demo-shop-cli.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run"
   },
