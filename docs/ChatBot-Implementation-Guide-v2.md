@@ -363,6 +363,7 @@ flowchart LR
 - **Tasks:** `evals/runners/dify.ts` runs `evals/dataset.jsonl` against the Dify API (blocking mode), stores answers, sources, latency and token usage; scores with the shared scorer (`evals/score.ts`, §10.2). Run with Haiku and with Sonnet.
 - **Report** `evals/reports/<date>-track-a.md`: metrics per category and model; **measured** tokens per answer (replaces the assumption in §9); typical failure types; time spent on Track A in hours; what Dify made easy or hard. This is the A-vs-B "speed and complexity" comparison the owner wants.
 - **Done when:** the report exists, the owner has read it, and the Dify workspace is switched off (or scheduled to be).
+- **Implemented (A-06):** `pnpm evals run --target dify --model haiku|sonnet` (`evals/src/runners/dify.ts`), `pnpm evals score` (`evals/src/score/`: deterministic checks + Claude Sonnet 5.5 judge with structured output; schemas in `packages/contracts`), `pnpm evals report`. Results 2026-12-14: Sonnet 55/56, Haiku 50/56; both 0 blocking failures; Haiku product correctness 85 % (target 90 %); TTFT p95 2.7 s / 3.7 s (target 2.5 s); LLM cost per answer $0.00026 (Haiku) / $0.0053 (Sonnet). Report: `evals/reports/2026-12-15-track-a.md`.
 
 **Track A timeline:** A-01–A-03 1–2 days → A-04–A-05 1–2 days → A-06 1 day.
 
@@ -488,6 +489,8 @@ Repository layout (stack doc §5.3, extended):
 ### 9.2 Cost per answer (assumption until Track A measures it)
 
 Guide v1 assumed about 6,700 input tokens (1,500 cached system prompt, 3,600 retrieved context, 1,500 history, 100 question) and 500 output tokens per answer. That gives about **$0.0008 per answer with Haiku 5.5**, **$0.016 with Sonnet 5.5**, and **≈ $0.0053 with a 70% Haiku / 30% Sonnet mix**. Product cards are usually shorter than document chunks, so the real number may be lower. **A-06 replaces this assumption with measured values.**
+
+**Measured in A-06 (2026-12-14, Track A, final turn incl. follow-up rewrite and history):** about 1,300 cost-equivalent input and 250–280 output tokens per answer: **$0.00026 with Haiku 5.5, $0.0053 with Sonnet 5.5, ≈ $0.0018 for the 70/30 mix**, 3–4× below the assumption. Voyage reranking adds an estimated ≈ $0.0003 per answer when it runs three times as in Dify. The §9.3 table below still uses the assumption; with the measured prices divide it by about 3 (see `evals/reports/2026-12-15-track-a.md`).
 
 > The v1 tables per "100 / 1,000 / 10,000 users" (and the same numbers on deck slide 8) were based on an **employee** profile (50% active per working day, 4 questions each). They do not describe shopper traffic and are not used any more. Use the per-shop view below.
 
