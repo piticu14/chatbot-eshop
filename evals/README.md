@@ -89,11 +89,9 @@ Fields beyond the guide's §5.5 examples, all defined in `packages/contracts/src
 
 Review checklist:
 
-- [ ] The questions sound like real shoppers (Czech wording, typical topics).
-- [ ] Reference answers and policy facts are what we want the bot to say.
-- [ ] Refusal cases (`unanswerable`, `out_of_scope`) really should be refused.
-- [ ] The §10.2 targets stay as initial targets until the Track A baseline exists.
+- [x] The questions sound like real shoppers (Czech wording, typical topics). Good enough for testing.
+- [x] Reference answers and policy facts are what we want the bot to say. The invented policies are fine for now.
+- [x] Refusal cases (`unanswerable`, `out_of_scope`) really should be refused. The bot answers only questions about the e-shop (ADR 0001).
+- [x] The §10.2 targets stay as initial targets until the Track A baseline exists.
 
-Signed off by: ______________________  Date: __________
-
-(Approving the S-02 PR counts as sign-off; replace this line with the name and date.)
+Signed off by: the product owner (quality owner, D-10)  Date: 2026-12-14

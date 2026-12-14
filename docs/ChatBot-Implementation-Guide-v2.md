@@ -74,7 +74,7 @@ Claude Code **MUST NOT** guess open decisions. If one is open, use the default, 
 | D-07 | Languages | Decided (default) | Czech first, English second. Answer in the shopper's language. |
 | D-08 | Actions | Decided (default) | Answer + read-only tools. "Add to cart" is a client-side event that always needs the shopper's click. |
 | D-09 | Hosting | Open | **B default:** one EU VM (e.g. Hetzner) for the pilot running Postgres, Redis, Qdrant, API and worker in Docker; widget on a CDN. **A default:** Dify Cloud (the data is public catalogue data), or self-hosted Dify on a 16 GB VM if Cloud limits get in the way (§7, A-02). |
-| D-10 | Owner of answer quality (signs off dataset and targets) | Open | **Default:** the product owner (the repository owner). |
+| D-10 | Owner of answer quality (signs off dataset and targets) | **Decided** | The product owner (the repository owner). Confirmed 14 Dec 2026 (S-02 sign-off). |
 | D-11 | Pricing model for merchants | Open | Not blocking until B-14. Must keep LLM cost per conversation below the price (§9). |
 | D-12 | Budget | Open | **Default:** pilot cap $50/month on the Claude API, spend alert at $25; Start tier is enough until real merchants arrive. |
 | D-13 | Platform order | Decided | Generic (script tag + feed + crawler) → order-lookup webhook → Shoptet → Shopify → WooCommerce. |

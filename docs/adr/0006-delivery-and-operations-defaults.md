@@ -20,9 +20,9 @@ to be updated when the owner decides.
   the way.
 - No cloud resources are created without the owner's approval.
 
-**D-10 Owner of answer quality (open).**
-`ASSUMPTION:` the product owner (the repository owner). They sign off the evaluation dataset (S-02) and
-the targets in guide §10.2 after the baseline.
+**D-10 Owner of answer quality (decided 2026-12-14).** The product owner (the repository owner). They
+signed off the evaluation dataset in S-02, and they confirm the targets in guide §10.2 after the Track A
+baseline.
 
 **D-11 Pricing model for merchants (open, not blocking until B-14).**
 `ASSUMPTION:` none chosen yet. The constraint is fixed: plan prices must cover the LLM cost per

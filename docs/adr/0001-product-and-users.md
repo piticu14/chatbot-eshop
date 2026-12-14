@@ -31,6 +31,11 @@ guide v2 and `docs/DOCUMENT-MAP.md` resolve it.
 5. **Actions (D-08, decided default).** Answers plus **read-only** tools. "Add to cart" is a client-side
    event (`EshopChat.on('add_to_cart', …)`) that always needs the shopper's click. No tool writes to the
    shop's backend in the MVP.
+6. **Topic scope (owner decision, 2026-12-14).** The bot answers **only questions about the e-shop**:
+   its products, its policies and its orders. Everything else is politely refused, with a pointer back to
+   what the bot can help with. This includes homework, coding, weather, general knowledge and
+   competitors' prices. It applies to the system prompt (A-04, B-07) and the topic guard (B-08). It is
+   measured by the `out_of_scope` cases.
 
 ## Alternatives considered
 

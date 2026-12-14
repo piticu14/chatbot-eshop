@@ -27,7 +27,7 @@ the old one (or update the status line); do not silently rewrite history.
 | D-07 Languages | Decided (default) | 0001 |
 | D-08 Actions | Decided (default) | 0001 |
 | D-09 Hosting | Open | 0006 (`ASSUMPTION:`) |
-| D-10 Quality owner | Open | 0006 (`ASSUMPTION:`) |
+| D-10 Quality owner | Decided 2026-12-14 | 0006 |
 | D-11 Pricing | Open, not blocking until B-14 | 0006 (`ASSUMPTION:`) |
 | D-12 Budget | Open | 0006 (`ASSUMPTION:`) |
 | D-13 Platform order | Decided | 0006 |
