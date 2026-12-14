@@ -53,7 +53,7 @@ sending real data to external services, changing infrastructure, deleting files.
 - `pnpm i` · `pnpm turbo build test lint typecheck`
 - `pnpm --filter widget dev` · `pnpm --filter api dev`
 - `docker compose -f infra/docker-compose.yml up -d`
-- Track A: `pnpm --filter prototype-dify ingest` · evaluation: `pnpm evals run --target dify|api`
+- Track A: `pnpm --filter prototype-dify ingest` · `… chatflow` (DSL for import) · `… tune-retrieval` · `… smoke` · evaluation: `pnpm evals run --target dify|api`
 
 ## What the owner provides (and when)
 - Now (S-02): demo shop catalogue feed and policy pages, or approval to generate a synthetic demo catalogue; 40–60 real shopper questions if available.
