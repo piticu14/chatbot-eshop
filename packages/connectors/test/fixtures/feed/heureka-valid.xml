@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<SHOP>
+  <SHOPITEM>
+    <ITEM_ID>A-1</ITEM_ID>
+    <PRODUCTNAME>TrailCo   Trail X  běžecké boty, vel. 42</PRODUCTNAME>
+    <PRODUCT>TrailCo Trail X běžecké boty, vel. 42 – osobní odběr</PRODUCT>
+    <DESCRIPTION><![CDATA[<p>Nepromokavá&nbsp;bota pro <strong>trail</strong>.</p><ul><li>Drop 8&nbsp;mm</li><li>Hmotnost 310 g</li></ul><script>alert('x')</script><!-- interní poznámka --> Cena &amp; kvalita &eacute;]]></DESCRIPTION>
+    <URL>https://shop.example/p/trail-x?velikost=42</URL>
+    <IMGURL>https://shop.example/img/trail-x.jpg</IMGURL>
+    <PRICE_VAT>1290,50</PRICE_VAT>
+    <MANUFACTURER>TrailCo</MANUFACTURER>
+    <CATEGORYTEXT>Heureka.cz | Sport | Běh | Běžecké boty</CATEGORYTEXT>
+    <EAN>2000000010014</EAN>
+    <DELIVERY_DATE>0</DELIVERY_DATE>
+    <ITEMGROUP_ID>G-1</ITEMGROUP_ID>
+    <PARAM><PARAM_NAME>Velikost</PARAM_NAME><VAL>42</VAL></PARAM>
+    <PARAM><PARAM_NAME>Barva</PARAM_NAME><VAL>černá</VAL></PARAM>
+    <PARAM><PARAM_NAME>Barva</PARAM_NAME><VAL>oranžová</VAL></PARAM>
+    <DELIVERY><DELIVERY_ID>PPL</DELIVERY_ID><DELIVERY_PRICE>99</DELIVERY_PRICE></DELIVERY>
+  </SHOPITEM>
+  <SHOPITEM>
+    <ITEM_ID>A-2</ITEM_ID>
+    <PRODUCTNAME>TrailCo Trail X běžecké boty, vel. 43</PRODUCTNAME>
+    <URL>https://shop.example/p/trail-x?velikost=43</URL>
+    <PRICE_VAT>1 290.50</PRICE_VAT>
+    <CATEGORYTEXT>Sport | Běh | Běžecké boty</CATEGORYTEXT>
+    <DELIVERY_DATE>5</DELIVERY_DATE>
+    <ITEMGROUP_ID>G-1</ITEMGROUP_ID>
+    <PARAM><PARAM_NAME>Velikost</PARAM_NAME><VAL>43</VAL></PARAM>
+  </SHOPITEM>
+  <SHOPITEM>
+    <ITEM_ID>B-1</ITEM_ID>
+    <PRODUCTNAME>Expedition 2 stan</PRODUCTNAME>
+    <DESCRIPTION>&lt;p&gt;Stan do sněhu &amp;amp; větru&lt;/p&gt;</DESCRIPTION>
+    <URL>https://shop.example/p/expedition-2</URL>
+    <PRICE_VAT>11990</PRICE_VAT>
+    <DELIVERY_DATE>2027-03-01</DELIVERY_DATE>
+  </SHOPITEM>
+  <SHOPITEM>
+    <ITEM_ID>C-1</ITEM_ID>
+    <PRODUCT>Čelovka Spark 200</PRODUCT>
+    <URL>https://shop.example/p/spark-200</URL>
+    <PRICE_VAT>399</PRICE_VAT>
+    <DELIVERY_DATE></DELIVERY_DATE>
+  </SHOPITEM>
+</SHOP>

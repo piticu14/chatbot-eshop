@@ -1,0 +1,7 @@
+﻿kod;nazev;popis;odkaz;cena;puvodni_cena;dostupnost;znacka;kategorie;velikost;barva
+CSV-1;Běžecké boty Trail X;"<p>Bota; nepromokavá &amp; lehká</p>";https://shop.example/p/csv-1;1 290,50;1 590;skladem;TrailCo;Sport > Běh;42;černá
+CSV-2;Stan Duo 2;Dvouplášťový stan;https://shop.example/p/csv-2;3490;;3;NordPeak;Sport > Kempování;;
+CSV-3;Spacák Winter;;https://shop.example/p/csv-3;2990;;Vyprodáno;;;;
+CSV-4;Chybí sloupce
+CSV-5;Bez odkazu;;;100;;skladem;;;;
+CSV-6;Neznámá dostupnost;;https://shop.example/p/csv-6;50;;na objednávku;;;;

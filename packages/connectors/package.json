@@ -5,9 +5,19 @@
   "description": "Connector contract and adapters: feed parser (S-03), later crawler, push, platforms",
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
   },
   "devDependencies": {
-    "typescript": "7.0.2"
+    "@types/node": "26.6.12",
+    "@types/sax": "1.2.7",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@eshop-chat/contracts": "workspace:*",
+    "csv-parse": "7.0.3",
+    "entities": "9.0.0",
+    "sax": "1.6.1"
   }
 }

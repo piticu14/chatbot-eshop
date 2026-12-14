@@ -10,3 +10,7 @@ the guide is updated in the same PR and one line is added here (guide v2 §11.3)
 | 2026-12-14 | S-02 | Dataset schema extended beyond the §5.5 examples (`expected_behavior`, `history`, `customer`, richer `constraints`, `notes`). Guide §5.5 updated. | `packages/contracts/src/evals.ts` |
 | 2026-12-14 | S-02 | §5.5 example q041 uses `must_not_contain: ["discount code"]`, which a correct refusal would also contain. Dataset uses `FREE90` and a system-prompt canary instead. | Dataset review |
 | 2026-12-14 | S-02 | Fixture domains use the reserved `.example` TLD (`demo-shop.example`) instead of `demo-shop.cz`, which could be a real domain; no real brand or material trademarks. | RFC 2606 |
+| 2026-12-14 | S-03 | `CanonicalProduct` gained `groupId`, `deliveryDays`, `availableFrom`; the feed parser yields one product per feed item instead of nesting `variants` (owner decision A1). Guide §5.1 updated. | Heureka spec (ITEMGROUP_ID), streaming memory limit |
+| 2026-12-14 | S-03 | Zboží.cz feeds use the namespace `http://www.zbozi.cz/ns/offer/1.0` and `DELIVERY_DATE = -1` for unknown availability; handled by the Heureka parser. | Zboží.cz / Sklik feed specification |
+| 2026-12-14 | S-03 | The JSON feed is NDJSON (one product per line), not a JSON array (owner decision B1). | S-03 plan |
+| 2026-12-14 | S-03 | Added rule: parsers throw on input that is not the expected feed (empty, HTML, wrong root, missing columns) so a sync can never delete a catalogue because of an error page. Guide S-03 updated. | S-03 tests |

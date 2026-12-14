@@ -1,0 +1,4 @@
+g:id	title	description	link	price	sale_price	availability	brand	item_group_id	color	size	product_type
+G1-42	Trail X running shoes, size 42	Waterproof trail shoe.	https://shop.example/p/trail-x?size=42	2290.00 CZK	1990.00 CZK	in stock	TrailCo	G1	Black	42	Sport > Running > Shoes
+G2	Expedition 2 tent		https://shop.example/p/expedition-2	11990.00 CZK		out of stock					
+G5	Short row

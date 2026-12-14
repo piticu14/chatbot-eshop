@@ -1,0 +1,6 @@
+{"externalId":"J-1","name":"Čelovka Beam 450","url":"https://shop.example/p/beam","price":{"amount":899,"currency":"CZK","vatIncluded":true},"availability":"in_stock","attributes":{"Svítivost":"450 lm"}}
+
+{"externalId":"J-BROKEN", "name":
+{"externalId":"J-NEG","name":"Záporná cena","url":"https://shop.example/p/neg","price":{"amount":-5,"currency":"CZK","vatIncluded":true},"availability":"in_stock"}
+{"externalId":"J-2","name":"  Lahev   Steel  ","description":"<p>Nerezová&nbsp;lahev</p>","url":"https://shop.example/p/steel","price":{"amount":390,"currency":"CZK","vatIncluded":true},"availability":"preorder","availableFrom":"2027-01-10","groupId":"STEEL"}
+{"externalId":"J-EXTRA","name":"Neznámé pole","url":"https://shop.example/p/x","price":{"amount":1,"currency":"CZK","vatIncluded":true},"availability":"in_stock","discount":"FREE90"}

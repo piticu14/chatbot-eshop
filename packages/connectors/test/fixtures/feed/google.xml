@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
+  <channel>
+    <title>Demo shop</title>
+    <link>https://shop.example</link>
+    <description>Google Merchant feed</description>
+    <item>
+      <g:id>G1-42</g:id>
+      <g:title>Trail X running shoes, size 42</g:title>
+      <g:description>Waterproof &lt;b&gt;trail&lt;/b&gt; shoe.</g:description>
+      <g:link>https://shop.example/p/trail-x?size=42</g:link>
+      <g:image_link>https://shop.example/img/trail-x.jpg</g:image_link>
+      <g:price>2290.00 CZK</g:price>
+      <g:sale_price>1990.00 CZK</g:sale_price>
+      <g:availability>in_stock</g:availability>
+      <g:brand>TrailCo</g:brand>
+      <g:gtin>2000000010014</g:gtin>
+      <g:mpn>TRX-42</g:mpn>
+      <g:item_group_id>G1</g:item_group_id>
+      <g:color>Black</g:color>
+      <g:size>42</g:size>
+      <g:gender>male</g:gender>
+      <g:product_type>Sport &gt; Running &gt; Shoes</g:product_type>
+      <g:product_detail><g:section_name>Specs</g:section_name><g:attribute_name>Drop</g:attribute_name><g:attribute_value>8 mm</g:attribute_value></g:product_detail>
+      <g:product_detail><g:section_name>Specs</g:section_name><g:attribute_name>Weight</g:attribute_name><g:attribute_value>310 g</g:attribute_value></g:product_detail>
+    </item>
+    <item>
+      <g:id>G2</g:id>
+      <title>Expedition 2 tent</title>
+      <link>https://shop.example/p/expedition-2</link>
+      <g:price>11990.00 CZK</g:price>
+      <g:availability>preorder</g:availability>
+      <g:availability_date>2027-01-15T10:00+0100</g:availability_date>
+      <g:google_product_category>Sporting Goods &gt; Outdoor Recreation &gt; Camping &amp; Hiking &gt; Tents</g:google_product_category>
+    </item>
+    <item>
+      <g:id>G3</g:id>
+      <g:title>Spark 200 headlamp</g:title>
+      <g:link>https://shop.example/p/spark-200</g:link>
+      <g:price>16.50 EUR</g:price>
+      <g:availability>backorder</g:availability>
+      <g:google_product_category>2878</g:google_product_category>
+    </item>
+    <item>
+      <g:id>G4-NO-LINK</g:id>
+      <g:title>No link</g:title>
+      <g:price>10.00 CZK</g:price>
+    </item>
+  </channel>
+</rss>

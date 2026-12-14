@@ -206,6 +206,22 @@ CanonicalOrder = {
 }
 ```
 
+**Binding implementation (S-03):** `packages/contracts/src/catalog.ts` and `feeds.ts`. Additions to the shape above:
+
+| Addition | Meaning |
+|---|---|
+| `groupId?` | Variant group (`ITEMGROUP_ID`, `item_group_id`). Feeds yield **one product per feed item**; variants are grouped downstream, so the parser never buffers the feed. |
+| `deliveryDays?` | Days to dispatch when not in stock |
+| `availableFrom?` | Pre-order release date, `YYYY-MM-DD` |
+| `contentHash` | `"sha256:<hex>"` over the normalised fields, excluding `updatedAt` |
+
+Further rules:
+- **Strict objects.** Unknown fields are rejected, and `CanonicalOrder` therefore cannot carry extra data.
+- **URLs** must be `http`/`https`.
+- **Availability mapping for Heureka/Zboží:** `DELIVERY_DATE` `0` → `in_stock`; a number n → `out_of_stock` with `deliveryDays: n`; a date → `preorder`; empty or `-1` → `unknown`.
+- **Availability mapping for Google:** `backorder` → `out_of_stock`.
+- **Our JSON feed** is NDJSON: one `JsonFeedProductSchema` object per line.
+
 ### 5.2 Database (Track B, Drizzle, Postgres 17+, RLS on every tenant table)
 
 | Table | Key columns |
@@ -290,6 +306,10 @@ Categories: `product_search` (with constraints), `product_detail`, `comparison`,
 - **Goal:** the first reusable code: used by Track A ingestion and Track B connectors.
 - **Tasks:** Zod schemas from §5.1 in `packages/contracts`. `packages/connectors/feed`: streaming parsers for Heureka/Zboží XML, Google Merchant XML/TSV, CSV (configurable column mapping) and the JSON feed schema → `AsyncIterable<CanonicalProduct>`. HTML stripping, whitespace normalisation, `contentHash`. Handle big feeds as streams (no full DOM in memory).
 - **Done when:** Vitest tests with recorded feed fixtures (valid, broken XML, missing fields, 50k-item synthetic feed under 200 MB RAM) pass.
+- **Implemented (S-03):**
+  - **Bad items** are reported through `onIssue` and skipped.
+  - **A malformed or truncated feed** throws `FeedParseError` after yielding the valid items before the error.
+  - **Input that is not the expected feed** (empty body, HTML error page, wrong XML root, missing CSV columns, non-JSON NDJSON) also throws, so a sync never mistakes it for "0 products" and deletes the catalogue.
 
 ### S-04 Data protection basics
 - **Goal:** know what data flows where before real shopper traffic.
