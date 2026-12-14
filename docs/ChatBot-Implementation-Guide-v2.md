@@ -73,7 +73,7 @@ Claude Code **MUST NOT** guess open decisions. If one is open, use the default, 
 | D-06 | Demo shop for Track A and the first B pilot | Open | **Default:** our own demo shop with a public product feed. If none exists, a synthetic Czech catalogue (200–1,000 products) plus 10–20 policy pages on a static demo site. |
 | D-07 | Languages | Decided (default) | Czech first, English second. Answer in the shopper's language. |
 | D-08 | Actions | Decided (default) | Answer + read-only tools. "Add to cart" is a client-side event that always needs the shopper's click. |
-| D-09 | Hosting | Open | **B default:** one EU VM (e.g. Hetzner) for the pilot running Postgres, Redis, Qdrant, API and worker in Docker; widget on a CDN. **A default:** Dify Cloud (the data is public catalogue data), or self-hosted Dify on a 16 GB VM if Cloud limits get in the way (§7, A-02). |
+| D-09 | Hosting | Open | **B default:** one EU VM (e.g. Hetzner) for the pilot running Postgres, Redis, Qdrant, API and worker in Docker; widget on a CDN. **A:** decided in A-01 – self-hosted Dify 1.21.0 in Docker on the owner's workstation, loopback only (ADR 0003, `prototype-dify/HOSTING.md`). |
 | D-10 | Owner of answer quality (signs off dataset and targets) | **Decided** | The product owner (the repository owner). Confirmed 14 Dec 2026 (S-02 sign-off). |
 | D-11 | Pricing model for merchants | Open | Not blocking until B-14. Must keep LLM cost per conversation below the price (§9). |
 | D-12 | Budget | Open | **Default:** pilot cap $50/month on the Claude API, spend alert at $25; Start tier is enough until real merchants arrive. |
@@ -336,6 +336,7 @@ flowchart LR
 - **Self-hosted (fallback):** Docker Compose on a 16 GB VM, pinned release tag (never `latest`), TLS, console restricted to our IP.
 - **Licence note** goes into ADR 0003: one own demo shop only.
 - **Done when:** the workspace exists and the ADR is updated.
+- **Implemented (A-01):** owner chose **local self-hosting**: Dify `1.21.0` from a checkout outside the repo (`~/dify`), Docker Compose on the owner's WSL2 workstation, all published ports bound to `127.0.0.1` via `docker-compose.override.yaml`, every default secret replaced. No TLS or IP allowlist is needed while nothing listens beyond loopback; A-05 decides how the demo page is reached from a phone. Runbook and image digests: `prototype-dify/HOSTING.md`.
 
 ### A-02 Models
 - **Tasks:** install the Anthropic provider plugin; `claude-haiku-5-5` and `claude-sonnet-5-5` (check IDs against the live model list); embeddings Voyage `voyage-4`; optional rerank `rerank-2.5-lite`. Set a spend limit on the Anthropic workspace used by Dify (D-12). **Before the first Voyage call, the Voyage organisation must opt out of training** (`docs/architecture/data-protection.md` §3.2).

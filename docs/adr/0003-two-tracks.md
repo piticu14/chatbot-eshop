@@ -39,14 +39,26 @@ commercial licence from LangGenius (tenant = workspace). We still want fast, mea
 on a static demo site. Includes one deliberately poisoned product description (S-02). Owner to confirm in
 S-02.
 
+**A-01 hosting (owner decision, 2026-12-14).**
+Track A runs **self-hosted Dify 1.21.0 in Docker on the owner's workstation**, published on `127.0.0.1` only,
+with every default secret replaced by a fresh value. Runbook, pinned image digests and switch-off commands:
+`prototype-dify/HOSTING.md`. The data is public catalogue data from one demo shop, so a local instance is
+enough. It avoids a Dify Cloud account and its document and rate limits, and costs nothing. The licence note
+above still applies: one own demo shop, never a second merchant.
+
 ## Alternatives considered
 
 - **Only Track B.** Rejected: no early real-world numbers. The §9 cost model would stay an assumption
   until week 5.
 - **Dify as the product.** Rejected: licence (multi-tenant clause), and no control over tenant isolation,
   widget or billing.
-- **Self-hosted Dify from the start.** Rejected as the default: slower to set up. Dify Cloud is fine
+- **Self-hosted Dify from the start.** Rejected as the S-01 default: slower to set up. Dify Cloud is fine
   because Track A uses only public catalogue data. Self-hosting stays the fallback (D-09).
+  *Superseded in A-01:* the owner chose a local self-hosted instance (see "A-01 hosting").
+- **Dify Cloud (A-01).** Not chosen: needs an account and a paid plan for the document limit (500 on
+  Professional), plus a shared 300 RPM per workspace.
+- **Self-hosted on a 16 GB cloud VM (A-01).** Not chosen: a cloud resource with TLS and an IP allowlist to
+  manage for a few days of prototyping. It remains the option if A-05 needs a public URL.
 
 ## Consequences
 

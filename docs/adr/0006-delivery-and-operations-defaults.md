@@ -16,8 +16,8 @@ to be updated when the owner decides.
 `ASSUMPTION:` guide defaults.
 - **Track B pilot:** one EU VM (e.g. Hetzner, 16 GB) running Postgres, Redis, Qdrant, API and worker in
   Docker. The widget is served from a CDN. Langfuse Cloud Hobby for observability.
-- **Track A:** Dify Cloud. Self-hosted Dify on a 16 GB VM, at a pinned release tag, if Cloud limits get in
-  the way.
+- **Track A:** ~~Dify Cloud~~ **Decided by the owner in A-01 (2026-12-14):** self-hosted Dify 1.21.0 in
+  Docker on the owner's workstation, loopback only (ADR 0003, `prototype-dify/HOSTING.md`).
 - No cloud resources are created without the owner's approval.
 
 **D-10 Owner of answer quality (decided 2026-12-14).** The product owner (the repository owner). They
