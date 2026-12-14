@@ -9,6 +9,10 @@ Shared by Track A (Dify, A-06) and Track B (API, B-09). Spec: guide v2 §5.5, §
 | `pnpm --filter evals fixtures:generate` | Regenerates `fixtures/*/feed.xml`, `catalog.snapshot.json` and `site/sitemap.xml` from `src/fixtures/catalog-data.ts` (deterministic) |
 | `pnpm --filter evals dataset:build` | Regenerates `dataset.jsonl` from `src/dataset/questions.ts`; computes `expected_products` for `product_search` from the catalogue |
 | `pnpm --filter evals validate` | Checks the schema (Zod, `@eshop-chat/contracts`), references, staleness and category coverage. Exit code 1 on problems. |
+| `pnpm evals run --target dify --model haiku\|sonnet [--ids q001,…]` | Runs the Track A cases against the Dify app (paid). Writes `runs/<time>-dify-<model>.jsonl` |
+| `pnpm evals score runs/<run>.jsonl [--no-judge]` | Deterministic checks + LLM judge (Claude Sonnet 5.5, paid) → `runs/<run>.scores.json` (`.checks.json` without the judge) |
+| `pnpm evals report runs/<a>.scores.json [runs/<b>.scores.json]` | Markdown tables for a report (§10.2 criteria, categories, tokens, failures) |
+| `pnpm --filter evals test` | Scorer unit tests (recorded answers, no API calls) |
 
 Edit `questions.ts` or `catalog-data.ts`, never `dataset.jsonl` or the generated fixture files directly.
 
@@ -95,3 +99,11 @@ Review checklist:
 - [x] The §10.2 targets stay as initial targets until the Track A baseline exists.
 
 Signed off by: the product owner (quality owner, D-10)  Date: 2026-12-14
+
+## Runs and reports (A-06)
+
+`.env` (see `.env.example`): Dify URL and one app key per model, and a separate Anthropic key for the judge.
+Scorer rules beyond the conventions above: every amount in Kč/CZK must appear in the retrieved data, the
+question or the constraints (sums and differences are left to the judge); the judge also gets the facts the
+assistant has from its instructions (`assistantFacts` in `src/shop.ts`). Reports: `reports/`.
+

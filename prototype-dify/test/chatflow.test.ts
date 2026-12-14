@@ -149,6 +149,7 @@ describe('system prompt', () => {
     ['no cart or order actions', /cannot add items to the cart/],
     ['no unrelated products', /never advertise them/],
     ['earlier answers are not revisited', /Never comment on, correct or repeat them/],
+    ['internal tags are not named (A-04 q035)', /names of internal tags/],
   ])('has the rule: %s', (_name, re) => {
     expect(p).toMatch(re);
   });

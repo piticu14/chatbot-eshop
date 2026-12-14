@@ -12,7 +12,8 @@
     "typecheck": "pnpm -r typecheck",
     "lint": "biome check .",
     "format": "biome format --write .",
-    "test": "pnpm -r --if-present test"
+    "test": "pnpm -r --if-present test",
+    "evals": "pnpm --filter evals cli"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

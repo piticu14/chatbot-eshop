@@ -5,9 +5,11 @@
   "description": "Evaluation dataset, fixtures, runners and reports shared by Track A and B",
   "type": "module",
   "scripts": {
+    "cli": "node --env-file-if-exists=.env src/cli.ts",
     "fixtures:generate": "node src/fixtures/generate.ts",
     "dataset:build": "node src/dataset/build.ts",
     "validate": "node src/validate.ts",
+    "test": "node --test \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {
@@ -15,6 +17,8 @@
     "typescript": "7.0.2"
   },
   "dependencies": {
-    "@eshop-chat/contracts": "workspace:*"
+    "@anthropic-ai/sdk": "1.20.0",
+    "@eshop-chat/contracts": "workspace:*",
+    "zod": "4.6.7"
   }
 }
