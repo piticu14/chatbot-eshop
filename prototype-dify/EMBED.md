@@ -79,15 +79,12 @@ the owner's own signed-in devices only.
 | Where | How | Result (owner) |
 |---|---|---|
 | Desktop | Windows browser, <http://localhost:4000/> | bubble works, chat answers |
-| Phone, emulated | DevTools device mode | see *Open* below |
 | Phone, real | iPhone, Safari over Tailscale (`https://<machine>.<tailnet>.ts.net/`, Dify on `:8443`) | bubble works, chat answers |
 
 The demo-shop server log shows the page requests from both `localhost` and the tailnet host name, so the
-iPhone test went through the Tailscale path and the `:8443` Dify switch. The owner reported "works"; the
-seven checklist points were not reported one by one.
-
-**Open:** no separate result for DevTools emulation (the real iPhone test covers it), and no notes on
-checklist point 7 (keyboard, rotation). A-06 adds any layout problems it finds to the report.
+iPhone test went through the Tailscale path and the `:8443` Dify switch. The owner then went through
+checklist points 1–7 and reported all of them fine (bubble, opening statement, product answer with links
+and sources, follow-up, English answer, close/reopen, phone layout and keyboard).
 
 ## Risks (for the A-06 report)
 
