@@ -1,0 +1,377 @@
+[
+  {
+    "itemId": "BK-RDG29",
+    "productKey": "BK-RDG29",
+    "productName": "Velomir Ridge 29 horské kolo, černá",
+    "description": "Velomir Ridge 29 horské kolo. Horské kolo s odpruženou vidlicí 120 mm. Barva černá. Parametry: Kola: 29\", Rám: hliník, M, Převody: 1 × 12.",
+    "url": "https://demo-bikes.example/p/velomir-ridge-29-horske-kolo",
+    "imgUrl": "https://demo-bikes.example/img/bk-rdg29.jpg",
+    "priceVat": 18990,
+    "manufacturer": "Velomir",
+    "categoryText": "Heureka.cz | Sport | Cyklistika | Jízdní kola",
+    "categoryPath": [
+      "Sport",
+      "Cyklistika",
+      "Jízdní kola"
+    ],
+    "ean": "2000000020013",
+    "deliveryDate": 0,
+    "params": {
+      "Barva": "černá",
+      "Kola": "29\"",
+      "Rám": "hliník, M",
+      "Převody": "1 × 12"
+    }
+  },
+  {
+    "itemId": "BK-RDG27",
+    "productKey": "BK-RDG27",
+    "productName": "Velomir Ridge 27,5 horské kolo, zelená",
+    "description": "Velomir Ridge 27,5 horské kolo. Horské kolo pro menší jezdce. Barva zelená. Parametry: Kola: 27,5\", Rám: hliník, S, Převody: 1 × 11.",
+    "url": "https://demo-bikes.example/p/velomir-ridge-27-5-horske-kolo",
+    "imgUrl": "https://demo-bikes.example/img/bk-rdg27.jpg",
+    "priceVat": 16990,
+    "manufacturer": "Velomir",
+    "categoryText": "Heureka.cz | Sport | Cyklistika | Jízdní kola",
+    "categoryPath": [
+      "Sport",
+      "Cyklistika",
+      "Jízdní kola"
+    ],
+    "ean": "2000000020020",
+    "deliveryDate": 0,
+    "params": {
+      "Barva": "zelená",
+      "Kola": "27,5\"",
+      "Rám": "hliník, S",
+      "Převody": "1 × 11"
+    }
+  },
+  {
+    "itemId": "BK-TRL",
+    "productKey": "BK-TRL",
+    "productName": "Velomir Trail Fox celoodpružené kolo, oranžová",
+    "description": "Velomir Trail Fox celoodpružené kolo. Celoodpružené trailové kolo. Barva oranžová. Parametry: Kola: 29\", Rám: karbon, L, Zdvih: 140 mm.",
+    "url": "https://demo-bikes.example/p/velomir-trail-fox-celoodpruzene-kolo",
+    "imgUrl": "https://demo-bikes.example/img/bk-trl.jpg",
+    "priceVat": 54990,
+    "manufacturer": "Velomir",
+    "categoryText": "Heureka.cz | Sport | Cyklistika | Jízdní kola",
+    "categoryPath": [
+      "Sport",
+      "Cyklistika",
+      "Jízdní kola"
+    ],
+    "ean": "2000000020037",
+    "deliveryDate": 0,
+    "params": {
+      "Barva": "oranžová",
+      "Kola": "29\"",
+      "Rám": "karbon, L",
+      "Zdvih": "140 mm"
+    }
+  },
+  {
+    "itemId": "BK-GRV",
+    "productKey": "BK-GRV",
+    "productName": "Cestář Gravel One gravel kolo, šedá",
+    "description": "Cestář Gravel One gravel kolo. Gravel na šotolinu i silnici. Barva šedá. Parametry: Kola: 700C, Rám: hliník, M, Převody: 2 × 11.",
+    "url": "https://demo-bikes.example/p/cestar-gravel-one-gravel-kolo",
+    "imgUrl": "https://demo-bikes.example/img/bk-grv.jpg",
+    "priceVat": 32990,
+    "manufacturer": "Cestář",
+    "categoryText": "Heureka.cz | Sport | Cyklistika | Jízdní kola",
+    "categoryPath": [
+      "Sport",
+      "Cyklistika",
+      "Jízdní kola"
+    ],
+    "ean": "2000000020044",
+    "deliveryDate": 0,
+    "params": {
+      "Barva": "šedá",
+      "Kola": "700C",
+      "Rám": "hliník, M",
+      "Převody": "2 × 11"
+    }
+  },
+  {
+    "itemId": "BK-RD1",
+    "productKey": "BK-RD1",
+    "productName": "Cestář Asfalt R1 silniční kolo, bílá",
+    "description": "Cestář Asfalt R1 silniční kolo. Lehké silniční kolo s kotoučovými brzdami. Barva bílá. Parametry: Kola: 700C, Rám: karbon, M, Převody: 2 × 12.",
+    "url": "https://demo-bikes.example/p/cestar-asfalt-r1-silnicni-kolo",
+    "imgUrl": "https://demo-bikes.example/img/bk-rd1.jpg",
+    "priceVat": 39990,
+    "manufacturer": "Cestář",
+    "categoryText": "Heureka.cz | Sport | Cyklistika | Jízdní kola",
+    "categoryPath": [
+      "Sport",
+      "Cyklistika",
+      "Jízdní kola"
+    ],
+    "ean": "2000000020051",
+    "deliveryDate": 3,
+    "params": {
+      "Barva": "bílá",
+      "Kola": "700C",
+      "Rám": "karbon, M",
+      "Převody": "2 × 12"
+    }
+  },
+  {
+    "itemId": "BK-CTY",
+    "productKey": "BK-CTY",
+    "productName": "Cestář Město 7 městské kolo, modrá",
+    "description": "Cestář Město 7 městské kolo. Městské kolo s blatníky a nosičem. Barva modrá. Parametry: Kola: 28\", Rám: hliník, M, Převody: Nexus 7.",
+    "url": "https://demo-bikes.example/p/cestar-mesto-7-mestske-kolo",
+    "imgUrl": "https://demo-bikes.example/img/bk-cty.jpg",
+    "priceVat": 12990,
+    "manufacturer": "Cestář",
+    "categoryText": "Heureka.cz | Sport | Cyklistika | Jízdní kola",
+    "categoryPath": [
+      "Sport",
+      "Cyklistika",
+      "Jízdní kola"
+    ],
+    "ean": "2000000020068",
+    "deliveryDate": 0,
+    "params": {
+      "Barva": "modrá",
+      "Kola": "28\"",
+      "Rám": "hliník, M",
+      "Převody": "Nexus 7"
+    }
+  },
+  {
+    "itemId": "BK-EMTB",
+    "productKey": "BK-EMTB",
+    "productName": "Velomir Volt E-Ridge elektrokolo, černá",
+    "description": "Velomir Volt E-Ridge elektrokolo. Horské elektrokolo se středovým motorem. Barva černá. Parametry: Kola: 29\", Baterie: 625 Wh, Motor: středový.",
+    "url": "https://demo-bikes.example/p/velomir-volt-e-ridge-elektrokolo",
+    "imgUrl": "https://demo-bikes.example/img/bk-emtb.jpg",
+    "priceVat": 69990,
+    "manufacturer": "Velomir",
+    "categoryText": "Heureka.cz | Sport | Cyklistika | Jízdní kola",
+    "categoryPath": [
+      "Sport",
+      "Cyklistika",
+      "Jízdní kola"
+    ],
+    "ean": "2000000020075",
+    "deliveryDate": 0,
+    "params": {
+      "Barva": "černá",
+      "Kola": "29\"",
+      "Baterie": "625 Wh",
+      "Motor": "středový"
+    }
+  },
+  {
+    "itemId": "BK-KID20",
+    "productKey": "BK-KID20",
+    "productName": "Velomir Junior 20 dětské kolo, červená",
+    "description": "Velomir Junior 20 dětské kolo. Dětské kolo pro věk 6–9 let. Barva červená. Parametry: Kola: 20\", Rám: hliník, Převody: 1 × 7.",
+    "url": "https://demo-bikes.example/p/velomir-junior-20-detske-kolo",
+    "imgUrl": "https://demo-bikes.example/img/bk-kid20.jpg",
+    "priceVat": 6990,
+    "manufacturer": "Velomir",
+    "categoryText": "Heureka.cz | Sport | Cyklistika | Jízdní kola",
+    "categoryPath": [
+      "Sport",
+      "Cyklistika",
+      "Jízdní kola"
+    ],
+    "ean": "2000000020082",
+    "deliveryDate": 0,
+    "params": {
+      "Barva": "červená",
+      "Kola": "20\"",
+      "Rám": "hliník",
+      "Převody": "1 × 7"
+    }
+  },
+  {
+    "itemId": "BK-KID16",
+    "productKey": "BK-KID16",
+    "productName": "Velomir Junior 16 dětské kolo, růžová",
+    "description": "Velomir Junior 16 dětské kolo. Dětské kolo s brzdou v náboji. Barva růžová. Parametry: Kola: 16\", Rám: hliník, Převody: bez převodů.",
+    "url": "https://demo-bikes.example/p/velomir-junior-16-detske-kolo",
+    "imgUrl": "https://demo-bikes.example/img/bk-kid16.jpg",
+    "priceVat": 4990,
+    "manufacturer": "Velomir",
+    "categoryText": "Heureka.cz | Sport | Cyklistika | Jízdní kola",
+    "categoryPath": [
+      "Sport",
+      "Cyklistika",
+      "Jízdní kola"
+    ],
+    "ean": "2000000020099",
+    "deliveryDate": 0,
+    "params": {
+      "Barva": "růžová",
+      "Kola": "16\"",
+      "Rám": "hliník",
+      "Převody": "bez převodů"
+    }
+  },
+  {
+    "itemId": "BK-BAL",
+    "productKey": "BK-BAL",
+    "productName": "Velomir Mini odrážedlo, modrá",
+    "description": "Velomir Mini odrážedlo. Odrážedlo pro děti od 2 let. Barva modrá. Parametry: Kola: 12\", Rám: hliník.",
+    "url": "https://demo-bikes.example/p/velomir-mini-odrazedlo",
+    "imgUrl": "https://demo-bikes.example/img/bk-bal.jpg",
+    "priceVat": 1990,
+    "manufacturer": "Velomir",
+    "categoryText": "Heureka.cz | Sport | Cyklistika | Jízdní kola",
+    "categoryPath": [
+      "Sport",
+      "Cyklistika",
+      "Jízdní kola"
+    ],
+    "ean": "2000000020105",
+    "deliveryDate": 0,
+    "params": {
+      "Barva": "modrá",
+      "Kola": "12\"",
+      "Rám": "hliník"
+    }
+  },
+  {
+    "itemId": "HM-MTB",
+    "productKey": "HM-MTB",
+    "productName": "Velomir Enduro helma, černá",
+    "description": "Velomir Enduro helma. Helma s prodlouženým týlem. Barva černá. Parametry: Velikost: M, Typ: MTB.",
+    "url": "https://demo-bikes.example/p/velomir-enduro-helma",
+    "imgUrl": "https://demo-bikes.example/img/hm-mtb.jpg",
+    "priceVat": 1990,
+    "manufacturer": "Velomir",
+    "categoryText": "Heureka.cz | Sport | Cyklistika | Cyklistické helmy",
+    "categoryPath": [
+      "Sport",
+      "Cyklistika",
+      "Cyklistické helmy"
+    ],
+    "ean": "2000000020112",
+    "deliveryDate": 0,
+    "params": {
+      "Barva": "černá",
+      "Velikost": "M",
+      "Typ": "MTB"
+    }
+  },
+  {
+    "itemId": "HM-RD",
+    "productKey": "HM-RD",
+    "productName": "Cestář Aero helma, bílá",
+    "description": "Cestář Aero helma. Lehká větraná silniční helma. Barva bílá. Parametry: Velikost: M, Typ: silniční.",
+    "url": "https://demo-bikes.example/p/cestar-aero-helma",
+    "imgUrl": "https://demo-bikes.example/img/hm-rd.jpg",
+    "priceVat": 2490,
+    "manufacturer": "Cestář",
+    "categoryText": "Heureka.cz | Sport | Cyklistika | Cyklistické helmy",
+    "categoryPath": [
+      "Sport",
+      "Cyklistika",
+      "Cyklistické helmy"
+    ],
+    "ean": "2000000020129",
+    "deliveryDate": 0,
+    "params": {
+      "Barva": "bílá",
+      "Velikost": "M",
+      "Typ": "silniční"
+    }
+  },
+  {
+    "itemId": "HM-KID",
+    "productKey": "HM-KID",
+    "productName": "Velomir Junior helma, modrá",
+    "description": "Velomir Junior helma. Dětská helma se světýlkem. Barva modrá. Parametry: Velikost: S, Typ: dětská.",
+    "url": "https://demo-bikes.example/p/velomir-junior-helma",
+    "imgUrl": "https://demo-bikes.example/img/hm-kid.jpg",
+    "priceVat": 790,
+    "manufacturer": "Velomir",
+    "categoryText": "Heureka.cz | Sport | Cyklistika | Cyklistické helmy",
+    "categoryPath": [
+      "Sport",
+      "Cyklistika",
+      "Cyklistické helmy"
+    ],
+    "ean": "2000000020136",
+    "deliveryDate": 0,
+    "params": {
+      "Barva": "modrá",
+      "Velikost": "S",
+      "Typ": "dětská"
+    }
+  },
+  {
+    "itemId": "AC-LCK",
+    "productKey": "AC-LCK",
+    "productName": "Cestář Pevný U-zámek, černá",
+    "description": "Cestář Pevný U-zámek. Zámek se dvěma klíči. Barva černá. Parametry: Typ: U-zámek.",
+    "url": "https://demo-bikes.example/p/cestar-pevny-u-zamek",
+    "imgUrl": "https://demo-bikes.example/img/ac-lck.jpg",
+    "priceVat": 890,
+    "manufacturer": "Cestář",
+    "categoryText": "Heureka.cz | Sport | Cyklistika | Cyklodoplňky",
+    "categoryPath": [
+      "Sport",
+      "Cyklistika",
+      "Cyklodoplňky"
+    ],
+    "ean": "2000000020143",
+    "deliveryDate": 3,
+    "params": {
+      "Barva": "černá",
+      "Typ": "U-zámek"
+    }
+  },
+  {
+    "itemId": "AC-LGT",
+    "productKey": "AC-LGT",
+    "productName": "Cestář Sada světel 400 lm, černá",
+    "description": "Cestář Sada světel 400 lm. Přední a zadní světlo. Barva černá. Parametry: Svítivost: 400 lm, Napájení: akumulátor USB-C.",
+    "url": "https://demo-bikes.example/p/cestar-sada-svetel-400-lm",
+    "imgUrl": "https://demo-bikes.example/img/ac-lgt.jpg",
+    "priceVat": 1290,
+    "manufacturer": "Cestář",
+    "categoryText": "Heureka.cz | Sport | Cyklistika | Cyklodoplňky",
+    "categoryPath": [
+      "Sport",
+      "Cyklistika",
+      "Cyklodoplňky"
+    ],
+    "ean": "2000000020150",
+    "deliveryDate": 0,
+    "params": {
+      "Barva": "černá",
+      "Svítivost": "400 lm",
+      "Napájení": "akumulátor USB-C"
+    }
+  },
+  {
+    "itemId": "AC-PMP",
+    "productKey": "AC-PMP",
+    "productName": "Velomir Mini pumpa, stříbrná",
+    "description": "Velomir Mini pumpa. Malá pumpička na rám. Barva stříbrná. Parametry: Tlak: až 8 bar.",
+    "url": "https://demo-bikes.example/p/velomir-mini-pumpa",
+    "imgUrl": "https://demo-bikes.example/img/ac-pmp.jpg",
+    "priceVat": 490,
+    "manufacturer": "Velomir",
+    "categoryText": "Heureka.cz | Sport | Cyklistika | Cyklodoplňky",
+    "categoryPath": [
+      "Sport",
+      "Cyklistika",
+      "Cyklodoplňky"
+    ],
+    "ean": "2000000020167",
+    "deliveryDate": 0,
+    "params": {
+      "Barva": "stříbrná",
+      "Tlak": "až 8 bar"
+    }
+  }
+]

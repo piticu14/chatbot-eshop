@@ -1,0 +1,114 @@
+[
+  {
+    "id": "shipping",
+    "file": "site/doprava.html",
+    "path": "/doprava",
+    "title": "Doprava a dodání",
+    "kind": "shipping",
+    "language": "cs"
+  },
+  {
+    "id": "returns",
+    "file": "site/vraceni-zbozi.html",
+    "path": "/vraceni-zbozi",
+    "title": "Vrácení a výměna zboží",
+    "kind": "returns",
+    "language": "cs"
+  },
+  {
+    "id": "complaints",
+    "file": "site/reklamace.html",
+    "path": "/reklamace",
+    "title": "Reklamace a záruka",
+    "kind": "returns",
+    "language": "cs"
+  },
+  {
+    "id": "payment",
+    "file": "site/platba.html",
+    "path": "/platba",
+    "title": "Způsoby platby",
+    "kind": "payment",
+    "language": "cs"
+  },
+  {
+    "id": "contact",
+    "file": "site/kontakt.html",
+    "path": "/kontakt",
+    "title": "Kontakt a prodejna",
+    "kind": "contact",
+    "language": "cs"
+  },
+  {
+    "id": "faq",
+    "file": "site/casto-kladene-dotazy.html",
+    "path": "/casto-kladene-dotazy",
+    "title": "Časté dotazy",
+    "kind": "faq",
+    "language": "cs"
+  },
+  {
+    "id": "terms",
+    "file": "site/obchodni-podminky.html",
+    "path": "/obchodni-podminky",
+    "title": "Obchodní podmínky",
+    "kind": "terms",
+    "language": "cs"
+  },
+  {
+    "id": "size-guide",
+    "file": "site/velikosti.html",
+    "path": "/velikosti",
+    "title": "Tabulka velikostí",
+    "kind": "other",
+    "language": "cs"
+  },
+  {
+    "id": "gift-cards",
+    "file": "site/darkove-poukazy.html",
+    "path": "/darkove-poukazy",
+    "title": "Dárkové poukazy",
+    "kind": "other",
+    "language": "cs"
+  },
+  {
+    "id": "loyalty",
+    "file": "site/vernostni-program.html",
+    "path": "/vernostni-program",
+    "title": "Věrnostní program Horský klub",
+    "kind": "other",
+    "language": "cs"
+  },
+  {
+    "id": "privacy",
+    "file": "site/ochrana-osobnich-udaju.html",
+    "path": "/ochrana-osobnich-udaju",
+    "title": "Ochrana osobních údajů",
+    "kind": "terms",
+    "language": "cs"
+  },
+  {
+    "id": "about",
+    "file": "site/o-nas.html",
+    "path": "/o-nas",
+    "title": "O nás",
+    "kind": "other",
+    "language": "cs"
+  },
+  {
+    "id": "en-shipping",
+    "file": "site/en/shipping.html",
+    "path": "/en/shipping",
+    "title": "Shipping",
+    "kind": "shipping",
+    "language": "en"
+  },
+  {
+    "id": "en-returns",
+    "file": "site/en/returns.html",
+    "path": "/en/returns",
+    "title": "Returns and exchanges",
+    "kind": "returns",
+    "language": "en"
+  }
+]

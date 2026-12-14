@@ -5,9 +5,16 @@
   "description": "Evaluation dataset, fixtures, runners and reports shared by Track A and B",
   "type": "module",
   "scripts": {
+    "fixtures:generate": "node src/fixtures/generate.ts",
+    "dataset:build": "node src/dataset/build.ts",
+    "validate": "node src/validate.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {
+    "@types/node": "26.6.12",
     "typescript": "7.0.2"
+  },
+  "dependencies": {
+    "@eshop-chat/contracts": "workspace:*"
   }
 }

@@ -1,0 +1,4 @@
+[
+  { "id": "shipping", "file": "site/doprava.html", "path": "/doprava", "title": "Doprava", "kind": "shipping", "language": "cs" },
+  { "id": "contact", "file": "site/kontakt.html", "path": "/kontakt", "title": "Kontakt", "kind": "contact", "language": "cs" }
+]

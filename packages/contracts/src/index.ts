@@ -1,5 +1,5 @@
 /**
- * Shared contracts (guide v2 §5). Zod 4 schemas for CanonicalProduct,
- * CanonicalPage and CanonicalOrder arrive in S-03.
+ * Shared contracts (guide v2 §5). Zod 4 schemas; types are inferred from them.
+ * Canonical catalogue models (CanonicalProduct, CanonicalPage, CanonicalOrder) arrive in S-03.
  */
-export const CONTRACTS_VERSION = '0.0.0' as const;
+export * from './evals.ts';

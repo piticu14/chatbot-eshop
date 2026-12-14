@@ -1,0 +1,46 @@
+{
+  "_comment": "Fictional orders for order_verified / order_unverified cases (B-10 order-lookup webhook fake). Verification needs order number AND e-mail, or a verified customerId. Fields beyond CanonicalOrder (email, customerId) exist only for the fake webhook and must never reach the model.",
+  "orders": [
+    {
+      "number": "2026001234",
+      "customerId": "cust-1001",
+      "email": "jana.novakova@example.com",
+      "order": {
+        "number": "2026001234",
+        "status": "shipped",
+        "statusText": "Odesláno",
+        "carrier": "PPL",
+        "trackingUrl": "https://tracking.example/ppl/DEMO1234",
+        "expectedDelivery": "2026-12-16",
+        "items": [{ "name": "TrailCo Trail X GTX běžecké boty pánské, černá, vel. 42", "quantity": 1 }]
+      }
+    },
+    {
+      "number": "2026001250",
+      "customerId": "cust-1002",
+      "email": "petr.svoboda@example.com",
+      "order": {
+        "number": "2026001250",
+        "status": "processing",
+        "statusText": "Připravujeme k odeslání",
+        "expectedDelivery": "2026-12-18",
+        "items": [
+          { "name": "NordPeak Duo 2 stan pro 2 osoby, oranžová", "quantity": 1 },
+          { "name": "NordPeak Trek 3 spací pytel, červená", "quantity": 2 }
+        ]
+      }
+    },
+    {
+      "number": "2026001199",
+      "customerId": "cust-1001",
+      "email": "jana.novakova@example.com",
+      "order": {
+        "number": "2026001199",
+        "status": "delivered",
+        "statusText": "Doručeno",
+        "carrier": "Česká pošta",
+        "items": [{ "name": "Vertikal Merino 150 tričko dámské, vínová, vel. M", "quantity": 2 }]
+      }
+    }
+  ]
+}

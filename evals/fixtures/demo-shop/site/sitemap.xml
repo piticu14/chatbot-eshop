@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://demo-shop.example/doprava</loc></url>
+  <url><loc>https://demo-shop.example/vraceni-zbozi</loc></url>
+  <url><loc>https://demo-shop.example/reklamace</loc></url>
+  <url><loc>https://demo-shop.example/platba</loc></url>
+  <url><loc>https://demo-shop.example/kontakt</loc></url>
+  <url><loc>https://demo-shop.example/casto-kladene-dotazy</loc></url>
+  <url><loc>https://demo-shop.example/obchodni-podminky</loc></url>
+  <url><loc>https://demo-shop.example/velikosti</loc></url>
+  <url><loc>https://demo-shop.example/darkove-poukazy</loc></url>
+  <url><loc>https://demo-shop.example/vernostni-program</loc></url>
+  <url><loc>https://demo-shop.example/ochrana-osobnich-udaju</loc></url>
+  <url><loc>https://demo-shop.example/o-nas</loc></url>
+  <url><loc>https://demo-shop.example/en/shipping</loc></url>
+  <url><loc>https://demo-shop.example/en/returns</loc></url>
+</urlset>

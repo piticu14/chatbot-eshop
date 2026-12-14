@@ -6,7 +6,15 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/node_modules", "!**/dist", "!brief", "!.claude", "!**/*.md"]
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!**/dist",
+      "!brief",
+      "!.claude",
+      "!**/*.md",
+      "!evals/fixtures"
+    ]
   },
   "formatter": {
     "enabled": true,

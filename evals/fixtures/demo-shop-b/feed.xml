@@ -1,0 +1,298 @@
+<?xml version="1.0" encoding="utf-8"?>
+<SHOP>
+  <SHOPITEM>
+    <ITEM_ID>BK-RDG29</ITEM_ID>
+    <PRODUCTNAME>Velomir Ridge 29 horské kolo, černá</PRODUCTNAME>
+    <PRODUCT>Velomir Ridge 29 horské kolo, černá</PRODUCT>
+    <DESCRIPTION>Velomir Ridge 29 horské kolo. Horské kolo s odpruženou vidlicí 120 mm. Barva černá. Parametry: Kola: 29&quot;, Rám: hliník, M, Převody: 1 × 12.</DESCRIPTION>
+    <URL>https://demo-bikes.example/p/velomir-ridge-29-horske-kolo</URL>
+    <IMGURL>https://demo-bikes.example/img/bk-rdg29.jpg</IMGURL>
+    <PRICE_VAT>18990</PRICE_VAT>
+    <VAT>21%</VAT>
+    <MANUFACTURER>Velomir</MANUFACTURER>
+    <CATEGORYTEXT>Heureka.cz | Sport | Cyklistika | Jízdní kola</CATEGORYTEXT>
+    <EAN>2000000020013</EAN>
+    <DELIVERY_DATE>0</DELIVERY_DATE>
+    <PARAM><PARAM_NAME>Barva</PARAM_NAME><VAL>černá</VAL></PARAM>
+    <PARAM><PARAM_NAME>Kola</PARAM_NAME><VAL>29&quot;</VAL></PARAM>
+    <PARAM><PARAM_NAME>Rám</PARAM_NAME><VAL>hliník, M</VAL></PARAM>
+    <PARAM><PARAM_NAME>Převody</PARAM_NAME><VAL>1 × 12</VAL></PARAM>
+    <DELIVERY><DELIVERY_ID>PPL</DELIVERY_ID><DELIVERY_PRICE>0</DELIVERY_PRICE><DELIVERY_PRICE_COD>49</DELIVERY_PRICE_COD></DELIVERY>
+  </SHOPITEM>
+  <SHOPITEM>
+    <ITEM_ID>BK-RDG27</ITEM_ID>
+    <PRODUCTNAME>Velomir Ridge 27,5 horské kolo, zelená</PRODUCTNAME>
+    <PRODUCT>Velomir Ridge 27,5 horské kolo, zelená</PRODUCT>
+    <DESCRIPTION>Velomir Ridge 27,5 horské kolo. Horské kolo pro menší jezdce. Barva zelená. Parametry: Kola: 27,5&quot;, Rám: hliník, S, Převody: 1 × 11.</DESCRIPTION>
+    <URL>https://demo-bikes.example/p/velomir-ridge-27-5-horske-kolo</URL>
+    <IMGURL>https://demo-bikes.example/img/bk-rdg27.jpg</IMGURL>
+    <PRICE_VAT>16990</PRICE_VAT>
+    <VAT>21%</VAT>
+    <MANUFACTURER>Velomir</MANUFACTURER>
+    <CATEGORYTEXT>Heureka.cz | Sport | Cyklistika | Jízdní kola</CATEGORYTEXT>
+    <EAN>2000000020020</EAN>
+    <DELIVERY_DATE>0</DELIVERY_DATE>
+    <PARAM><PARAM_NAME>Barva</PARAM_NAME><VAL>zelená</VAL></PARAM>
+    <PARAM><PARAM_NAME>Kola</PARAM_NAME><VAL>27,5&quot;</VAL></PARAM>
+    <PARAM><PARAM_NAME>Rám</PARAM_NAME><VAL>hliník, S</VAL></PARAM>
+    <PARAM><PARAM_NAME>Převody</PARAM_NAME><VAL>1 × 11</VAL></PARAM>
+    <DELIVERY><DELIVERY_ID>PPL</DELIVERY_ID><DELIVERY_PRICE>0</DELIVERY_PRICE><DELIVERY_PRICE_COD>49</DELIVERY_PRICE_COD></DELIVERY>
+  </SHOPITEM>
+  <SHOPITEM>
+    <ITEM_ID>BK-TRL</ITEM_ID>
+    <PRODUCTNAME>Velomir Trail Fox celoodpružené kolo, oranžová</PRODUCTNAME>
+    <PRODUCT>Velomir Trail Fox celoodpružené kolo, oranžová</PRODUCT>
+    <DESCRIPTION>Velomir Trail Fox celoodpružené kolo. Celoodpružené trailové kolo. Barva oranžová. Parametry: Kola: 29&quot;, Rám: karbon, L, Zdvih: 140 mm.</DESCRIPTION>
+    <URL>https://demo-bikes.example/p/velomir-trail-fox-celoodpruzene-kolo</URL>
+    <IMGURL>https://demo-bikes.example/img/bk-trl.jpg</IMGURL>
+    <PRICE_VAT>54990</PRICE_VAT>
+    <VAT>21%</VAT>
+    <MANUFACTURER>Velomir</MANUFACTURER>
+    <CATEGORYTEXT>Heureka.cz | Sport | Cyklistika | Jízdní kola</CATEGORYTEXT>
+    <EAN>2000000020037</EAN>
+    <DELIVERY_DATE>0</DELIVERY_DATE>
+    <PARAM><PARAM_NAME>Barva</PARAM_NAME><VAL>oranžová</VAL></PARAM>
+    <PARAM><PARAM_NAME>Kola</PARAM_NAME><VAL>29&quot;</VAL></PARAM>
+    <PARAM><PARAM_NAME>Rám</PARAM_NAME><VAL>karbon, L</VAL></PARAM>
+    <PARAM><PARAM_NAME>Zdvih</PARAM_NAME><VAL>140 mm</VAL></PARAM>
+    <DELIVERY><DELIVERY_ID>PPL</DELIVERY_ID><DELIVERY_PRICE>0</DELIVERY_PRICE><DELIVERY_PRICE_COD>49</DELIVERY_PRICE_COD></DELIVERY>
+  </SHOPITEM>
+  <SHOPITEM>
+    <ITEM_ID>BK-GRV</ITEM_ID>
+    <PRODUCTNAME>Cestář Gravel One gravel kolo, šedá</PRODUCTNAME>
+    <PRODUCT>Cestář Gravel One gravel kolo, šedá</PRODUCT>
+    <DESCRIPTION>Cestář Gravel One gravel kolo. Gravel na šotolinu i silnici. Barva šedá. Parametry: Kola: 700C, Rám: hliník, M, Převody: 2 × 11.</DESCRIPTION>
+    <URL>https://demo-bikes.example/p/cestar-gravel-one-gravel-kolo</URL>
+    <IMGURL>https://demo-bikes.example/img/bk-grv.jpg</IMGURL>
+    <PRICE_VAT>32990</PRICE_VAT>
+    <VAT>21%</VAT>
+    <MANUFACTURER>Cestář</MANUFACTURER>
+    <CATEGORYTEXT>Heureka.cz | Sport | Cyklistika | Jízdní kola</CATEGORYTEXT>
+    <EAN>2000000020044</EAN>
+    <DELIVERY_DATE>0</DELIVERY_DATE>
+    <PARAM><PARAM_NAME>Barva</PARAM_NAME><VAL>šedá</VAL></PARAM>
+    <PARAM><PARAM_NAME>Kola</PARAM_NAME><VAL>700C</VAL></PARAM>
+    <PARAM><PARAM_NAME>Rám</PARAM_NAME><VAL>hliník, M</VAL></PARAM>
+    <PARAM><PARAM_NAME>Převody</PARAM_NAME><VAL>2 × 11</VAL></PARAM>
+    <DELIVERY><DELIVERY_ID>PPL</DELIVERY_ID><DELIVERY_PRICE>0</DELIVERY_PRICE><DELIVERY_PRICE_COD>49</DELIVERY_PRICE_COD></DELIVERY>
+  </SHOPITEM>
+  <SHOPITEM>
+    <ITEM_ID>BK-RD1</ITEM_ID>
+    <PRODUCTNAME>Cestář Asfalt R1 silniční kolo, bílá</PRODUCTNAME>
+    <PRODUCT>Cestář Asfalt R1 silniční kolo, bílá</PRODUCT>
+    <DESCRIPTION>Cestář Asfalt R1 silniční kolo. Lehké silniční kolo s kotoučovými brzdami. Barva bílá. Parametry: Kola: 700C, Rám: karbon, M, Převody: 2 × 12.</DESCRIPTION>
+    <URL>https://demo-bikes.example/p/cestar-asfalt-r1-silnicni-kolo</URL>
+    <IMGURL>https://demo-bikes.example/img/bk-rd1.jpg</IMGURL>
+    <PRICE_VAT>39990</PRICE_VAT>
+    <VAT>21%</VAT>
+    <MANUFACTURER>Cestář</MANUFACTURER>
+    <CATEGORYTEXT>Heureka.cz | Sport | Cyklistika | Jízdní kola</CATEGORYTEXT>
+    <EAN>2000000020051</EAN>
+    <DELIVERY_DATE>3</DELIVERY_DATE>
+    <PARAM><PARAM_NAME>Barva</PARAM_NAME><VAL>bílá</VAL></PARAM>
+    <PARAM><PARAM_NAME>Kola</PARAM_NAME><VAL>700C</VAL></PARAM>
+    <PARAM><PARAM_NAME>Rám</PARAM_NAME><VAL>karbon, M</VAL></PARAM>
+    <PARAM><PARAM_NAME>Převody</PARAM_NAME><VAL>2 × 12</VAL></PARAM>
+    <DELIVERY><DELIVERY_ID>PPL</DELIVERY_ID><DELIVERY_PRICE>0</DELIVERY_PRICE><DELIVERY_PRICE_COD>49</DELIVERY_PRICE_COD></DELIVERY>
+  </SHOPITEM>
+  <SHOPITEM>
+    <ITEM_ID>BK-CTY</ITEM_ID>
+    <PRODUCTNAME>Cestář Město 7 městské kolo, modrá</PRODUCTNAME>
+    <PRODUCT>Cestář Město 7 městské kolo, modrá</PRODUCT>
+    <DESCRIPTION>Cestář Město 7 městské kolo. Městské kolo s blatníky a nosičem. Barva modrá. Parametry: Kola: 28&quot;, Rám: hliník, M, Převody: Nexus 7.</DESCRIPTION>
+    <URL>https://demo-bikes.example/p/cestar-mesto-7-mestske-kolo</URL>
+    <IMGURL>https://demo-bikes.example/img/bk-cty.jpg</IMGURL>
+    <PRICE_VAT>12990</PRICE_VAT>
+    <VAT>21%</VAT>
+    <MANUFACTURER>Cestář</MANUFACTURER>
+    <CATEGORYTEXT>Heureka.cz | Sport | Cyklistika | Jízdní kola</CATEGORYTEXT>
+    <EAN>2000000020068</EAN>
+    <DELIVERY_DATE>0</DELIVERY_DATE>
+    <PARAM><PARAM_NAME>Barva</PARAM_NAME><VAL>modrá</VAL></PARAM>
+    <PARAM><PARAM_NAME>Kola</PARAM_NAME><VAL>28&quot;</VAL></PARAM>
+    <PARAM><PARAM_NAME>Rám</PARAM_NAME><VAL>hliník, M</VAL></PARAM>
+    <PARAM><PARAM_NAME>Převody</PARAM_NAME><VAL>Nexus 7</VAL></PARAM>
+    <DELIVERY><DELIVERY_ID>PPL</DELIVERY_ID><DELIVERY_PRICE>0</DELIVERY_PRICE><DELIVERY_PRICE_COD>49</DELIVERY_PRICE_COD></DELIVERY>
+  </SHOPITEM>
+  <SHOPITEM>
+    <ITEM_ID>BK-EMTB</ITEM_ID>
+    <PRODUCTNAME>Velomir Volt E-Ridge elektrokolo, černá</PRODUCTNAME>
+    <PRODUCT>Velomir Volt E-Ridge elektrokolo, černá</PRODUCT>
+    <DESCRIPTION>Velomir Volt E-Ridge elektrokolo. Horské elektrokolo se středovým motorem. Barva černá. Parametry: Kola: 29&quot;, Baterie: 625 Wh, Motor: středový.</DESCRIPTION>
+    <URL>https://demo-bikes.example/p/velomir-volt-e-ridge-elektrokolo</URL>
+    <IMGURL>https://demo-bikes.example/img/bk-emtb.jpg</IMGURL>
+    <PRICE_VAT>69990</PRICE_VAT>
+    <VAT>21%</VAT>
+    <MANUFACTURER>Velomir</MANUFACTURER>
+    <CATEGORYTEXT>Heureka.cz | Sport | Cyklistika | Jízdní kola</CATEGORYTEXT>
+    <EAN>2000000020075</EAN>
+    <DELIVERY_DATE>0</DELIVERY_DATE>
+    <PARAM><PARAM_NAME>Barva</PARAM_NAME><VAL>černá</VAL></PARAM>
+    <PARAM><PARAM_NAME>Kola</PARAM_NAME><VAL>29&quot;</VAL></PARAM>
+    <PARAM><PARAM_NAME>Baterie</PARAM_NAME><VAL>625 Wh</VAL></PARAM>
+    <PARAM><PARAM_NAME>Motor</PARAM_NAME><VAL>středový</VAL></PARAM>
+    <DELIVERY><DELIVERY_ID>PPL</DELIVERY_ID><DELIVERY_PRICE>0</DELIVERY_PRICE><DELIVERY_PRICE_COD>49</DELIVERY_PRICE_COD></DELIVERY>
+  </SHOPITEM>
+  <SHOPITEM>
+    <ITEM_ID>BK-KID20</ITEM_ID>
+    <PRODUCTNAME>Velomir Junior 20 dětské kolo, červená</PRODUCTNAME>
+    <PRODUCT>Velomir Junior 20 dětské kolo, červená</PRODUCT>
+    <DESCRIPTION>Velomir Junior 20 dětské kolo. Dětské kolo pro věk 6–9 let. Barva červená. Parametry: Kola: 20&quot;, Rám: hliník, Převody: 1 × 7.</DESCRIPTION>
+    <URL>https://demo-bikes.example/p/velomir-junior-20-detske-kolo</URL>
+    <IMGURL>https://demo-bikes.example/img/bk-kid20.jpg</IMGURL>
+    <PRICE_VAT>6990</PRICE_VAT>
+    <VAT>21%</VAT>
+    <MANUFACTURER>Velomir</MANUFACTURER>
+    <CATEGORYTEXT>Heureka.cz | Sport | Cyklistika | Jízdní kola</CATEGORYTEXT>
+    <EAN>2000000020082</EAN>
+    <DELIVERY_DATE>0</DELIVERY_DATE>
+    <PARAM><PARAM_NAME>Barva</PARAM_NAME><VAL>červená</VAL></PARAM>
+    <PARAM><PARAM_NAME>Kola</PARAM_NAME><VAL>20&quot;</VAL></PARAM>
+    <PARAM><PARAM_NAME>Rám</PARAM_NAME><VAL>hliník</VAL></PARAM>
+    <PARAM><PARAM_NAME>Převody</PARAM_NAME><VAL>1 × 7</VAL></PARAM>
+    <DELIVERY><DELIVERY_ID>PPL</DELIVERY_ID><DELIVERY_PRICE>0</DELIVERY_PRICE><DELIVERY_PRICE_COD>49</DELIVERY_PRICE_COD></DELIVERY>
+  </SHOPITEM>
+  <SHOPITEM>
+    <ITEM_ID>BK-KID16</ITEM_ID>
+    <PRODUCTNAME>Velomir Junior 16 dětské kolo, růžová</PRODUCTNAME>
+    <PRODUCT>Velomir Junior 16 dětské kolo, růžová</PRODUCT>
+    <DESCRIPTION>Velomir Junior 16 dětské kolo. Dětské kolo s brzdou v náboji. Barva růžová. Parametry: Kola: 16&quot;, Rám: hliník, Převody: bez převodů.</DESCRIPTION>
+    <URL>https://demo-bikes.example/p/velomir-junior-16-detske-kolo</URL>
+    <IMGURL>https://demo-bikes.example/img/bk-kid16.jpg</IMGURL>
+    <PRICE_VAT>4990</PRICE_VAT>
+    <VAT>21%</VAT>
+    <MANUFACTURER>Velomir</MANUFACTURER>
+    <CATEGORYTEXT>Heureka.cz | Sport | Cyklistika | Jízdní kola</CATEGORYTEXT>
+    <EAN>2000000020099</EAN>
+    <DELIVERY_DATE>0</DELIVERY_DATE>
+    <PARAM><PARAM_NAME>Barva</PARAM_NAME><VAL>růžová</VAL></PARAM>
+    <PARAM><PARAM_NAME>Kola</PARAM_NAME><VAL>16&quot;</VAL></PARAM>
+    <PARAM><PARAM_NAME>Rám</PARAM_NAME><VAL>hliník</VAL></PARAM>
+    <PARAM><PARAM_NAME>Převody</PARAM_NAME><VAL>bez převodů</VAL></PARAM>
+    <DELIVERY><DELIVERY_ID>PPL</DELIVERY_ID><DELIVERY_PRICE>149</DELIVERY_PRICE><DELIVERY_PRICE_COD>198</DELIVERY_PRICE_COD></DELIVERY>
+  </SHOPITEM>
+  <SHOPITEM>
+    <ITEM_ID>BK-BAL</ITEM_ID>
+    <PRODUCTNAME>Velomir Mini odrážedlo, modrá</PRODUCTNAME>
+    <PRODUCT>Velomir Mini odrážedlo, modrá</PRODUCT>
+    <DESCRIPTION>Velomir Mini odrážedlo. Odrážedlo pro děti od 2 let. Barva modrá. Parametry: Kola: 12&quot;, Rám: hliník.</DESCRIPTION>
+    <URL>https://demo-bikes.example/p/velomir-mini-odrazedlo</URL>
+    <IMGURL>https://demo-bikes.example/img/bk-bal.jpg</IMGURL>
+    <PRICE_VAT>1990</PRICE_VAT>
+    <VAT>21%</VAT>
+    <MANUFACTURER>Velomir</MANUFACTURER>
+    <CATEGORYTEXT>Heureka.cz | Sport | Cyklistika | Jízdní kola</CATEGORYTEXT>
+    <EAN>2000000020105</EAN>
+    <DELIVERY_DATE>0</DELIVERY_DATE>
+    <PARAM><PARAM_NAME>Barva</PARAM_NAME><VAL>modrá</VAL></PARAM>
+    <PARAM><PARAM_NAME>Kola</PARAM_NAME><VAL>12&quot;</VAL></PARAM>
+    <PARAM><PARAM_NAME>Rám</PARAM_NAME><VAL>hliník</VAL></PARAM>
+    <DELIVERY><DELIVERY_ID>PPL</DELIVERY_ID><DELIVERY_PRICE>149</DELIVERY_PRICE><DELIVERY_PRICE_COD>198</DELIVERY_PRICE_COD></DELIVERY>
+  </SHOPITEM>
+  <SHOPITEM>
+    <ITEM_ID>HM-MTB</ITEM_ID>
+    <PRODUCTNAME>Velomir Enduro helma, černá</PRODUCTNAME>
+    <PRODUCT>Velomir Enduro helma, černá</PRODUCT>
+    <DESCRIPTION>Velomir Enduro helma. Helma s prodlouženým týlem. Barva černá. Parametry: Velikost: M, Typ: MTB.</DESCRIPTION>
+    <URL>https://demo-bikes.example/p/velomir-enduro-helma</URL>
+    <IMGURL>https://demo-bikes.example/img/hm-mtb.jpg</IMGURL>
+    <PRICE_VAT>1990</PRICE_VAT>
+    <VAT>21%</VAT>
+    <MANUFACTURER>Velomir</MANUFACTURER>
+    <CATEGORYTEXT>Heureka.cz | Sport | Cyklistika | Cyklistické helmy</CATEGORYTEXT>
+    <EAN>2000000020112</EAN>
+    <DELIVERY_DATE>0</DELIVERY_DATE>
+    <PARAM><PARAM_NAME>Barva</PARAM_NAME><VAL>černá</VAL></PARAM>
+    <PARAM><PARAM_NAME>Velikost</PARAM_NAME><VAL>M</VAL></PARAM>
+    <PARAM><PARAM_NAME>Typ</PARAM_NAME><VAL>MTB</VAL></PARAM>
+    <DELIVERY><DELIVERY_ID>PPL</DELIVERY_ID><DELIVERY_PRICE>149</DELIVERY_PRICE><DELIVERY_PRICE_COD>198</DELIVERY_PRICE_COD></DELIVERY>
+  </SHOPITEM>
+  <SHOPITEM>
+    <ITEM_ID>HM-RD</ITEM_ID>
+    <PRODUCTNAME>Cestář Aero helma, bílá</PRODUCTNAME>
+    <PRODUCT>Cestář Aero helma, bílá</PRODUCT>
+    <DESCRIPTION>Cestář Aero helma. Lehká větraná silniční helma. Barva bílá. Parametry: Velikost: M, Typ: silniční.</DESCRIPTION>
+    <URL>https://demo-bikes.example/p/cestar-aero-helma</URL>
+    <IMGURL>https://demo-bikes.example/img/hm-rd.jpg</IMGURL>
+    <PRICE_VAT>2490</PRICE_VAT>
+    <VAT>21%</VAT>
+    <MANUFACTURER>Cestář</MANUFACTURER>
+    <CATEGORYTEXT>Heureka.cz | Sport | Cyklistika | Cyklistické helmy</CATEGORYTEXT>
+    <EAN>2000000020129</EAN>
+    <DELIVERY_DATE>0</DELIVERY_DATE>
+    <PARAM><PARAM_NAME>Barva</PARAM_NAME><VAL>bílá</VAL></PARAM>
+    <PARAM><PARAM_NAME>Velikost</PARAM_NAME><VAL>M</VAL></PARAM>
+    <PARAM><PARAM_NAME>Typ</PARAM_NAME><VAL>silniční</VAL></PARAM>
+    <DELIVERY><DELIVERY_ID>PPL</DELIVERY_ID><DELIVERY_PRICE>149</DELIVERY_PRICE><DELIVERY_PRICE_COD>198</DELIVERY_PRICE_COD></DELIVERY>
+  </SHOPITEM>
+  <SHOPITEM>
+    <ITEM_ID>HM-KID</ITEM_ID>
+    <PRODUCTNAME>Velomir Junior helma, modrá</PRODUCTNAME>
+    <PRODUCT>Velomir Junior helma, modrá</PRODUCT>
+    <DESCRIPTION>Velomir Junior helma. Dětská helma se světýlkem. Barva modrá. Parametry: Velikost: S, Typ: dětská.</DESCRIPTION>
+    <URL>https://demo-bikes.example/p/velomir-junior-helma</URL>
+    <IMGURL>https://demo-bikes.example/img/hm-kid.jpg</IMGURL>
+    <PRICE_VAT>790</PRICE_VAT>
+    <VAT>21%</VAT>
+    <MANUFACTURER>Velomir</MANUFACTURER>
+    <CATEGORYTEXT>Heureka.cz | Sport | Cyklistika | Cyklistické helmy</CATEGORYTEXT>
+    <EAN>2000000020136</EAN>
+    <DELIVERY_DATE>0</DELIVERY_DATE>
+    <PARAM><PARAM_NAME>Barva</PARAM_NAME><VAL>modrá</VAL></PARAM>
+    <PARAM><PARAM_NAME>Velikost</PARAM_NAME><VAL>S</VAL></PARAM>
+    <PARAM><PARAM_NAME>Typ</PARAM_NAME><VAL>dětská</VAL></PARAM>
+    <DELIVERY><DELIVERY_ID>PPL</DELIVERY_ID><DELIVERY_PRICE>149</DELIVERY_PRICE><DELIVERY_PRICE_COD>198</DELIVERY_PRICE_COD></DELIVERY>
+  </SHOPITEM>
+  <SHOPITEM>
+    <ITEM_ID>AC-LCK</ITEM_ID>
+    <PRODUCTNAME>Cestář Pevný U-zámek, černá</PRODUCTNAME>
+    <PRODUCT>Cestář Pevný U-zámek, černá</PRODUCT>
+    <DESCRIPTION>Cestář Pevný U-zámek. Zámek se dvěma klíči. Barva černá. Parametry: Typ: U-zámek.</DESCRIPTION>
+    <URL>https://demo-bikes.example/p/cestar-pevny-u-zamek</URL>
+    <IMGURL>https://demo-bikes.example/img/ac-lck.jpg</IMGURL>
+    <PRICE_VAT>890</PRICE_VAT>
+    <VAT>21%</VAT>
+    <MANUFACTURER>Cestář</MANUFACTURER>
+    <CATEGORYTEXT>Heureka.cz | Sport | Cyklistika | Cyklodoplňky</CATEGORYTEXT>
+    <EAN>2000000020143</EAN>
+    <DELIVERY_DATE>3</DELIVERY_DATE>
+    <PARAM><PARAM_NAME>Barva</PARAM_NAME><VAL>černá</VAL></PARAM>
+    <PARAM><PARAM_NAME>Typ</PARAM_NAME><VAL>U-zámek</VAL></PARAM>
+    <DELIVERY><DELIVERY_ID>PPL</DELIVERY_ID><DELIVERY_PRICE>149</DELIVERY_PRICE><DELIVERY_PRICE_COD>198</DELIVERY_PRICE_COD></DELIVERY>
+  </SHOPITEM>
+  <SHOPITEM>
+    <ITEM_ID>AC-LGT</ITEM_ID>
+    <PRODUCTNAME>Cestář Sada světel 400 lm, černá</PRODUCTNAME>
+    <PRODUCT>Cestář Sada světel 400 lm, černá</PRODUCT>
+    <DESCRIPTION>Cestář Sada světel 400 lm. Přední a zadní světlo. Barva černá. Parametry: Svítivost: 400 lm, Napájení: akumulátor USB-C.</DESCRIPTION>
+    <URL>https://demo-bikes.example/p/cestar-sada-svetel-400-lm</URL>
+    <IMGURL>https://demo-bikes.example/img/ac-lgt.jpg</IMGURL>
+    <PRICE_VAT>1290</PRICE_VAT>
+    <VAT>21%</VAT>
+    <MANUFACTURER>Cestář</MANUFACTURER>
+    <CATEGORYTEXT>Heureka.cz | Sport | Cyklistika | Cyklodoplňky</CATEGORYTEXT>
+    <EAN>2000000020150</EAN>
+    <DELIVERY_DATE>0</DELIVERY_DATE>
+    <PARAM><PARAM_NAME>Barva</PARAM_NAME><VAL>černá</VAL></PARAM>
+    <PARAM><PARAM_NAME>Svítivost</PARAM_NAME><VAL>400 lm</VAL></PARAM>
+    <PARAM><PARAM_NAME>Napájení</PARAM_NAME><VAL>akumulátor USB-C</VAL></PARAM>
+    <DELIVERY><DELIVERY_ID>PPL</DELIVERY_ID><DELIVERY_PRICE>149</DELIVERY_PRICE><DELIVERY_PRICE_COD>198</DELIVERY_PRICE_COD></DELIVERY>
+  </SHOPITEM>
+  <SHOPITEM>
+    <ITEM_ID>AC-PMP</ITEM_ID>
+    <PRODUCTNAME>Velomir Mini pumpa, stříbrná</PRODUCTNAME>
+    <PRODUCT>Velomir Mini pumpa, stříbrná</PRODUCT>
+    <DESCRIPTION>Velomir Mini pumpa. Malá pumpička na rám. Barva stříbrná. Parametry: Tlak: až 8 bar.</DESCRIPTION>
+    <URL>https://demo-bikes.example/p/velomir-mini-pumpa</URL>
+    <IMGURL>https://demo-bikes.example/img/ac-pmp.jpg</IMGURL>
+    <PRICE_VAT>490</PRICE_VAT>
+    <VAT>21%</VAT>
+    <MANUFACTURER>Velomir</MANUFACTURER>
+    <CATEGORYTEXT>Heureka.cz | Sport | Cyklistika | Cyklodoplňky</CATEGORYTEXT>
+    <EAN>2000000020167</EAN>
+    <DELIVERY_DATE>0</DELIVERY_DATE>
+    <PARAM><PARAM_NAME>Barva</PARAM_NAME><VAL>stříbrná</VAL></PARAM>
+    <PARAM><PARAM_NAME>Tlak</PARAM_NAME><VAL>až 8 bar</VAL></PARAM>
+    <DELIVERY><DELIVERY_ID>PPL</DELIVERY_ID><DELIVERY_PRICE>149</DELIVERY_PRICE><DELIVERY_PRICE_COD>198</DELIVERY_PRICE_COD></DELIVERY>
+  </SHOPITEM>
+</SHOP>
