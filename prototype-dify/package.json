@@ -1,0 +1,13 @@
+{
+  "name": "prototype-dify",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Track A only: Dify ingestion for the single demo shop. Switched off after A-06.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2"
+  }
+}

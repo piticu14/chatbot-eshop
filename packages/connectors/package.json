@@ -1,0 +1,13 @@
+{
+  "name": "@eshop-chat/connectors",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Connector contract and adapters: feed parser (S-03), later crawler, push, platforms",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2"
+  }
+}
