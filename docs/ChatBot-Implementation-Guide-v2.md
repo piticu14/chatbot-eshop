@@ -341,6 +341,7 @@ flowchart LR
 ### A-02 Models
 - **Tasks:** install the Anthropic provider plugin; `claude-haiku-5-5` and `claude-sonnet-5-5` (check IDs against the live model list); embeddings Voyage `voyage-4`; optional rerank `rerank-2.5-lite`. Set a spend limit on the Anthropic workspace used by Dify (D-12). **Before the first Voyage call, the Voyage organisation must opt out of training** (`docs/architecture/data-protection.md` §3.2).
 - **Done when:** a Czech test prompt and an embedding test succeed.
+- **Implemented (A-02):** Dify plugins `langgenius/anthropic` 0.3.44 and `langgenius/voyage` 0.0.15 with model auto-update off. Defaults Haiku 5.5 / `voyage-4` / `rerank-2.5-lite`. Anthropic workspace `chatbot-track-a` ($10/month). Voyage training opt-out done first; Voyage has no hard spend cap (alert only). Settings and test results: `prototype-dify/MODELS.md`.
 
 ### A-03 Ingestion script
 - **Tasks:** `prototype-dify/ingest/` (TypeScript, uses `packages/connectors/feed` from S-03): convert each product into a **Markdown product card** (name, brand, category path, price with currency, availability, sizes/attributes, short description, URL) and pages into Markdown. Upload through the Dify Knowledge API (`/v1/datasets/...`): one knowledge base for products, one for pages; several product cards per document (for example one document per category) with a custom chunk separator so that **one product = one chunk**. Idempotent by `contentHash`; deletes removed products.

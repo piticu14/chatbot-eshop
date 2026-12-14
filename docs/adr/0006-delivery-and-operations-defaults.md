@@ -33,6 +33,10 @@ technical protection.
 `ASSUMPTION:` pilot cap of **$50/month** on the Claude API, with a spend alert at **$25**. Separate
 Anthropic workspaces and keys per environment, and a separate one for Track A/Dify. The Start tier is
 enough until real merchants arrive.
+- **Track A (owner decision, A-02, 2026-12-14):** Anthropic workspace `chatbot-track-a` with a **$10/month**
+  limit and an alert at $5. The organisation limit is also $10 (alert $5) and auto-reload is off, so the
+  organisation limit must be raised before any Track B workspace is used. Voyage has no hard cap: a $1
+  budget alert only.
 
 **D-13 Platform order (decided).**
 1. Generic: script tag + feed + crawler.

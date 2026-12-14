@@ -73,6 +73,7 @@
   - The response reports where inference actually ran (`usage.inference_geo`).
 - **Where data is stored** (workspace geo): **US only**, fixed when the workspace is created.
 - **Our setting (owner decision):** `inference_geo: "global"`. Each environment gets its own workspace, with `default_inference_geo: global`. Configured through `ANTHROPIC_INFERENCE_GEO` (B-01 `.env.example`). We store `usage.inference_geo` with each answer.
+- **Track A workspace (A-02, 14 Dec 2026):** `chatbot-track-a`. Inference geo: "Global by default, any geo allowed". **Workspace (data-at-rest) geo: United States.** Dify's Anthropic plugin 0.3.44 sends no `inference_geo`, so the workspace default applies. Only synthetic demo data and evaluation questions go through it.
 
 ### 3.2 Voyage AI (embeddings)
 
@@ -85,6 +86,7 @@
 - **Location and transfers:** data may be transferred to and processed in the US. The privacy policy names no transfer mechanism (no SCCs, no Data Privacy Framework). **No public DPA was found.** Voyage appears to belong to MongoDB, Inc. (site footer).
 - **Consequences:**
   1. **Opt out before the first API call** that could contain anything but public catalogue text. This is an owner action at A-02, before evaluation questions are sent.
+  Done for Track A (A-02, 14 Dec 2026): the owner turned the training opt-out on for the whole organisation before the first Voyage call. The dashboard shows zero-day retention.
   2. **Before real shopper traffic (B-13),** get a DPA with SCCs from Voyage or MongoDB. **If none is available, switch query embeddings to self-hosted BGE-M3** (TEI on our VM) through the `Embedder` interface (B-06). Then shopper text never leaves our infrastructure for embedding. Catalogue embeddings and query embeddings must use the same model, so this switch is per environment, not per request.
 
 ### 3.3 Others
@@ -170,8 +172,8 @@ Our DPA with each merchant must cover:
 
 | # | Action | Needed before |
 |---|---|---|
-| 1 | Create separate Anthropic workspaces per environment, with `default_inference_geo: global` and a spend limit (D-12). The DPA is accepted with the commercial terms. | A-02 |
-| 2 | **Voyage: opt out of training** in the dashboard (organisation admin, payment method on file) **before the first API call** | A-02 |
+| 1 | Create separate Anthropic workspaces per environment, with `default_inference_geo: global` and a spend limit (D-12). The DPA is accepted with the commercial terms. | A-02: **done for Track A** (`chatbot-track-a`, 14 Dec 2026); other environments at B-01 |
+| 2 | **Voyage: opt out of training** in the dashboard (organisation admin, payment method on file) **before the first API call** | A-02: **done** (14 Dec 2026) |
 | 3 | Voyage/MongoDB: request a DPA with SCCs. If there is none, decide to use self-hosted BGE-M3 for production (§3.2). | B-13 |
 | 4 | Choose the Hetzner location (DE or FI) and accept Hetzner's DPA | B-01 deployment |
 | 5 | Lawyer review of this document, the merchant DPA template and the privacy-policy paragraph | B-13 |
