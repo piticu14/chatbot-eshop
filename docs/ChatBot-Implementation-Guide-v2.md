@@ -346,6 +346,7 @@ flowchart LR
 ### A-03 Ingestion script
 - **Tasks:** `prototype-dify/ingest/` (TypeScript, uses `packages/connectors/feed` from S-03): convert each product into a **Markdown product card** (name, brand, category path, price with currency, availability, sizes/attributes, short description, URL) and pages into Markdown. Upload through the Dify Knowledge API (`/v1/datasets/...`): one knowledge base for products, one for pages; several product cards per document (for example one document per category) with a custom chunk separator so that **one product = one chunk**. Idempotent by `contentHash`; deletes removed products.
 - **Done when:** `pnpm --filter prototype-dify ingest` creates, updates and deletes correctly on a second run with a changed fixture.
+- **Implemented (A-03):** self-hosted Dify has no document limit, so products are **one document per product** (variants grouped by `groupId`, one chunk), which makes citations name the product and re-embeds only changed products. Pages: one document per page, one chunk per `##` section. Custom separator, because Dify's fixed splitter never merges pieces. Sync state (`external_id`, `content_hash`) is stored as Dify document metadata. Details and the done-when run: `prototype-dify/INGEST.md`.
 
 ### A-04 Chatflow
 - **Nodes:** Start → (optional) question rewriting with Haiku for follow-ups → Knowledge Retrieval (products + pages, hybrid, top-k 8, rerank to 5, tuned score threshold) → LLM → Answer. Citation and Attribution on. Memory window 6–10 messages.
