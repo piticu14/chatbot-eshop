@@ -247,10 +247,29 @@ importers:
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12))
 
   prototype-dify:
+    dependencies:
+      '@eshop-chat/connectors':
+        specifier: workspace:*
+        version: link:../packages/connectors
+      '@eshop-chat/contracts':
+        specifier: workspace:*
+        version: link:../packages/contracts
+      entities:
+        specifier: 9.0.0
+        version: 9.0.0
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
     devDependencies:
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
       typescript:
         specifier: 7.0.2
         version: 7.0.2
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12))
 
 packages:
 

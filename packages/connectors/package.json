@@ -19,5 +19,8 @@
     "csv-parse": "7.0.3",
     "entities": "9.0.0",
     "sax": "1.6.1"
+  },
+  "exports": {
+    ".": "./src/index.ts"
   }
 }
