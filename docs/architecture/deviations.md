@@ -14,3 +14,6 @@ the guide is updated in the same PR and one line is added here (guide v2 §11.3)
 | 2026-12-14 | S-03 | Zboží.cz feeds use the namespace `http://www.zbozi.cz/ns/offer/1.0` and `DELIVERY_DATE = -1` for unknown availability; handled by the Heureka parser. | Zboží.cz / Sklik feed specification |
 | 2026-12-14 | S-03 | The JSON feed is NDJSON (one product per line), not a JSON array (owner decision B1). | S-03 plan |
 | 2026-12-14 | S-03 | Added rule: parsers throw on input that is not the expected feed (empty, HTML, wrong root, missing columns) so a sync can never delete a catalogue because of an error page. Guide S-03 updated. | S-03 tests |
+| 2026-12-14 | S-04 | Claude API data at rest (workspace geo) is US-only; the guide only described inference geo. Recorded in ADR 0004 and data-protection §3.1. | platform.claude.com data residency |
+| 2026-12-14 | S-04 | Voyage AI uses API inputs for training by default (opt-out needed, future data only) and publishes no DPA. Added: opt-out required before A-02 (guide A-02 updated); DPA or self-hosted BGE-M3 before B-13. | voyageai.com/privacy, Voyage FAQ |
+| 2026-12-14 | S-04 | New env var `ANTHROPIC_INFERENCE_GEO` (guide §11.4 updated). | ADR 0004 |

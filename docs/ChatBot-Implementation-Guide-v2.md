@@ -69,7 +69,7 @@ Claude Code **MUST NOT** guess open decisions. If one is open, use the default, 
 | D-02 | Product shape | **Decided** | Standalone multi-tenant SaaS, platform-agnostic core with adapters (stack doc §5.6). |
 | D-03 | Language and stack | **Decided** | TypeScript monorepo (stack doc §5). Python only if an ADR says so. |
 | D-04 | Tracks | **Decided** | Track A = short Dify prototype on **one** demo shop, to compare speed and complexity with Track B and to measure real answer quality and token use. Track B = the product. Only B is offered to merchants. (§3) |
-| D-05 | Which data may go to the Claude API (US/global inference, 30-day default retention)? | Open | **Default:** public shop data (catalogue, policy pages) yes; shopper messages yes, minimised; order data only through a tool, with fields reduced to what the answer needs; no payment data ever. Check Anthropic's commercial terms and DPA before the first paying merchant. ZDR only if a merchant requires it. |
+| D-05 | Which data may go to the Claude API (US/global inference, 30-day default retention)? | **Decided** (14 Dec 2026, ADR 0004) | `inference_geo: global`; retention schedule in `docs/architecture/data-protection.md` §5. Voyage training opt-out before A-02. Original default: public shop data (catalogue, policy pages) yes; shopper messages yes, minimised; order data only through a tool, with fields reduced to what the answer needs; no payment data ever. Check Anthropic's commercial terms and DPA before the first paying merchant. ZDR only if a merchant requires it. |
 | D-06 | Demo shop for Track A and the first B pilot | Open | **Default:** our own demo shop with a public product feed. If none exists, a synthetic Czech catalogue (200–1,000 products) plus 10–20 policy pages on a static demo site. |
 | D-07 | Languages | Decided (default) | Czech first, English second. Answer in the shopper's language. |
 | D-08 | Actions | Decided (default) | Answer + read-only tools. "Add to cart" is a client-side event that always needs the shopper's click. |
@@ -338,7 +338,7 @@ flowchart LR
 - **Done when:** the workspace exists and the ADR is updated.
 
 ### A-02 Models
-- **Tasks:** install the Anthropic provider plugin; `claude-haiku-5-5` and `claude-sonnet-5-5` (check IDs against the live model list); embeddings Voyage `voyage-4`; optional rerank `rerank-2.5-lite`. Set a spend limit on the Anthropic workspace used by Dify (D-12).
+- **Tasks:** install the Anthropic provider plugin; `claude-haiku-5-5` and `claude-sonnet-5-5` (check IDs against the live model list); embeddings Voyage `voyage-4`; optional rerank `rerank-2.5-lite`. Set a spend limit on the Anthropic workspace used by Dify (D-12). **Before the first Voyage call, the Voyage organisation must opt out of training** (`docs/architecture/data-protection.md` §3.2).
 - **Done when:** a Czech test prompt and an embedding test succeed.
 
 ### A-03 Ingestion script
@@ -582,6 +582,7 @@ The live documentation and recorded fixtures win. Update **this guide** (in `doc
 | `REDIS_URL` | api, worker | |
 | `QDRANT_URL`, `QDRANT_API_KEY`, `QDRANT_COLLECTION` | api, worker | |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `ANTHROPIC_FAST_MODEL` | api | `claude-sonnet-5-5`, `claude-haiku-5-5` |
+| `ANTHROPIC_INFERENCE_GEO` | api | `global` (ADR 0004); stored per answer from `usage.inference_geo` |
 | `VOYAGE_API_KEY`, `EMBEDDING_MODEL` | api, worker | `voyage-4` |
 | `JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY` | api | EdDSA visitor tokens |
 | `SECRETS_ENCRYPTION_KEY` | api, worker | Encrypts per-tenant platform tokens |
