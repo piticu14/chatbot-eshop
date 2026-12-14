@@ -357,6 +357,7 @@ flowchart LR
 ### A-05 Embed on the demo shop
 - **Tasks:** Dify **Publish → Embed** → `<script>` chat bubble with `window.difyChatbotConfig` (token, optional `inputs` such as locale) on the demo shop. The embed token is public: keep the Anthropic spend limit low and note this risk in the report.
 - **Done when:** the bubble works on desktop and mobile on the demo shop.
+- **Implemented (A-05):** `pnpm --filter prototype-dify demo-shop` serves the fixture site on `127.0.0.1:4000` and adds Dify's embed snippet (token, `baseUrl`, no `inputs`: the language follows each message) while serving, so the fixtures stay unchanged. The phone reaches it through **Tailscale Serve** (owner's tailnet only, HTTPS; Dify on `:8443` of the same host name, so the iframe is same-site for Safari). Owner check 2026-12-14: works on desktop and on an iPhone (Safari). Details and checklist: `prototype-dify/EMBED.md`.
 
 ### A-06 Evaluate and report
 - **Tasks:** `evals/runners/dify.ts` runs `evals/dataset.jsonl` against the Dify API (blocking mode), stores answers, sources, latency and token usage; scores with the shared scorer (`evals/score.ts`, §10.2). Run with Haiku and with Sonnet.

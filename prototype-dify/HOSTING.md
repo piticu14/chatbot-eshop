@@ -74,5 +74,7 @@ docker compose down -v && rm -rf volumes/  # switch off after A-06 (deletes all 
 
 - **Memory:** WSL2 has ~5.9 GB; the idle stack uses ~3.5 GB. If ingestion or evals hit OOM, raise `memory=` in
   `%UserProfile%\.wslconfig` (owner action).
-- **No TLS, no public URL:** fine for A-02 – A-04 and A-06 (all local). A-05 (embed bubble, "desktop and
-  mobile") needs the demo page reachable from a phone: decide in A-05 (LAN access or a tunnel; ask first).
+- **No TLS, no public URL:** fine for A-02 – A-04 and A-06 (all local). A-05 (owner decision): the iPhone
+  reaches the demo page and Dify through **Tailscale Serve** on Windows (tailnet only, HTTPS, never Funnel):
+  `https://<machine>.<tailnet>.ts.net` → `localhost:4000`, `:8443` → `localhost:8080`. Off with
+  `tailscale serve reset`. Details: `EMBED.md`.
