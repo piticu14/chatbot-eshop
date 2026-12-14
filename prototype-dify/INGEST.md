@@ -43,7 +43,7 @@ Other flags: `--pages <pages.json>`, `--allow-mass-delete`, `--no-wait` (don't w
 
 | Run | Source | Result |
 |---|---|---|
-| 1 | original fixtures | products 81 create, pages 14 create; all indexed in ~50 s; 81 product chunks (1 per document), 41 page chunks (max 407 tokens) |
+| 1 | original fixtures | products 81 create, pages 14 create; all indexed in ~50 s; 81 product chunks (1 per document, max 407 tokens), 41 page chunks (max 404 tokens) |
 | 2 | same | 0 create / 0 update / 0 delete, 95 unchanged |
 | 3 | changed copy: HL-450 899 → 949 Kč, PL-KDS removed, HL-600 added | 1 create (HL-600), 1 update (HL-450), 1 delete (PL-KDS), 79 unchanged; indexed chunk shows `Cena: 949 Kč` |
 | 4 | original fixtures | 1 create (PL-KDS), 1 update (HL-450), 1 delete (HL-600); a further run: 95 unchanged |
