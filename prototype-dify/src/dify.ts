@@ -226,4 +226,117 @@ export class DifyKnowledgeClient implements KnowledgeApi {
     );
     return res.data.map((s) => ({ id: s.id, status: s.indexing_status, error: s.error ?? null }));
   }
+
+  /** `POST /datasets/{id}/retrieve` with the knowledge base's stored retrieval settings (A-04 tuning). */
+  async retrieve(datasetId: string, query: string): Promise<RetrievedChunk[]> {
+    const res = await this.#call('POST', `/datasets/${datasetId}/retrieve`, RetrieveSchema, {
+      query,
+    });
+    return res.records.map((r) => ({
+      score: r.score ?? 0,
+      documentName: r.segment.document.name,
+      metadata: metaRecord(r.segment.document.doc_metadata),
+    }));
+  }
+}
+
+function metaRecord(
+  m: Record<string, MetaValue> | { name: string; value: MetaValue }[] | null | undefined,
+): Record<string, MetaValue> {
+  if (!m) return {};
+  return Array.isArray(m) ? Object.fromEntries(m.map((x) => [x.name, x.value])) : { ...m };
+}
+
+export interface RetrievedChunk {
+  score: number;
+  documentName: string;
+  metadata: Record<string, MetaValue>;
+}
+
+const MetaScalar = z.union([z.string(), z.number(), z.null()]);
+/** In `/retrieve` records `doc_metadata` is a name→value object (the documents list uses an array). */
+const RetrieveSchema = z.object({
+  records: z.array(
+    z.object({
+      score: z.number().nullish(),
+      segment: z.object({
+        document: z.object({
+          name: z.string(),
+          doc_metadata: z
+            .union([
+              z.record(z.string(), MetaScalar),
+              z.array(z.object({ name: z.string(), value: MetaScalar })),
+            ])
+            .nullish(),
+        }),
+      }),
+    }),
+  ),
+});
+
+/** The app's service API (`POST /chat-messages`, blocking), used by the A-04 smoke run. */
+export interface ChatReply {
+  answer: string;
+  conversationId: string;
+  resources: { documentName: string; score: number | null }[];
+  usage: { promptTokens: number; completionTokens: number; latency: number } | null;
+}
+
+const ChatSchema = z.object({
+  answer: z.string(),
+  conversation_id: z.string(),
+  metadata: z
+    .object({
+      retriever_resources: z
+        .array(z.object({ document_name: z.string(), score: z.number().nullish() }))
+        .nullish(),
+      usage: z
+        .object({ prompt_tokens: z.number(), completion_tokens: z.number(), latency: z.number() })
+        .nullish(),
+    })
+    .nullish(),
+});
+
+export class DifyChatClient {
+  readonly #baseUrl: string;
+  readonly #apiKey: string;
+
+  constructor(baseUrl: string, apiKey: string) {
+    this.#baseUrl = baseUrl.replace(/\/+$/, '');
+    this.#apiKey = apiKey;
+  }
+
+  async send(query: string, user: string, conversationId = ''): Promise<ChatReply> {
+    const path = '/chat-messages';
+    const res = await fetch(`${this.#baseUrl}${path}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${this.#apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        query,
+        inputs: {},
+        response_mode: 'blocking',
+        user,
+        conversation_id: conversationId,
+      }),
+      signal: AbortSignal.timeout(120_000),
+    });
+    const text = await res.text();
+    if (!res.ok) throw new DifyApiError(res.status, 'POST', path, text);
+    const r = ChatSchema.parse(JSON.parse(text));
+    return {
+      answer: r.answer,
+      conversationId: r.conversation_id,
+      resources: (r.metadata?.retriever_resources ?? []).map((x) => ({
+        documentName: x.document_name,
+        score: x.score ?? null,
+      })),
+      usage: r.metadata?.usage
+        ? {
+            promptTokens: r.metadata.usage.prompt_tokens,
+            completionTokens: r.metadata.usage.completion_tokens,
+            latency: r.metadata.usage.latency,
+          }
+        : null,
+    };
+  }
 }

@@ -2,10 +2,13 @@
   "name": "prototype-dify",
   "version": "0.0.0",
   "private": true,
-  "description": "Track A only: Dify ingestion for the single demo shop. Switched off after A-06.",
+  "description": "Track A only: Dify ingestion and Chatflow for the single demo shop. Switched off after A-06.",
   "type": "module",
   "scripts": {
     "ingest": "node --env-file-if-exists=.env src/cli.ts",
+    "chatflow": "node --env-file-if-exists=.env src/chatflow-cli.ts",
+    "tune-retrieval": "node --env-file-if-exists=.env src/tune-cli.ts",
+    "smoke": "node --env-file-if-exists=.env src/smoke-cli.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run"
   },
