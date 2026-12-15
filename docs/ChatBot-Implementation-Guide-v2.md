@@ -386,9 +386,8 @@ Repository layout (stack doc §5.3, extended):
     db/           # Drizzle schema, migrations, RLS policies
     retrieval/    # chunking, embeddings, Qdrant queries with mandatory tenantId
     agent/        # prompts, tools, model routing, guardrails (AI SDK)
-    evals/        # scorer shared with evals/
   prototype-dify/ # Track A (finished, kept functional; Track B never imports it)
-  evals/          # dataset, fixtures, runners, reports
+  evals/          # dataset, fixtures, runners, scorer, reports (shared)
   infra/          # docker-compose (postgres, redis, qdrant, langfuse), deployment
   docs/           # this guide, ADRs, architecture, integration guide
   brief/          # original documents, read-only
@@ -397,6 +396,7 @@ Repository layout (stack doc §5.3, extended):
 ### B-01 Monorepo skeleton and CI
 - **Tasks:** apps and packages above (empty but building); Turborepo pipelines `build test lint typecheck`; Biome; `tsc --noEmit`; Vitest; GitHub Actions; `infra/docker-compose.yml` with pinned Postgres 17, Redis, Qdrant; `.env.example` with every variable from §11.4.
 - **Done when:** `pnpm turbo build test lint typecheck` is green locally and in CI, and `docker compose -f infra/docker-compose.yml up` brings up healthy services.
+- **Implemented (B-01):** `apps/{api,worker,widget,dashboard}` and `packages/{db,retrieval,agent}` build as empty shells (API: `/healthz` only). Compose project `eshop-chat` (Postgres 17.12, Redis 8.12.2, Qdrant 1.20.4) is loopback only, on its own ports: Postgres 15432, Redis 16379, Qdrant 16333; API 8787, widget 5173, dashboard 5174. Biome forbids imports of `prototype-dify` from `apps/`, `packages/` and `evals/`. CI (`.github/workflows/ci.yml`) has separate jobs for Track B, Track A and the compose services; it has not run yet because the repository has no GitHub remote.
 
 ### B-02 Database, tenancy and RLS
 - **Tasks:** Drizzle schema for §5.2; migrations; RLS policies using `current_setting('app.tenant_id')`; a `withTenant(tenantId, fn)` helper that opens a transaction and sets the variable; the app connects as a non-owner role so RLS applies. Seed script for the demo tenant and site.
@@ -586,6 +586,7 @@ The live documentation and recorded fixtures win. Update **this guide** (in `doc
 
 | Variable | Used by | Notes |
 |---|---|---|
+| `API_HOST`, `API_PORT` | api | Default `127.0.0.1:8787` (B-01) |
 | `DATABASE_URL`, `DATABASE_APP_ROLE` | api, worker | App role is not the table owner (RLS) |
 | `REDIS_URL` | api, worker | |
 | `QDRANT_URL`, `QDRANT_API_KEY`, `QDRANT_COLLECTION` | api, worker | |

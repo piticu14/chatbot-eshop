@@ -1,4 +1,8 @@
 packages:
+  - apps/*
   - packages/*
   - evals
   - prototype-dify
+permissions:
+  tsdown:
+    skills: false

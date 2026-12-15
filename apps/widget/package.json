@@ -1,0 +1,22 @@
+{
+  "name": "widget",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Storefront chat widget (Preact, Shadow DOM), built to dist/widget.js",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "preact": "11.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "typescript": "7.0.2",
+    "vite": "8.4.3",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "@eshop-chat/agent",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Prompts, tools, model routing and guardrails (B-07)",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

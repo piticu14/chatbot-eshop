@@ -1,0 +1,53 @@
+# Track B local services. Separate from Track A's Dify stack: own project name, volumes and host
+# ports, loopback only. The default password is for local development only.
+name: eshop-chat
+
+services:
+  postgres:
+    image: postgres:17.12
+    environment:
+      POSTGRES_USER: eshop_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-only}
+      POSTGRES_DB: eshop_chat
+    ports: ["127.0.0.1:15432:5432"]
+    volumes: ["postgres-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "eshop_owner", "-d", "eshop_chat"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  redis:
+    image: redis:8.12.2
+    # BullMQ needs noeviction: evicting keys would lose jobs.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    ports: ["127.0.0.1:16379:6379"]
+    volumes: ["redis-data:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  qdrant:
+    image: qdrant/qdrant:v1.20.4
+    ports: ["127.0.0.1:16333:6333"]
+    volumes: ["qdrant-data:/qdrant/storage"]
+    healthcheck:
+      # The image has no curl, wget or grep, so bash speaks HTTP itself.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/6333 &&
+          printf 'GET /readyz HTTP/1.0\r\n\r\n' >&3 &&
+          read -r status <&3 && [[ $$status == *' 200 '* ]]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  postgres-data:
+  redis-data:
+  qdrant-data:

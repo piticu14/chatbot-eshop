@@ -1,0 +1,19 @@
+{
+  "name": "@eshop-chat/db",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Drizzle schema, migrations, RLS policies and withTenant() (B-02)",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

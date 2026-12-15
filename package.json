@@ -9,14 +9,16 @@
     "node": ">=26.0.0 <27"
   },
   "scripts": {
-    "typecheck": "pnpm -r typecheck",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
     "lint": "biome check .",
     "format": "biome format --write .",
-    "test": "pnpm -r --if-present test",
+    "test": "turbo run test",
     "evals": "pnpm --filter evals cli"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
+    "turbo": "2.11.14",
     "typescript": "7.0.2"
   }
 }
