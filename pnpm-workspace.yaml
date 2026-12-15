@@ -4,6 +4,8 @@ packages:
   - evals
   - prototype-dify
 permissions:
+  ai:
+    skills: false
   esbuild:
     build: false
   tsdown:

@@ -266,7 +266,7 @@ describe('resolveSite', () => {
       `select pg_get_userbyid(proowner) as owner,
          has_column_privilege('chat_resolver', 'sites', 'site_secret_encrypted', 'select') as secret,
          has_function_privilege('public', oid, 'execute') as open,
-         pg_has_role('eshop_app_test', 'chat_resolver', 'member') as member
+         pg_has_role('eshop_chat_test_db_app', 'chat_resolver', 'member') as member
        from pg_proc where proname = 'resolve_site'`,
     );
     expect(rows).toEqual([{ owner: 'chat_resolver', secret: false, open: false, member: false }]);

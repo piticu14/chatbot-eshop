@@ -27,6 +27,10 @@
     "@eshop-chat/db#test": {
       "dependsOn": ["transit"],
       "cache": false
+    },
+    "api#test": {
+      "dependsOn": ["transit"],
+      "cache": false
     }
   }
 }

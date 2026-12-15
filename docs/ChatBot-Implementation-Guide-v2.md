@@ -406,6 +406,7 @@ Repository layout (stack doc §5.3, extended):
 ### B-03 Public chat API with a fake model
 - **Tasks:** `POST /v1/chat/sessions` (site_key + `Origin` check against `allowed_origins`, optional signed customer, issues the JWT from §5.4); `POST /v1/chat/messages` streaming the **AI SDK UI message stream v1** (header `x-vercel-ai-ui-message-stream: v1`; parts `start`, `text-*`, `data-products`, `source-url`, `finish`, `error`, then `[DONE]`), `Cache-Control: no-cache`; cancellation on client disconnect (abort upstream, mark `cancelled`); rate limits per IP / visitor / tenant in Redis; a `FakeModel` that streams a fixed answer and one product card.
 - **Done when:** integration tests cover wrong origin (403), expired JWT (401), tenant override in body ignored, rate limit (429), cancellation, and the exact SSE sequence.
+- **Implemented (B-03):** `apps/api` with `POST /v1/chat/sessions`, `/v1/chat/sessions/refresh` and `/v1/chat/messages`; contracts in `packages/contracts/src/chat.ts`; the `AnswerModel` interface and fake model in `packages/agent`. The client sends only `{ conversationId?, text }`; the server loads the history. Origin and shop status are checked again on every message. Answers are saved before `finish` is sent. Customer identity is not accepted until B-10. If Redis is down, requests get 503. Feedback (thumbs) needs an endpoint in B-04. See `apps/api/README.md`.
 
 ### B-04 Widget
 - **Tasks:** Preact + Vite library build (IIFE + ESM), Shadow DOM, px units only; script-tag loader reading `data-site-key`; JS API `EshopChat.init/open/close/on`; streaming rendering, product cards, source links, stop button, error + retry, thumbs up/down, "new conversation", handover button; sanitised Markdown; ARIA labels and keyboard navigation; `add_to_cart` emitted as an event only.
@@ -588,6 +589,9 @@ The live documentation and recorded fixtures win. Update **this guide** (in `doc
 | Variable | Used by | Notes |
 |---|---|---|
 | `API_HOST`, `API_PORT` | api | Default `127.0.0.1:8787` (B-01) |
+| `TRUSTED_PROXY_HOPS` | api | Reverse proxies in front of the API; `0` ignores `X-Forwarded-For` (B-03). Must match the deployment, or all shoppers share one IP limit |
+| `ANSWER_MODEL` | api | Only `fake` until B-07; no default |
+| `RATE_LIMIT_SESSIONS_PER_IP`, `RATE_LIMIT_MESSAGES_PER_VISITOR`, `…_PER_IP`, `…_PER_TENANT` | api | Per minute: 20, 10, 30, 300 (ADR 0006) |
 | `DATABASE_URL` | api, worker | Restricted app user, not the table owner (RLS applies) |
 | `DATABASE_MIGRATION_URL` | migrations, demo seed | Owner user; never given to the api or worker |
 | `REDIS_URL` | api, worker | |
@@ -595,7 +599,7 @@ The live documentation and recorded fixtures win. Update **this guide** (in `doc
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `ANTHROPIC_FAST_MODEL` | api | `claude-sonnet-5-5`, `claude-haiku-5-5` |
 | `ANTHROPIC_INFERENCE_GEO` | api | `global` (ADR 0004); stored per answer from `usage.inference_geo` |
 | `VOYAGE_API_KEY`, `EMBEDDING_MODEL` | api, worker | `voyage-4` |
-| `JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY` | api | EdDSA visitor tokens |
+| `JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY` | api | EdDSA visitor tokens; base64 DER, created with `pnpm --filter api keys` |
 | `SECRETS_ENCRYPTION_KEY` | api, worker | Encrypts per-tenant platform tokens |
 | `TURNSTILE_SECRET_KEY` | api | |
 | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | dashboard, api | |

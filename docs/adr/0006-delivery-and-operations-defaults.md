@@ -53,6 +53,11 @@ enough until real merchants arrive.
 - Files in `brief/` are read-only. Guide v2 in `docs/` is updated in the same PR when reality differs,
   with a line in `docs/architecture/deviations.md`.
 
+**Chat rate limits (B-03, owner decision, 2026-12-15).** Starting values per minute, changeable by environment
+variable: 20 new sessions per IP; messages: 10 per visitor, 30 per IP, 300 per shop. A message has at most
+1,000 characters. Without Redis the API refuses requests (503), because an unlimited public chat has
+unlimited cost. Review with real traffic in B-13.
+
 ## Alternatives considered
 
 - **Managed services from day one (managed Postgres, Qdrant Cloud, Kubernetes).** Rejected for the pilot:
