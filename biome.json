@@ -47,6 +47,30 @@
                   {
                     "group": ["prototype-dify", "prototype-dify/**", "**/prototype-dify/**"],
                     "message": "Track B is standalone: never import Track A code (ADR 0003)."
+                  },
+                  {
+                    "group": ["pg", "drizzle-orm/node-postgres", "drizzle-orm/node-postgres/**"],
+                    "message": "Open database connections only in packages/db; use withTenant() (ADR 0005)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/db/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["prototype-dify", "prototype-dify/**", "**/prototype-dify/**"],
+                    "message": "Track B is standalone: never import Track A code (ADR 0003)."
                   }
                 ]
               }

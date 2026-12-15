@@ -5,11 +5,22 @@
   "description": "Drizzle schema, migrations, RLS policies and withTenant() (B-02)",
   "type": "module",
   "scripts": {
+    "generate": "drizzle-kit generate",
+    "migrate": "node --env-file-if-exists=../../.env src/cli/migrate.ts",
+    "seed": "node --env-file-if-exists=../../.env src/cli/seed.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@eshop-chat/contracts": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "pg": "8.23.1",
+    "ulid": "3.0.2"
   },
   "devDependencies": {
     "@types/node": "26.6.12",
+    "@types/pg": "8.23.1",
+    "drizzle-kit": "0.31.11",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   },

@@ -228,9 +228,9 @@ Further rules:
 |---|---|
 | `tenants` | `id`, `name`, `plan`, `monthly_budget_usd`, `status`, timestamps |
 | merchant auth tables | from Better Auth (users, organisations, members); organisation ↔ tenant 1:1 |
-| `sites` | `id`, `tenant_id`, `site_key` (public, `pk_live_…`), `site_secret_hash`, `allowed_origins` (text[]), `default_locale`, `settings` (JSONB: tone, topics, handover, opening hours), `capabilities` (text[]) |
-| `data_sources` | `id`, `tenant_id`, `site_id`, `connector_id`, `config` (encrypted JSONB), `schedule`, `last_sync_at`, `last_status` |
-| `products` | `id`, `tenant_id`, `site_id`, `external_id`, canonical fields, `content_hash`, `indexed_at`, `deleted_at`; unique (`site_id`, `external_id`) |
+| `sites` | `id`, `tenant_id`, `site_key` (public, `pk_live_…`), `site_secret_encrypted`, `allowed_origins` (text[]), `default_locale`, `settings` (JSONB: tone, topics, handover, opening hours), `capabilities` (text[]) |
+| `data_sources` | `id`, `tenant_id`, `site_id`, `connector_id`, `config_encrypted` (encrypted JSON as text), `schedule`, `last_sync_at`, `last_status` |
+| `products` | `id`, `tenant_id`, `site_id`, `external_id`, canonical fields, `content_hash`, `indexed_at`, `deleted_at`; unique (`tenant_id`, `site_id`, `external_id`) |
 | `pages` | same pattern for `CanonicalPage` |
 | `conversations` | `id` (ULID), `tenant_id`, `site_id`, `visitor_id`, `customer_ref` (hashed, nullable), `locale`, `started_at`, `last_message_at` |
 | `messages` | `id`, `conversation_id`, `tenant_id`, `role`, `content`, `sources` (JSONB), `model`, `input_tokens`, `cached_tokens`, `output_tokens`, `cost_usd` (decimal 10,6), `latency_ms`, `ttft_ms`, `status`, `error_code`, `feedback`, timestamps |
@@ -401,6 +401,7 @@ Repository layout (stack doc §5.3, extended):
 ### B-02 Database, tenancy and RLS
 - **Tasks:** Drizzle schema for §5.2; migrations; RLS policies using `current_setting('app.tenant_id')`; a `withTenant(tenantId, fn)` helper that opens a transaction and sets the variable; the app connects as a non-owner role so RLS applies. Seed script for the demo tenant and site.
 - **Done when:** tests prove that a query without `withTenant` returns nothing, that tenant A cannot read or write tenant B's rows in every table, and that migrations run from zero.
+- **Implemented (B-02):** `packages/db` with nine tables (Better Auth tables come in B-12). RLS is enabled **and forced**; references between tenant tables include `tenant_id`, because Postgres skips RLS when it checks foreign keys. `connectDatabase()` exposes only `withTenant()` and `resolveSite(siteKey)` and refuses a user that could bypass RLS. The app can read but not change `tenants`. Commands: `pnpm --filter @eshop-chat/db generate|migrate|seed`. Tests need the local Postgres; they use their own database `eshop_chat_test`. See `packages/db/README.md`.
 
 ### B-03 Public chat API with a fake model
 - **Tasks:** `POST /v1/chat/sessions` (site_key + `Origin` check against `allowed_origins`, optional signed customer, issues the JWT from §5.4); `POST /v1/chat/messages` streaming the **AI SDK UI message stream v1** (header `x-vercel-ai-ui-message-stream: v1`; parts `start`, `text-*`, `data-products`, `source-url`, `finish`, `error`, then `[DONE]`), `Cache-Control: no-cache`; cancellation on client disconnect (abort upstream, mark `cancelled`); rate limits per IP / visitor / tenant in Redis; a `FakeModel` that streams a fixed answer and one product card.
@@ -587,7 +588,8 @@ The live documentation and recorded fixtures win. Update **this guide** (in `doc
 | Variable | Used by | Notes |
 |---|---|---|
 | `API_HOST`, `API_PORT` | api | Default `127.0.0.1:8787` (B-01) |
-| `DATABASE_URL`, `DATABASE_APP_ROLE` | api, worker | App role is not the table owner (RLS) |
+| `DATABASE_URL` | api, worker | Restricted app user, not the table owner (RLS applies) |
+| `DATABASE_MIGRATION_URL` | migrations, demo seed | Owner user; never given to the api or worker |
 | `REDIS_URL` | api, worker | |
 | `QDRANT_URL`, `QDRANT_API_KEY`, `QDRANT_COLLECTION` | api, worker | |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `ANTHROPIC_FAST_MODEL` | api | `claude-sonnet-5-5`, `claude-haiku-5-5` |

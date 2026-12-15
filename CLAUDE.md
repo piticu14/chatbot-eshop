@@ -53,7 +53,8 @@ sending real data to external services, changing infrastructure, deleting files.
 ## Commands (update when they change)
 - `pnpm i` · `pnpm turbo build test lint typecheck`
 - `pnpm --filter <app> dev`: api (port 8787), worker, widget (5173), dashboard (5174)
-- `docker compose -f infra/docker-compose.yml up -d`
+- `docker compose -f infra/docker-compose.yml up -d --wait` (also needed by the `packages/db` tests)
+- Database: `pnpm --filter @eshop-chat/db migrate` · `… seed` (demo shop) · `… generate --name=<change>` (after a schema change)
 - Track A: `pnpm --filter prototype-dify ingest` · `… chatflow` (DSL for import) · `… tune-retrieval` · `… smoke` · `… demo-shop` (embed page) · evaluation: `pnpm evals run --target dify|api` · `pnpm evals score <run>` · `pnpm evals report <scores…>`
 
 ## What the owner provides (and when)

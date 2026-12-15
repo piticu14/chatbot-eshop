@@ -28,6 +28,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+      - run: docker compose -f infra/docker-compose.yml up -d --wait --wait-timeout 120 postgres
       - run: pnpm turbo run build test typecheck --filter='!prototype-dify'
 
   # Offline tests only. They catch shared-code changes that would break the kept demo (ADR 0003).

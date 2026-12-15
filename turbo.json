@@ -23,6 +23,10 @@
         "$TURBO_ROOT$/evals/fixtures/**"
       ]
     },
-    "//#lint": {}
+    "//#lint": {},
+    "@eshop-chat/db#test": {
+      "dependsOn": ["transit"],
+      "cache": false
+    }
   }
 }

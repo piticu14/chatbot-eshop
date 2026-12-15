@@ -16,7 +16,9 @@ orders shown on another shop) is a blocking defect.
    - **Postgres:** every tenant table has `tenant_id` and a row-level security policy using
      `current_setting('app.tenant_id')`. All access goes through `withTenant(tenantId, fn)`, which opens a
      transaction and sets the variable. The app connects as a **non-owner role**, so RLS always applies
-     (B-02).
+     (B-02). RLS is also forced for the owner, and references between tenant tables include `tenant_id`.
+     One narrow function, `resolve_site(site_key)`, works without a tenant: session creation needs it
+     before the tenant is known. It returns only IDs, allowed origins and tenant status.
    - **Qdrant:** one collection with `tenant_id` as a tenant-partitioned payload index (`is_tenant=true`).
      Every vector query is built by one function whose `tenantId` parameter is **required**, and the
      tenant filter is always added (B-06).
@@ -31,7 +33,8 @@ orders shown on another shop) is a blocking defect.
 4. **Customer identity.** Customer identity is only accepted as an HMAC-SHA256 signature made with the
    site secret, or as order number **and** e-mail verified by the shop's webhook. An order number alone
    never reveals anything.
-5. **Secrets.** Provider keys live only in server-side env or a secrets manager. Per-tenant platform tokens
+5. **Secrets.** The site secret is stored encrypted, not hashed: checking the shop's HMAC signature needs the
+   secret itself (owner decision, 2026-12-15). Provider keys live only in server-side env or a secrets manager. Per-tenant platform tokens
    are encrypted at rest (`SECRETS_ENCRYPTION_KEY`).
 6. **Tests.** Every new table and query gets cross-tenant read and write tests. `cross_tenant` questions
    are part of the evaluation dataset (Track B).
@@ -41,7 +44,7 @@ orders shown on another shop) is a blocking defect.
 - **Database (or schema) per tenant.** Stronger physical isolation, but migrations, pooling and operations
   grow with every merchant. Too heavy for hundreds of small shops and a solo developer.
 - **Application-level filtering only (no RLS).** Rejected: one forgotten `where` becomes a leak. With RLS,
-  a missing tenant context is a database error, not a silent leak.
+  a missing tenant context returns no rows and rejects writes, not a silent leak.
 - **Qdrant collection per tenant.** Rejected: Qdrant recommends payload-based multitenancy for many
   small tenants. Many collections waste memory.
 - **Tenant ID from a request parameter or header.** Rejected: trivially spoofable from a public widget.
