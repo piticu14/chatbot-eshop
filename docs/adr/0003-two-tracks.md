@@ -56,6 +56,7 @@ Track B must not collide with it:
   `packages/connectors` and `evals/`. A change there must keep Track A's typecheck and tests green.
 - **Runtime:** Track B builds, tests and runs without Dify. It has its own Docker Compose project, volumes and
   host ports. Track A keeps 8080, 8443 and 5003 (Dify) and 4000 (demo shop).
+  Track B (B-01) uses 8787, 5173, 5174, 15432, 16379 and 16333.
 - **Data and secrets:** Track B has its own Postgres, Redis and Qdrant, its own `.env` files and its own API
   keys and spend limits. It never reads Dify's database or keys.
 
@@ -82,6 +83,6 @@ Track B must not collide with it:
   tracks. They are built in Phase S.
 - The A-06 report replaces the assumed tokens per answer (guide §9.2) and sets the model-routing
   thresholds for B-07.
-- Track A's provider keys must stay valid for the demo to answer. Its Anthropic key expires on 2027-01-13;
-  the owner renews it in Dify before then.
+- The owner removed Track A's provider keys on 2026-12-15, after testing the demo. The demo page and Dify
+  still run, but answers need new Anthropic and Voyage keys entered in Dify (`prototype-dify/README.md` §3).
 - Dify's data is only on the owner's workstation; neither git nor the tag backs it up.

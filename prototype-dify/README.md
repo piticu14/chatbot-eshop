@@ -30,8 +30,8 @@ Open the console at <http://127.0.0.1:8080>.
   that the keys in the `.env` files still exist (section 2), then go to **section 6**.
 - **Path B, Dify was wiped** (`down -v`, or a new machine): do every section from 2 to 7.
 
-> **Before any test, check the provider keys.** If you revoked the Track A Anthropic or Voyage key, create
-> new ones (section 3). Otherwise every chat answer fails with a provider error.
+> **Before any test, add the provider keys.** The Track A Anthropic and Voyage keys were removed on
+> 2026-12-15 after testing; create new ones (section 3). Otherwise every chat answer fails with a provider error.
 
 ## 2. The two `.env` files
 
@@ -165,10 +165,8 @@ Track A stays functional (ADR 0003), so normally you only pause it.
    docker compose stop                          # pause, keeps everything (Path A next time)
    docker compose down -v && rm -rf volumes/    # DELETES all Dify data (Path B next time)
    ```
-4. **Only if the owner ends Track A:** revoke the Track A Anthropic and Voyage keys in their consoles. The Track A
-   Anthropic key expires on 2027-01-13: to keep the demo working, create a new one before then and enter it in
-   Dify → Settings → Model Provider. Keep the evals key if Track B (B-09) will compare against
-   Track A.
+4. **Provider keys:** you can revoke them while the demo is paused and enter new ones next time (section 3).
+   Keep the evals key if Track B (B-09) will compare against Track A.
 
 ## Troubleshooting
 

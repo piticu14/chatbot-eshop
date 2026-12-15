@@ -50,9 +50,9 @@ sending real data to external services, changing infrastructure, deleting files.
 - One step = one branch = one PR: `feat/<step-id>-<short-name>` (e.g. `feat/s-01-repo-and-adrs`).
 - Conventional Commits. You commit; the owner pushes and merges.
 
-## Commands (after B-01; update when they change)
+## Commands (update when they change)
 - `pnpm i` · `pnpm turbo build test lint typecheck`
-- `pnpm --filter widget dev` · `pnpm --filter api dev`
+- `pnpm --filter <app> dev`: api (port 8787), worker, widget (5173), dashboard (5174)
 - `docker compose -f infra/docker-compose.yml up -d`
 - Track A: `pnpm --filter prototype-dify ingest` · `… chatflow` (DSL for import) · `… tune-retrieval` · `… smoke` · `… demo-shop` (embed page) · evaluation: `pnpm evals run --target dify|api` · `pnpm evals score <run>` · `pnpm evals report <scores…>`
 
