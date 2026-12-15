@@ -78,6 +78,19 @@ function render(path: string): { type: string; body: string | Buffer } | undefin
   if (path === '/widget.js') return { type: 'text/javascript', body: readFileSync(WIDGET) };
   const image = path.match(/^\/img\/([\w-]+)\.jpg$/)?.[1];
   if (image) return { type: 'image/svg+xml', body: picture(image.toUpperCase()) };
+  // Feed, sitemap and robots.txt for `pnpm demo:sync`, with this server's address in the links.
+  const source = {
+    '/feed.xml': 'feed.xml',
+    '/sitemap.xml': 'site/sitemap.xml',
+    '/robots.txt': 'site/robots.txt',
+  }[path];
+  if (source) {
+    const body = readFileSync(`${SHOP}${source}`, 'utf8').replaceAll(
+      'https://demo-shop.example',
+      `http://127.0.0.1:${PORT}`,
+    );
+    return { type: path.endsWith('.xml') ? 'application/xml' : 'text/plain', body };
+  }
   const html = 'text/html; charset=utf-8';
   if (path === '/') {
     const list = [...products].slice(0, 12).map(card).join('');

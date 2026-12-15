@@ -4,7 +4,24 @@
  */
 /** Query helpers for `withTenant()` callbacks, so callers use this package's Drizzle version. */
 export { and, asc, desc, eq, inArray, ne } from 'drizzle-orm';
-export { connectDatabase, type Database, type ResolvedSite } from './database.ts';
+export { createApiKey, hashApiKey, PUSH_CONNECTOR_ID } from './api-keys.ts';
+export {
+  deleteItems,
+  type ItemKind,
+  type ItemOwner,
+  listSourceItems,
+  type SaveResult,
+  savePages,
+  saveProducts,
+} from './catalog.ts';
+export {
+  connectDatabase,
+  type Database,
+  type DueSource,
+  type ResolvedApiKey,
+  type ResolvedSite,
+} from './database.ts';
 export { ID_PREFIXES, type IdKind, newId, newVisitorId } from './ids.ts';
 export * as schema from './schema.ts';
+export { createSecretBox, type SecretBox } from './secrets.ts';
 export type { TenantTx } from './tenant-scope.ts';

@@ -54,8 +54,9 @@ sending real data to external services, changing infrastructure, deleting files.
 - `pnpm i` · `pnpm turbo build test lint typecheck`
 - `pnpm --filter <app> dev`: api (port 8787), worker, widget (5173), dashboard (5174)
 - `pnpm demo`: demo shop with the widget on http://127.0.0.1:5173 (fake answers) · `pnpm e2e`: widget browser tests in Docker
-- `pnpm --filter api keys`: fills empty visitor-token keys in `.env`
-- `docker compose -f infra/docker-compose.yml up -d --wait` (also needed by the `packages/db` and `api` tests)
+- `pnpm demo:sync`: loads the demo shop's products and pages through the real sync · `pnpm --filter worker source …`: data sources · `pnpm --filter api api-key <site key>`: push API key
+- `pnpm --filter api keys`: fills empty visitor-token and encryption keys in `.env`
+- `docker compose -f infra/docker-compose.yml up -d --wait` (also needed by the `packages/db`, `api` and `worker` tests)
 - Database: `pnpm --filter @eshop-chat/db migrate` · `… seed` (demo shop) · `… generate --name=<change>` (after a schema change)
 - Track A: `pnpm --filter prototype-dify ingest` · `… chatflow` (DSL for import) · `… tune-retrieval` · `… smoke` · `… demo-shop` (embed page) · evaluation: `pnpm evals run --target dify|api` · `pnpm evals score <run>` · `pnpm evals report <scores…>`
 

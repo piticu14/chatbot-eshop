@@ -31,6 +31,14 @@
     "api#test": {
       "dependsOn": ["transit"],
       "cache": false
+    },
+    "worker#test": {
+      "dependsOn": ["transit"],
+      "cache": false
+    },
+    "@eshop-chat/connectors#test": {
+      "dependsOn": ["transit"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/evals/fixtures/**"]
     }
   }
 }

@@ -1,0 +1,34 @@
+import { z } from 'zod';
+
+const ConfigSchema = z
+  .object({
+    NODE_ENV: z.string().optional(),
+    DATABASE_URL: z.url(),
+    REDIS_URL: z.url(),
+    /** 32 bytes in base64. Create with `pnpm --filter api keys`. */
+    SECRETS_ENCRYPTION_KEY: z.base64().min(1),
+    SYNC_CONCURRENCY: z.coerce.number().int().min(1).max(50).default(4),
+    /** `host:port` values that syncs may reach although they are private. Local development only. */
+    SYNC_ALLOW_PRIVATE_HOSTS: z
+      .string()
+      .default('')
+      .transform((v) =>
+        v
+          .split(',')
+          .map((h) => h.trim())
+          .filter(Boolean),
+      ),
+  })
+  .refine((c) => c.NODE_ENV !== 'production' || c.SYNC_ALLOW_PRIVATE_HOSTS.length === 0, {
+    path: ['SYNC_ALLOW_PRIVATE_HOSTS'],
+    message: 'must be empty in production',
+  });
+export type Config = z.infer<typeof ConfigSchema>;
+
+/** Validates the environment at startup. The error names the variables but never shows values. */
+export function loadConfig(env: NodeJS.ProcessEnv): Config {
+  const result = ConfigSchema.safeParse(env);
+  if (result.success) return result.data;
+  const problems = result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`);
+  throw new Error(`Invalid configuration (see .env.example)\n${problems.join('\n')}`);
+}

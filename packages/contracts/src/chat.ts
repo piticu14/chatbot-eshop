@@ -70,6 +70,8 @@ export type ProductCard = z.infer<typeof ProductCardSchema>;
 export const ApiErrorCodeSchema = z.enum([
   'invalid_request',
   'invalid_token',
+  'invalid_api_key',
+  'shop_inactive',
   'token_expired',
   'origin_not_allowed',
   'chat_unavailable',

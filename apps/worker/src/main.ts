@@ -1,9 +1,40 @@
+import { createSafeFetch } from '@eshop-chat/connectors';
+import { connectDatabase, createSecretBox } from '@eshop-chat/db';
+import { Redis } from 'ioredis';
+import { loadConfig } from './config.ts';
+import { createHostLimiter } from './host-limiter.ts';
+import { logError } from './log.ts';
+import { syncSource } from './sync.ts';
 import { startWorker } from './worker.ts';
 
-const worker = startWorker();
-console.log('worker started (no queues yet)');
+const config = loadConfig(process.env);
+const secrets = createSecretBox(config.SECRETS_ENCRYPTION_KEY);
+const database = await connectDatabase({ url: config.DATABASE_URL });
+// BullMQ waits on blocking commands, so they must not be limited to a number of retries.
+const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: null });
+redis.on('error', (error) => logError('Redis connection', error));
 
-for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => worker.stop());
+const shutdown = new AbortController();
+const deps = {
+  database,
+  secrets,
+  fetch: createSafeFetch({ allowPrivateHosts: config.SYNC_ALLOW_PRIVATE_HOSTS }),
+  waitForHost: createHostLimiter(redis, shutdown.signal),
+};
+const worker = await startWorker({
+  redis,
+  database,
+  sync: (request) => syncSource(deps, request),
+  concurrency: config.SYNC_CONCURRENCY,
+  shutdown,
+});
+console.log('worker started');
 
-await worker.stopped;
-console.log('worker stopped');
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.once(signal, async () => {
+    await worker.close();
+    await database.close();
+    redis.disconnect();
+    console.log('worker stopped');
+  });
+}

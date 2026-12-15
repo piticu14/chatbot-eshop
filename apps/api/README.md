@@ -46,3 +46,19 @@ Errors before the stream: `{ error: { code, message } }`.
 - Logs contain error types and codes, never messages, because database errors include what the shopper wrote.
 - `Origin` can be forged outside a browser. It stops other websites, not scripts; those meet the rate limits
   here and the budget and bot checks in B-08.
+
+## Push API (B-05)
+
+For the shop's server, never a browser (no CORS). Create a key with `pnpm --filter api api-key <site key>`
+and send it as `Authorization: Bearer sk_live_…`. IDs in the URL must be URL-encoded.
+
+| Endpoint | Body | Answer |
+|---|---|---|
+| `PUT /v1/catalog/products/{externalId}` | Product (`PushProductSchema`) | `{ status: "added" \| "changed" \| "unchanged" }` |
+| `DELETE /v1/catalog/products/{externalId}` | – | `204`, also if it does not exist |
+| `POST /v1/catalog/products:batch` | `{ products: [{ externalId, … }] }`, at most 500 | Counts, plus `errors` for items that were not saved |
+| `PUT /v1/content/{externalId}` | `{ url, title, text, kind? }`, text or Markdown | As for a product |
+| `DELETE /v1/content/{externalId}` | – | `204` |
+
+If a shop uses both a feed and push, the last change wins. A product deleted by push returns when a changed
+feed still contains it.

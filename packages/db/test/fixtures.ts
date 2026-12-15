@@ -8,6 +8,7 @@ export interface TenantFixture {
   siteKey: string;
   conversationId: string;
   messageId: string;
+  sourceId: string;
 }
 
 const HASH = `sha256:${'0'.repeat(64)}`;
@@ -25,8 +26,10 @@ export function rowsFor(f: TenantFixture, tenantId = f.tenantId) {
   return {
     sites: { tenantId, siteKey: `pk_live_${newId('site')}` },
     data_sources: { ...owner, connectorId: 'feed' },
+    api_keys: { ...owner, sourceId: f.sourceId, keyHash: newId('apiKey'), hint: 'abcd' },
     products: {
       ...owner,
+      sourceId: f.sourceId,
       ...synced,
       name: 'Boty',
       priceAmount: 2290.5,
@@ -34,7 +37,14 @@ export function rowsFor(f: TenantFixture, tenantId = f.tenantId) {
       priceVatIncluded: true,
       availability: 'in_stock' as const,
     },
-    pages: { ...owner, ...synced, title: 'Doprava', kind: 'shipping' as const, text: 'Text' },
+    pages: {
+      ...owner,
+      ...synced,
+      sourceId: f.sourceId,
+      title: 'Doprava',
+      kind: 'shipping' as const,
+      text: 'Text',
+    },
     conversations: { ...owner, visitorId: 'visitor', locale: 'cs' },
     messages: {
       tenantId,
@@ -61,6 +71,7 @@ export async function createTenant(ownerDb: Db): Promise<TenantFixture> {
     siteKey: `pk_live_${newId('site')}`,
     conversationId: newId('conversation'),
     messageId: newId('message'),
+    sourceId: newId('dataSource'),
   };
   const rows = rowsFor(f);
   await runWithTenant(ownerDb, f.tenantId, async (tx) => {
@@ -72,7 +83,8 @@ export async function createTenant(ownerDb: Db): Promise<TenantFixture> {
       siteSecretEncrypted: 'ciphertext',
       allowedOrigins: ['https://shop.example'],
     });
-    await tx.insert(schema.dataSources).values(rows.data_sources);
+    await tx.insert(schema.dataSources).values({ ...rows.data_sources, id: f.sourceId });
+    await tx.insert(schema.apiKeys).values(rows.api_keys);
     await tx.insert(schema.products).values(rows.products);
     await tx.insert(schema.pages).values(rows.pages);
     await tx.insert(schema.conversations).values({ ...rows.conversations, id: f.conversationId });

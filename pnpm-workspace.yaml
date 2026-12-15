@@ -8,5 +8,7 @@ permissions:
     skills: false
   esbuild:
     build: false
+  msgpackr-extract:
+    build: false
   tsdown:
     skills: false

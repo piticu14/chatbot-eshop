@@ -11,6 +11,7 @@ import { APP_URL, OWNER_URL } from './urls.ts';
 const TABLES = [
   schema.sites,
   schema.dataSources,
+  schema.apiKeys,
   schema.products,
   schema.pages,
   schema.conversations,
@@ -65,7 +66,7 @@ describe('schema rules', () => {
        from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'`,
     );
     for (const row of rows) {
-      const resolvable = ['sites', 'tenants'].includes(row.relname);
+      const resolvable = ['sites', 'tenants', 'data_sources', 'api_keys'].includes(row.relname);
       expect(row).toMatchObject({
         relrowsecurity: true,
         relforcerowsecurity: true,

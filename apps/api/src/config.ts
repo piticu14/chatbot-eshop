@@ -20,6 +20,8 @@ const ConfigSchema = z.object({
   RATE_LIMIT_MESSAGES_PER_VISITOR: perMinute(10),
   RATE_LIMIT_MESSAGES_PER_IP: perMinute(30),
   RATE_LIMIT_MESSAGES_PER_TENANT: perMinute(300),
+  RATE_LIMIT_PUSH_PER_SITE: perMinute(600),
+  RATE_LIMIT_PUSH_PER_IP: perMinute(600),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;

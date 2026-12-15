@@ -8,6 +8,7 @@ export const ID_PREFIXES = {
   tenant: 'ten',
   site: 'site',
   dataSource: 'src',
+  apiKey: 'key',
   product: 'prod',
   page: 'page',
   conversation: 'conv',

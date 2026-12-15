@@ -16,6 +16,7 @@
     "test": "turbo run test",
     "evals": "pnpm --filter evals cli",
     "demo": "docker compose -f infra/docker-compose.yml up -d --wait && pnpm --filter @eshop-chat/db migrate && pnpm --filter @eshop-chat/db seed && pnpm --filter widget build && pnpm --parallel --filter api --filter widget demo",
+    "demo:sync": "docker compose -f infra/docker-compose.yml up -d --wait && pnpm --filter @eshop-chat/db migrate && pnpm --filter @eshop-chat/db seed && pnpm --filter worker demo:sync",
     "e2e": "docker compose -f infra/docker-compose.yml --profile e2e up -d --wait && pnpm --filter widget build && pnpm --filter widget e2e"
   },
   "devDependencies": {

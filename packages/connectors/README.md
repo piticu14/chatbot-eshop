@@ -1,7 +1,17 @@
 # @eshop-chat/connectors
 
 Connectors map a shop's data into the canonical models in `@eshop-chat/contracts`.
-S-03 ships the **product-feed parsers**. The adapter contract, registry and testkit arrive in B-05.
+
+| Adapter | Gets | How |
+|---|---|---|
+| `feed` | Products | Downloads a feed; skips it when the server says it has not changed |
+| `crawler` | Pages | Sitemap plus allowed paths, following robots.txt |
+| `push` | Both | The shop sends items to the API (`apps/api/src/push.ts`) |
+
+**A new adapter** is one folder, one line in `registry.ts`, and a test file that calls `testConnector()`
+from `@eshop-chat/connectors/testkit` with recorded data. Two rules matter most:
+- `items` must be complete. Throw if anything could not be read, because missing items get deleted.
+- Use `context.fetch` for every request. It refuses private addresses and limits size and time.
 
 ## Feed parsers
 

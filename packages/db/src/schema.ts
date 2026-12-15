@@ -35,7 +35,10 @@ import { newId } from './ids.ts';
  * `test/isolation.test.ts` fails for a table that misses any of this.
  */
 
-/** Runs `resolve_site()` only (migration 0002). It can read the few columns that function needs. */
+/**
+ * Runs the lookups that work before a tenant is known: `resolve_site()`, `resolve_api_key()` and
+ * `list_due_sources()`. It can read only the few columns those functions need.
+ */
 export const resolverRole = pgRole('chat_resolver').existing();
 
 /** Without a tenant the setting is NULL or '', so nothing matches. USING also checks new rows. */
@@ -58,6 +61,8 @@ const updatedAt = () =>
 const emptyArray: SQL = sql`'{}'::text[]`;
 
 const AVAILABILITIES = AvailabilitySchema.options as [Availability, ...Availability[]];
+/** `held`: saved, but deletions wait for a check because over half of the items were missing. */
+export const SYNC_STATUSES = ['ok', 'unchanged', 'held', 'failed'] as const;
 export const TENANT_STATUSES = ['active', 'suspended', 'closed'] as const;
 export const MESSAGE_ROLES = ['user', 'assistant'] as const;
 export const MESSAGE_STATUSES = ['pending', 'complete', 'cancelled', 'error'] as const;
@@ -129,18 +134,64 @@ export const dataSources = pgTable(
     tenantId: text('tenant_id').notNull(),
     siteId: text('site_id').notNull(),
     connectorId: text('connector_id').notNull(),
-    /** Encrypted JSON (may hold platform tokens). Never store plaintext here (B-05). */
+    /** Encrypted JSON (may hold tokens), see `secrets.ts`. Never store plaintext here. */
     configEncrypted: text('config_encrypted'),
+    /** Time between syncs: "30m", "6h", "1d". NULL: only on request (push sources). */
     schedule: text(),
+    /** When the next scheduled sync is due. NULL: never. */
+    nextSyncAt: at('next_sync_at'),
+    /** The adapter's notes from the last complete sync, such as the feed's ETag. */
+    syncState: jsonb('sync_state').$type<Record<string, string>>(),
     lastSyncAt: at('last_sync_at'),
-    lastStatus: text('last_status'),
+    lastStatus: text('last_status', { enum: SYNC_STATUSES }),
+    /** Why the last sync failed or was held, safe to show to the merchant. */
+    lastMessage: text('last_message'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     siteReference('data_sources_site_fk', t),
-    index('data_sources_site_idx').on(t.tenantId, t.siteId),
+    unique('data_sources_site_id_unique').on(t.tenantId, t.siteId, t.id),
+    index('data_sources_due_idx').on(t.nextSyncAt),
+    oneOf('data_sources_last_status_check', t.lastStatus, SYNC_STATUSES),
     tenantIsolation(t.tenantId),
+    pgPolicy('resolver_read', { for: 'select', to: resolverRole, using: sql`true` }),
+  ],
+);
+
+/** NO ACTION: a source cannot be removed while it still owns items, so none are orphaned. */
+const sourceReference = (
+  name: string,
+  t: { tenantId: AnyPgColumn; siteId: AnyPgColumn; sourceId: AnyPgColumn },
+) =>
+  foreignKey({
+    name,
+    columns: [t.tenantId, t.siteId, t.sourceId],
+    foreignColumns: [dataSources.tenantId, dataSources.siteId, dataSources.id],
+  });
+
+/** Secret keys for the push API (guide §5.4). One key belongs to one push source of one site. */
+export const apiKeys = pgTable(
+  'api_keys',
+  {
+    id: text()
+      .primaryKey()
+      .$defaultFn(() => newId('apiKey')),
+    tenantId: text('tenant_id').notNull(),
+    siteId: text('site_id').notNull(),
+    sourceId: text('source_id').notNull(),
+    /** sha256 of the key. The key has 256 random bits, so a slow password hash adds nothing. */
+    keyHash: text('key_hash').notNull().unique(),
+    /** The last characters, so a merchant can tell keys apart. */
+    hint: text().notNull(),
+    revokedAt: at('revoked_at'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    siteReference('api_keys_site_fk', t),
+    sourceReference('api_keys_source_fk', t),
+    tenantIsolation(t.tenantId),
+    pgPolicy('resolver_read', { for: 'select', to: resolverRole, using: sql`true` }),
   ],
 );
 
@@ -148,11 +199,14 @@ export const dataSources = pgTable(
 const syncedColumns = () => ({
   tenantId: text('tenant_id').notNull(),
   siteId: text('site_id').notNull(),
+  /** The source that added the item. Only its syncs may delete it. */
+  sourceId: text('source_id'),
   externalId: text('external_id').notNull(),
   url: text().notNull(),
   language: text().notNull(),
   sourceUpdatedAt: at('source_updated_at').notNull(),
   contentHash: text('content_hash').notNull(),
+  /** NULL after every change or deletion: the search index must be updated (B-06). */
   indexedAt: at('indexed_at'),
   deletedAt: at('deleted_at'),
   createdAt: createdAt(),
@@ -187,6 +241,8 @@ export const products = pgTable(
   (t) => [
     unique('products_external_id_unique').on(t.tenantId, t.siteId, t.externalId),
     siteReference('products_site_fk', t),
+    sourceReference('products_source_fk', t),
+    index('products_source_idx').on(t.tenantId, t.sourceId),
     index('products_group_idx').on(t.tenantId, t.siteId, t.groupId),
     oneOf('products_availability_check', t.availability, AVAILABILITIES),
     tenantIsolation(t.tenantId),
@@ -208,6 +264,8 @@ export const pages = pgTable(
   (t) => [
     unique('pages_external_id_unique').on(t.tenantId, t.siteId, t.externalId),
     siteReference('pages_site_fk', t),
+    sourceReference('pages_source_fk', t),
+    index('pages_source_idx').on(t.tenantId, t.sourceId),
     oneOf('pages_kind_check', t.kind, PAGE_KINDS),
     tenantIsolation(t.tenantId),
   ],

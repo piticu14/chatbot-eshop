@@ -22,6 +22,20 @@
       "when": 1797356601451,
       "tag": "0002_rls_grants_resolver",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797361614827,
+      "tag": "0003_sources_and_api_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797361615327,
+      "tag": "0004_source_grants_lookups",
+      "breakpoints": true
     }
   ]
 }

@@ -40,6 +40,8 @@ export async function startApi(limits: Partial<AppDependencies['config']> = {}) 
       RATE_LIMIT_MESSAGES_PER_VISITOR: 1000,
       RATE_LIMIT_MESSAGES_PER_IP: 1000,
       RATE_LIMIT_MESSAGES_PER_TENANT: 1000,
+      RATE_LIMIT_PUSH_PER_SITE: 1000,
+      RATE_LIMIT_PUSH_PER_IP: 1000,
       ...limits,
     },
     database,

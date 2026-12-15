@@ -11,10 +11,12 @@
     "start": "node dist/main.mjs",
     "keys": "node src/cli/generate-keys.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "api-key": "node --env-file=../../.env src/cli/create-api-key.ts"
   },
   "dependencies": {
     "@eshop-chat/agent": "workspace:*",
+    "@eshop-chat/connectors": "workspace:*",
     "@eshop-chat/contracts": "workspace:*",
     "@eshop-chat/db": "workspace:*",
     "@hono/node-server": "2.1.12",

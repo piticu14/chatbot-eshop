@@ -2,7 +2,7 @@
   "name": "@eshop-chat/connectors",
   "version": "0.0.0",
   "private": true,
-  "description": "Connector contract and adapters: feed parser (S-03), later crawler, push, platforms",
+  "description": "Connector contract, registry and adapters: feed, push, crawler",
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
@@ -16,11 +16,17 @@
   },
   "dependencies": {
     "@eshop-chat/contracts": "workspace:*",
+    "@mozilla/readability": "0.6.0",
     "csv-parse": "7.0.3",
     "entities": "9.0.0",
-    "sax": "1.6.1"
+    "linkedom": "0.18.15",
+    "robots-parser": "3.1.2",
+    "sax": "1.6.1",
+    "zod": "4.6.7"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./push": "./src/push/index.ts",
+    "./testkit": "./src/testkit/index.ts"
   }
 }

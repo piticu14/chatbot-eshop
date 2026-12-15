@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
+import { hashApiKey } from './api-keys.ts';
 import * as schema from './schema.ts';
 import { runWithTenant, type TenantTx } from './tenant-scope.ts';
 
@@ -11,11 +12,27 @@ export interface ResolvedSite {
   tenantStatus: (typeof schema.TENANT_STATUSES)[number];
 }
 
+export interface ResolvedApiKey {
+  tenantId: string;
+  siteId: string;
+  sourceId: string;
+  tenantStatus: ResolvedSite['tenantStatus'];
+}
+
+export interface DueSource {
+  tenantId: string;
+  sourceId: string;
+}
+
 export interface Database {
   /** The only way to read or write tenant data. The tenant ID comes from the verified visitor JWT. */
   withTenant<T>(tenantId: string, fn: (tx: TenantTx) => Promise<T>): Promise<T>;
   /** Finds the site for a public site key, before a tenant is known (session creation, B-03). */
   resolveSite(siteKey: string): Promise<ResolvedSite | undefined>;
+  /** Finds the site for a secret push key, before a tenant is known. Revoked keys are not found. */
+  resolveApiKey(key: string): Promise<ResolvedApiKey | undefined>;
+  /** Sources of active tenants whose next sync is due, longest waiting first. IDs only. */
+  listDueSources(limit: number): Promise<DueSource[]>;
   close(): Promise<void>;
 }
 
@@ -56,6 +73,29 @@ export async function connectDatabase(options: {
           tenantStatus: row.tenant_status,
         }
       );
+    },
+    async resolveApiKey(key) {
+      const result = await db.execute<{
+        tenant_id: string;
+        site_id: string;
+        source_id: string;
+        tenant_status: ResolvedSite['tenantStatus'];
+      }>(sql`select * from resolve_api_key(${hashApiKey(key)})`);
+      const row = result.rows[0];
+      return (
+        row && {
+          tenantId: row.tenant_id,
+          siteId: row.site_id,
+          sourceId: row.source_id,
+          tenantStatus: row.tenant_status,
+        }
+      );
+    },
+    async listDueSources(limit) {
+      const result = await db.execute<{ tenant_id: string; source_id: string }>(
+        sql`select * from list_due_sources(${limit})`,
+      );
+      return result.rows.map((r) => ({ tenantId: r.tenant_id, sourceId: r.source_id }));
     },
     close: () => pool.end(),
   };

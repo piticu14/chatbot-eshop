@@ -27,9 +27,14 @@ export function createRateLimiter(redis: Redis, prefix = 'rate'): RateLimiter {
       } catch (error) {
         // Fail closed: without limits, the public chat could spend without control.
         logError('Rate limiter unavailable', error);
-        throw new ApiError(503, 'temporarily_unavailable', 'Chat is temporarily unavailable', {
-          'retry-after': '10',
-        });
+        throw new ApiError(
+          503,
+          'temporarily_unavailable',
+          'The service is temporarily unavailable',
+          {
+            'retry-after': '10',
+          },
+        );
       }
       if (count > limit) {
         throw new ApiError(429, 'rate_limited', 'Too many requests', {

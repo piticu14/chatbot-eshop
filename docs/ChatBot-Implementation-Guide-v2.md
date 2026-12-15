@@ -229,8 +229,9 @@ Further rules:
 | `tenants` | `id`, `name`, `plan`, `monthly_budget_usd`, `status`, timestamps |
 | merchant auth tables | from Better Auth (users, organisations, members); organisation ↔ tenant 1:1 |
 | `sites` | `id`, `tenant_id`, `site_key` (public, `pk_live_…`), `site_secret_encrypted`, `allowed_origins` (text[]), `default_locale`, `settings` (JSONB: tone, topics, handover, opening hours), `capabilities` (text[]) |
-| `data_sources` | `id`, `tenant_id`, `site_id`, `connector_id`, `config_encrypted` (encrypted JSON as text), `schedule`, `last_sync_at`, `last_status` |
-| `products` | `id`, `tenant_id`, `site_id`, `external_id`, canonical fields, `content_hash`, `indexed_at`, `deleted_at`; unique (`tenant_id`, `site_id`, `external_id`) |
+| `data_sources` | `id`, `tenant_id`, `site_id`, `connector_id`, `config_encrypted` (encrypted JSON as text), `schedule`, `next_sync_at`, `sync_state`, `last_sync_at`, `last_status`, `last_message` |
+| `api_keys` | `id`, `tenant_id`, `site_id`, `source_id`, `key_hash` (sha256), `hint`, `revoked_at`: secret keys of the push API |
+| `products` | `id`, `tenant_id`, `site_id`, `source_id`, `external_id`, canonical fields, `content_hash`, `indexed_at`, `deleted_at`; unique (`tenant_id`, `site_id`, `external_id`) |
 | `pages` | same pattern for `CanonicalPage` |
 | `conversations` | `id` (ULID), `tenant_id`, `site_id`, `visitor_id`, `customer_ref` (hashed, nullable), `locale`, `started_at`, `last_message_at` |
 | `messages` | `id`, `conversation_id`, `tenant_id`, `role`, `content`, `sources` (JSONB), `model`, `input_tokens`, `cached_tokens`, `output_tokens`, `cost_usd` (decimal 10,6), `latency_ms`, `ttft_ms`, `status`, `error_code`, `feedback`, timestamps |
@@ -416,6 +417,7 @@ Repository layout (stack doc §5.3, extended):
 ### B-05 Connector framework and generic adapters
 - **Tasks:** the adapter contract, registry and testkit from stack doc §5.6.3; adapters: `feed` (wraps S-03, scheduled fetch with ETag/If-Modified-Since), `push` (`PUT/DELETE /v1/catalog/products/{externalId}`, `POST /v1/catalog/products:batch`, `PUT /v1/content/{externalId}`, API key per site), `crawler` (sitemap + allowed URL patterns, robots.txt, readability extraction, page-kind classification). Worker jobs with retries and per-host rate limits.
 - **Done when:** every adapter passes the testkit with recorded fixtures; a second sync with unchanged data writes nothing; deleted products disappear.
+- **Implemented (B-05):** `packages/connectors` (contract, registry, testkit, `feed`, `push`, `crawler`), the sync worker in `apps/worker`, and the push API in `apps/api`. An item belongs to the source that added it, and only a complete sync of that source deletes it. If over half of a source's items are missing, they are kept and the source is marked `held` until somebody confirms. Every change sets `indexed_at` to NULL for B-06. Addresses from merchants go through `createSafeFetch` (public addresses only, checked on every redirect). The plan is in Postgres (`next_sync_at`), so Redis can be lost. `pnpm demo:sync` loads the demo shop. PDF/DOCX upload is not built yet. See `apps/worker/README.md`.
 
 ### B-06 Indexing and retrieval
 - **Tasks:** worker job `index:product|page` on change (by `contentHash`); embeddings Voyage `voyage-4` (`input_type` document/query) behind an `Embedder` interface (BGE-M3 via TEI as the local alternative); Qdrant collection with named vectors `dense` and `sparse` (BGE-M3 sparse or Qdrant BM25 **without** English stemming), payload indexes (`tenant_id` with `is_tenant=true`, `site_id`, `kind`, `availability`, `price_amount`, `category_path`); `retrieval.search({ tenantId, siteId, query, filters })` where `tenantId` is a required parameter and the tenant filter is always added; hybrid prefetch dense 30 + sparse 30 → RRF → top 20 → optional rerank → top 5–8. Sparse/keyword matching matters for SKUs, brands and sizes.
@@ -602,7 +604,10 @@ The live documentation and recorded fixtures win. Update **this guide** (in `doc
 | `ANTHROPIC_INFERENCE_GEO` | api | `global` (ADR 0004); stored per answer from `usage.inference_geo` |
 | `VOYAGE_API_KEY`, `EMBEDDING_MODEL` | api, worker | `voyage-4` |
 | `JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY` | api | EdDSA visitor tokens; base64 DER, created with `pnpm --filter api keys` |
-| `SECRETS_ENCRYPTION_KEY` | api, worker | Encrypts per-tenant platform tokens |
+| `SECRETS_ENCRYPTION_KEY` | worker (api from B-12) | Encrypts source settings and per-tenant platform tokens. 32 bytes, base64. If lost, all sources must be set up again |
+| `SYNC_CONCURRENCY` | worker | Syncs at the same time, default 4 |
+| `SYNC_ALLOW_PRIVATE_HOSTS` | worker | Private `host:port` values that syncs may reach. Local only; must be empty in production |
+| `RATE_LIMIT_PUSH_PER_SITE`, `RATE_LIMIT_PUSH_PER_IP` | api | Push API requests per minute, 600 each |
 | `TURNSTILE_SECRET_KEY` | api | |
 | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | dashboard, api | |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | api | B-14 |

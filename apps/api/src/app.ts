@@ -9,7 +9,6 @@ import { type Database, newVisitorId } from '@eshop-chat/db';
 import { type Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
-import type { z } from 'zod';
 import { streamAnswer } from './answer-stream.ts';
 import { clientIp, rateLimitKey } from './client-ip.ts';
 import type { Config } from './config.ts';
@@ -21,7 +20,9 @@ import {
   startAnswer,
 } from './conversations.ts';
 import { ApiError, logError } from './errors.ts';
+import { createPushRoutes } from './push.ts';
 import type { RateLimiter } from './rate-limit.ts';
+import { readBody } from './read-body.ts';
 import type { VisitorTokens } from './visitor-token.ts';
 
 export interface AppDependencies {
@@ -32,6 +33,8 @@ export interface AppDependencies {
     | 'RATE_LIMIT_MESSAGES_PER_VISITOR'
     | 'RATE_LIMIT_MESSAGES_PER_IP'
     | 'RATE_LIMIT_MESSAGES_PER_TENANT'
+    | 'RATE_LIMIT_PUSH_PER_SITE'
+    | 'RATE_LIMIT_PUSH_PER_IP'
   >;
   database: Database;
   rateLimiter: RateLimiter;
@@ -52,6 +55,7 @@ export function createApp({ config, database, rateLimiter, tokens, model }: AppD
   app.notFound((c) => c.json(new ApiError(404, 'not_found', 'Not found').toBody(), 404));
 
   app.get('/healthz', (c) => c.json({ status: 'ok' }));
+  app.route('/', createPushRoutes({ config, database, rateLimiter, ipKey }));
 
   // Any origin may read responses, because there are no cookies. Which shop a website may use is
   // decided by its allowlist on every request, not by CORS.
@@ -139,18 +143,4 @@ export function createApp({ config, database, rateLimiter, tokens, model }: AppD
   });
 
   return app;
-}
-
-async function readBody<S extends z.ZodType>(c: Context, schema: S): Promise<z.output<S>> {
-  let body: unknown;
-  try {
-    body = await c.req.json();
-  } catch (error) {
-    if (error instanceof ApiError) throw error;
-    throw new ApiError(400, 'invalid_request', 'The request body must be JSON');
-  }
-  const result = schema.safeParse(body);
-  if (result.success) return result.data;
-  const problems = result.error.issues.map((i) => `${i.path.join('.') || 'body'}: ${i.message}`);
-  throw new ApiError(400, 'invalid_request', problems.join('; '));
 }
