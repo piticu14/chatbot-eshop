@@ -152,7 +152,9 @@ pnpm evals report runs/<time>-dify-haiku.scores.json runs/<time>-dify-sonnet.sco
 - **Expect small differences:** one or two cases can change from run to run.
 - **Total cost** of a full repeat: about $1.10 (most of it is the judge).
 
-## 8. Switch off afterwards
+## 8. Pause afterwards
+
+Track A stays functional (ADR 0003), so normally you only pause it.
 
 1. Stop the demo shop with Ctrl+C.
 2. Run `tailscale serve reset` (if you used the iPhone).
@@ -161,10 +163,11 @@ pnpm evals report runs/<time>-dify-haiku.scores.json runs/<time>-dify-sonnet.sco
    ```bash
    cd ~/dify/docker
    docker compose stop                          # pause, keeps everything (Path A next time)
-   docker compose down -v && rm -rf volumes/    # final: deletes all Dify data (Path B next time)
+   docker compose down -v && rm -rf volumes/    # DELETES all Dify data (Path B next time)
    ```
-4. **Final switch-off only:** revoke the Track A Anthropic and Voyage keys in their consoles. The Track A
-   Anthropic key expires on 2027-01-13 anyway. Keep the evals key if Track B (B-09) will compare against
+4. **Only if the owner ends Track A:** revoke the Track A Anthropic and Voyage keys in their consoles. The Track A
+   Anthropic key expires on 2027-01-13: to keep the demo working, create a new one before then and enter it in
+   Dify → Settings → Model Provider. Keep the evals key if Track B (B-09) will compare against
    Track A.
 
 ## Troubleshooting

@@ -15,8 +15,8 @@ Files in `brief/` are **read-only history**. `brief/archive/ChatBot.md`, `brief/
 describe an internal employee assistant on Laravel – do not implement anything from them unless guide v2 points to it.
 
 ## Two tracks
-- **Track A** (`prototype-dify/`): short Dify prototype on ONE demo shop to measure quality, tokens and effort. Never a second tenant (Dify licence). Switched off after the report.
-- **Track B** (`apps/`, `packages/`): the TypeScript product.
+- **Track A** (`prototype-dify/`): short Dify prototype on ONE demo shop to measure quality, tokens and effort. Never a second tenant (Dify licence). **Finished, and kept working together with its demo** (owner decision, 2026-12-15): do not remove or break it. Tag: `track-a-final`.
+- **Track B** (`apps/`, `packages/`): the TypeScript product. Standalone: it never imports from `prototype-dify/`, never needs Dify to build or run, and uses its own ports, containers, databases, `.env` files and API keys (ADR 0003).
 Order: S-01 → S-04 → A-01 … A-06 (B-01 … B-04 may run in parallel after S-01) → B-05 onward.
 
 ## How to work (always)
@@ -39,6 +39,7 @@ Order: S-01 → S-04 → A-01 … A-06 (B-01 … B-04 may run in parallel after 
 - Add write tools, or cart actions without the shopper's click.
 - Use rem units in the widget, or ship the widget without Shadow DOM.
 - Put a second merchant on the Dify prototype.
+- Import `prototype-dify/` from Track B, or delete Track A's code or Dify data (`docker compose down -v`) without the owner's explicit OK.
 - Edit files in `brief/`.
 
 ## Ask before

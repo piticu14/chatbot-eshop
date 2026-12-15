@@ -1,7 +1,7 @@
 # 0003 Two tracks: Dify prototype (A) and TypeScript product (B)
 
 - Status: Accepted (D-06 is an assumption)
-- Date: 2026-12-14
+- Date: 2026-12-14 (updated 2026-12-15: Track A stays functional)
 - Decisions: D-04, D-06 (guide v2 §2, §3)
 
 ## Context
@@ -24,7 +24,7 @@ commercial licence from LangGenius (tenant = workspace). We still want fast, mea
 | Orders, cart | No. The bot says "contact the shop". | Yes (B-10, cart event) |
 | Effort | 3–5 working days | MVP 6–8 weeks |
 | What survives | Evaluation dataset, feed parser, canonical models, prompt rules, measured numbers | Everything |
-| End | Report `evals/reports/<date>-track-a.md`, then switch off | Production |
+| End | Report `evals/reports/<date>-track-a.md`, then kept as a working demo (see "Track A stays functional") | Production |
 
 - **Order of work:** Phase S, then Track A, then Track B. Track A **should** finish before B-07 so its
   measurements feed the agent design. B-01 to B-04 may run in parallel after S-01.
@@ -46,7 +46,23 @@ with every default secret replaced by a fresh value. Runbook, pinned image diges
 enough. It avoids a Dify Cloud account and its document and rate limits, and costs nothing. The licence note
 above still applies: one own demo shop, never a second merchant.
 
+**Track A stays functional; Track B is standalone (owner decision, 2026-12-15).**
+Track A is finished but is not switched off or removed. Its code, the Dify data and the demo shop page keep
+working. It can be paused with `docker compose stop` and started again at any time. It still serves one own
+demo shop only. The finished state is tagged `track-a-final`.
+
+Track B must not collide with it:
+- **Code:** Track B never imports from `prototype-dify/`. Both may use `packages/contracts`,
+  `packages/connectors` and `evals/`. A change there must keep Track A's typecheck and tests green.
+- **Runtime:** Track B builds, tests and runs without Dify. It has its own Docker Compose project, volumes and
+  host ports. Track A keeps 8080, 8443 and 5003 (Dify) and 4000 (demo shop).
+- **Data and secrets:** Track B has its own Postgres, Redis and Qdrant, its own `.env` files and its own API
+  keys and spend limits. It never reads Dify's database or keys.
+
 ## Alternatives considered
+
+- **Remove Track A from `main` and keep only the tag (2026-12-15).** Rejected: the owner wants the demo to
+  keep working.
 
 - **Only Track B.** Rejected: no early real-world numbers. The §9 cost model would stay an assumption
   until week 5.
@@ -66,4 +82,6 @@ above still applies: one own demo shop, never a second merchant.
   tracks. They are built in Phase S.
 - The A-06 report replaces the assumed tokens per answer (guide §9.2) and sets the model-routing
   thresholds for B-07.
-- The Dify workspace is switched off (or scheduled to be) when A-06 is done.
+- Track A's provider keys must stay valid for the demo to answer. Its Anthropic key expires on 2027-01-13;
+  the owner renews it in Dify before then.
+- Dify's data is only on the owner's workstation; neither git nor the tag backs it up.

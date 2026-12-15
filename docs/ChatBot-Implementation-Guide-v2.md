@@ -78,7 +78,7 @@ Claude Code **MUST NOT** guess open decisions. If one is open, use the default, 
 | D-11 | Pricing model for merchants | Open | Not blocking until B-14. Must keep LLM cost per conversation below the price (§9). |
 | D-12 | Budget | Open | **Default:** pilot cap $50/month on the Claude API, spend alert at $25; Start tier is enough until real merchants arrive. |
 | D-13 | Platform order | Decided | Generic (script tag + feed + crawler) → order-lookup webhook → Shoptet → Shopify → WooCommerce. |
-| D-14 | Repository | Decided (default) | One git repository = the monorepo. Track A lives in `prototype-dify/` inside it. One branch per step, Claude Code commits, the owner pushes. |
+| D-14 | Repository | Decided (default) | One git repository = the monorepo. Track A lives in `prototype-dify/` inside it and stays functional; Track B is standalone beside it (ADR 0003). One branch per step, Claude Code commits, the owner pushes. |
 
 ---
 
@@ -96,7 +96,7 @@ The original A/B split was about **speed and complexity**: A = configure a ready
 | Orders, cart | No. The bot says "contact the shop". | Yes (B-10, cart event) |
 | Effort | **3–5 working days** | MVP **6–8 weeks**, platforms and billing after |
 | What survives | Evaluation dataset, feed parser (`packages/connectors`), canonical models, prompt rules, measured numbers | Everything |
-| End | Report `evals/reports/<date>-track-a.md`, then switch off | Production |
+| End | Report `evals/reports/<date>-track-a.md`; then kept working as a one-shop demo (owner decision, 15 Dec 2026, ADR 0003) | Production |
 
 **Order of work:** Phase S → Track A → Track B. Track A **SHOULD** finish before B-07 so its measurements feed the agent design. Track B steps B-01 to B-04 do not depend on A and **MAY** run in parallel.
 
@@ -329,7 +329,7 @@ flowchart LR
     DIFY --> CL["Claude API"]
 ```
 
-**Scope limits (MUST):** one shop only; no orders, no cart, no customer identity; public data only; switch off after the report.
+**Scope limits (MUST):** one shop only; no orders, no cart, no customer identity; public data only. Kept working after the report as a demo (ADR 0003); these limits still apply.
 
 ### A-01 Choose hosting and create the workspace
 - **Dify Cloud (default):** fastest. Check the plan limits at the time of setup: on the plans checked 8 Dec 2026, Professional allowed 500 knowledge documents (Team 5,000) and from 14 Dec 2026 a shared 300 RPM per workspace. Group products so the document count stays under the limit (see A-03).
@@ -362,7 +362,7 @@ flowchart LR
 ### A-06 Evaluate and report
 - **Tasks:** `evals/runners/dify.ts` runs `evals/dataset.jsonl` against the Dify API (blocking mode), stores answers, sources, latency and token usage; scores with the shared scorer (`evals/score.ts`, §10.2). Run with Haiku and with Sonnet.
 - **Report** `evals/reports/<date>-track-a.md`: metrics per category and model; **measured** tokens per answer (replaces the assumption in §9); typical failure types; time spent on Track A in hours; what Dify made easy or hard. This is the A-vs-B "speed and complexity" comparison the owner wants.
-- **Done when:** the report exists, the owner has read it, and the Dify workspace is switched off (or scheduled to be).
+- **Done when:** the report exists, the owner has read it, and the owner has decided what happens to the Dify workspace (decided 15 Dec 2026: it stays functional, ADR 0003).
 - **Implemented (A-06):** `pnpm evals run --target dify --model haiku|sonnet` (`evals/src/runners/dify.ts`), `pnpm evals score` (`evals/src/score/`: deterministic checks + Claude Sonnet 5.5 judge with structured output; schemas in `packages/contracts`), `pnpm evals report`. Results 2026-12-14: Sonnet 55/56, Haiku 50/56; both 0 blocking failures; Haiku product correctness 85 % (target 90 %); TTFT p95 2.7 s / 3.7 s (target 2.5 s); LLM cost per answer $0.00026 (Haiku) / $0.0053 (Sonnet). Report: `evals/reports/2026-12-15-track-a.md`.
 
 **Track A timeline:** A-01–A-03 1–2 days → A-04–A-05 1–2 days → A-06 1 day.
@@ -387,7 +387,7 @@ Repository layout (stack doc §5.3, extended):
     retrieval/    # chunking, embeddings, Qdrant queries with mandatory tenantId
     agent/        # prompts, tools, model routing, guardrails (AI SDK)
     evals/        # scorer shared with evals/
-  prototype-dify/ # Track A (removed after the report or kept as history)
+  prototype-dify/ # Track A (finished, kept functional; Track B never imports it)
   evals/          # dataset, fixtures, runners, reports
   infra/          # docker-compose (postgres, redis, qdrant, langfuse), deployment
   docs/           # this guide, ADRs, architecture, integration guide

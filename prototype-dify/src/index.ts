@@ -1,6 +1,6 @@
 /**
  * Track A only (guide v2 §7): Dify ingestion for exactly ONE demo shop.
- * Never a second tenant (Dify licence). Switched off after the A-06 report.
+ * Never a second tenant (Dify licence). Finished, kept functional (ADR 0003).
  */
 export { groupProducts, productCard } from './cards.ts';
 export { DifyKnowledgeClient, type KnowledgeApi } from './dify.ts';

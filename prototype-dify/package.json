@@ -2,7 +2,7 @@
   "name": "prototype-dify",
   "version": "0.0.0",
   "private": true,
-  "description": "Track A only: Dify ingestion and Chatflow for the single demo shop. Switched off after A-06.",
+  "description": "Track A only: Dify ingestion and Chatflow for the single demo shop. Finished, kept functional (ADR 0003).",
   "type": "module",
   "scripts": {
     "ingest": "node --env-file-if-exists=.env src/cli.ts",

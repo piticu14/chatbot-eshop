@@ -54,7 +54,7 @@ One-time setup (owner):
    **Never `tailscale funnel`**: that would publish the page, the Dify console and the token to the internet.
 4. On the iPhone, with Tailscale connected: open `https://<machine>.<tailnet>.ts.net/` in Safari.
 
-Switch off after the test (or after A-06): `tailscale serve reset`.
+Switch off after the test: `tailscale serve reset`.
 
 What the tailnet exposes: the demo pages and the whole Dify web (including the console login page) to
 the owner's own signed-in devices only.

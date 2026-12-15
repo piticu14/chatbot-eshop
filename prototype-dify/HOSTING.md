@@ -67,7 +67,7 @@ docker compose up -d                       # start
 docker compose ps                          # all services Up; api (healthy)
 curl -s http://127.0.0.1:8080/console/api/setup
 docker compose stop                        # pause, keeps data
-docker compose down -v && rm -rf volumes/  # switch off after A-06 (deletes all Dify data)
+docker compose down -v && rm -rf volumes/  # DELETES all Dify data; only if the owner decides to end Track A
 ```
 
 ## Limits and open points
