@@ -374,6 +374,66 @@ describe('POST /v1/chat/messages', () => {
   });
 });
 
+describe('public site details', () => {
+  const open = async (settings: Record<string, unknown>) => {
+    const target = await createTestShop(urls.owner, {
+      allowedOrigins: [ORIGIN],
+      name: 'Horská výbava',
+      settings,
+    });
+    const response = await api.post('/v1/chat/sessions', { siteKey: target.siteKey });
+    return SessionResponseSchema.parse(await response.json()).site;
+  };
+
+  it('returns only what the widget shows', async () => {
+    const site = await open({
+      handover: { email: 'info@shop.example', phone: '+420 123 456 789' },
+      privacyUrl: 'https://shop.example/privacy',
+      internalNote: 'do not leak',
+    });
+    expect(site).toEqual({
+      shopName: 'Horská výbava',
+      locale: 'cs',
+      handover: { email: 'info@shop.example', phone: '+420 123 456 789' },
+      privacyUrl: 'https://shop.example/privacy',
+    });
+  });
+
+  it('survives wrong settings and drops an unsafe link', async () => {
+    const site = await open({ privacyUrl: 'javascript:alert(1)' });
+    expect(site).toEqual({ shopName: 'Horská výbava', locale: 'cs', handover: {} });
+  });
+});
+
+describe('POST /v1/chat/messages/:id/feedback', () => {
+  const rate = (token: string, id: string, feedback: unknown) =>
+    api.post(`/v1/chat/messages/${id}/feedback`, { feedback }, { token });
+
+  it('stores, changes and removes a rating', async () => {
+    const target = await createTestShop(urls.owner, { allowedOrigins: [ORIGIN] });
+    const token = await api.session(target.siteKey);
+    const [start] = await sendAndRead(token, { text: 'Ahoj' });
+    const { messageId } = start as { messageId: string };
+    for (const feedback of ['up', 'down', null]) {
+      expect((await rate(token, messageId, feedback)).status).toBe(204);
+      expect((await storedMessages(target.tenantId))[1]?.feedback).toBe(feedback);
+    }
+    expect((await rate(token, messageId, 'great')).status).toBe(400);
+    const question = (await storedMessages(target.tenantId))[0];
+    expect((await rate(token, question?.id ?? '', 'up')).status).toBe(404);
+  });
+
+  it("rejects ratings for another visitor's or another shop's answer", async () => {
+    const [start] = await sendAndRead(await api.session(shop.siteKey), { text: 'Ahoj' });
+    const { messageId } = start as { messageId: string };
+    for (const siteKey of [shop.siteKey, other.siteKey]) {
+      const response = await rate(await api.session(siteKey), messageId, 'down');
+      expect(response.status).toBe(404);
+      expect(await errorCode(response)).toBe('message_not_found');
+    }
+  });
+});
+
 function recordingModel(seen: ChatTurn[][]): AnswerModel {
   return {
     name: 'recording',

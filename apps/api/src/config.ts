@@ -14,6 +14,8 @@ const ConfigSchema = z.object({
   JWT_PUBLIC_KEY: z.base64().min(1),
   /** No default: a deployment must never serve fake answers by accident. Real models: B-07. */
   ANSWER_MODEL: z.enum(['fake']),
+  /** Where the fake model's product links point. The demo uses its local shop page. */
+  FAKE_SHOP_URL: z.url().default('https://demo-shop.example'),
   RATE_LIMIT_SESSIONS_PER_IP: perMinute(20),
   RATE_LIMIT_MESSAGES_PER_VISITOR: perMinute(10),
   RATE_LIMIT_MESSAGES_PER_IP: perMinute(30),

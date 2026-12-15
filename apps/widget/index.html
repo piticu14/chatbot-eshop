@@ -1,15 +1,16 @@
 <!doctype html>
-<html lang="en">
+<html lang="cs">
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Widget dev page</title>
   </head>
   <body>
-    <div id="chat"></div>
+    <p>The widget with hot reload. For the demo shop, run <code>pnpm demo</code>.</p>
     <script type="module">
-      import { mount } from '/src/index.tsx';
+      import * as EshopChat from '/src/index.tsx';
 
-      mount(document.getElementById('chat'));
+      EshopChat.init({ siteKey: 'pk_live_demo_local', apiUrl: 'http://127.0.0.1:8787' });
     </script>
   </body>
 </html>

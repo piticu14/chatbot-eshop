@@ -6,14 +6,20 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/check-size.ts",
+    "demo": "node demo/server.ts",
+    "e2e": "playwright test",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run"
   },
   "dependencies": {
+    "@eshop-chat/contracts": "workspace:*",
     "preact": "11.3.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@eshop-chat/db": "workspace:*",
+    "@playwright/test": "1.66.0",
     "@types/node": "26.6.12",
     "typescript": "7.0.2",
     "vite": "8.4.3",

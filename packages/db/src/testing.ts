@@ -55,7 +55,12 @@ export interface TestShop {
 
 export async function createTestShop(
   owner: string,
-  options: { allowedOrigins: string[]; status?: (typeof TENANT_STATUSES)[number] },
+  options: {
+    allowedOrigins: string[];
+    status?: (typeof TENANT_STATUSES)[number];
+    name?: string;
+    settings?: Record<string, unknown>;
+  },
 ): Promise<TestShop> {
   const shop = {
     tenantId: newId('tenant'),
@@ -64,14 +69,17 @@ export async function createTestShop(
   };
   await withOwner(owner, (db) =>
     runWithTenant(db, shop.tenantId, async (tx) => {
-      await tx
-        .insert(tenants)
-        .values({ id: shop.tenantId, name: 'Shop', status: options.status ?? 'active' });
+      await tx.insert(tenants).values({
+        id: shop.tenantId,
+        name: options.name ?? 'Shop',
+        status: options.status ?? 'active',
+      });
       await tx.insert(sites).values({
         id: shop.siteId,
         tenantId: shop.tenantId,
         siteKey: shop.siteKey,
         allowedOrigins: options.allowedOrigins,
+        settings: options.settings ?? {},
       });
     }),
   );

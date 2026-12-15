@@ -11,7 +11,7 @@ export async function seedDemo(db: Db): Promise<void> {
   const tenant = { name: 'Horská výbava Demo', status: 'active' as const };
   const site = {
     siteKey: DEMO_SITE_KEY,
-    // The widget dev server (apps/widget).
+    // The demo shop page and the widget dev server (apps/widget).
     allowedOrigins: ['http://127.0.0.1:5173', 'http://localhost:5173'],
     defaultLocale: 'cs',
     settings: {
@@ -20,6 +20,7 @@ export async function seedDemo(db: Db): Promise<void> {
         phone: '+420 123 456 789',
         openingHours: 'pondělí–pátek 8:00–16:00',
       },
+      privacyUrl: 'http://127.0.0.1:5173/ochrana-osobnich-udaju',
     },
   };
   await runWithTenant(db, DEMO_TENANT_ID, async (tx) => {

@@ -411,6 +411,7 @@ Repository layout (stack doc §5.3, extended):
 ### B-04 Widget
 - **Tasks:** Preact + Vite library build (IIFE + ESM), Shadow DOM, px units only; script-tag loader reading `data-site-key`; JS API `EshopChat.init/open/close/on`; streaming rendering, product cards, source links, stop button, error + retry, thumbs up/down, "new conversation", handover button; sanitised Markdown; ARIA labels and keyboard navigation; `add_to_cart` emitted as an event only.
 - **Done when:** bundle < 50 KB gzip; Playwright passes on three host fixtures (plain HTML with aggressive global CSS, a Shoptet-like template, a WooCommerce Storefront-like template); no unsanitised HTML insertion.
+- **Implemented (B-04):** `apps/widget` (15.4 KB gzip; the build fails at 50 KB). Own stream reader, because the AI SDK client alone is 50.6 KB; own small Markdown parser that yields elements, never HTML strings. The session starts when the shopper opens the chat. The chat is kept in the tab's `sessionStorage`; on phones it closes when the shopper opens a shop page. "Add to cart" appears only if the page listens. API additions: `site` in the session response and `POST /v1/chat/messages/{id}/feedback`. `pnpm demo` runs the demo shop; `pnpm e2e` runs the Playwright tests (Chromium, Firefox, WebKit, iPhone) with browsers in Docker. `customer` in `init()` comes with B-10. See `apps/widget/README.md`.
 
 ### B-05 Connector framework and generic adapters
 - **Tasks:** the adapter contract, registry and testkit from stack doc §5.6.3; adapters: `feed` (wraps S-03, scheduled fetch with ETag/If-Modified-Since), `push` (`PUT/DELETE /v1/catalog/products/{externalId}`, `POST /v1/catalog/products:batch`, `PUT /v1/content/{externalId}`, API key per site), `crawler` (sitemap + allowed URL patterns, robots.txt, readability extraction, page-kind classification). Worker jobs with retries and per-host rate limits.
@@ -591,6 +592,7 @@ The live documentation and recorded fixtures win. Update **this guide** (in `doc
 | `API_HOST`, `API_PORT` | api | Default `127.0.0.1:8787` (B-01) |
 | `TRUSTED_PROXY_HOPS` | api | Reverse proxies in front of the API; `0` ignores `X-Forwarded-For` (B-03). Must match the deployment, or all shoppers share one IP limit |
 | `ANSWER_MODEL` | api | Only `fake` until B-07; no default |
+| `FAKE_SHOP_URL` | api | Where the fake model's links point; the demo uses `http://127.0.0.1:5173` |
 | `RATE_LIMIT_SESSIONS_PER_IP`, `RATE_LIMIT_MESSAGES_PER_VISITOR`, `…_PER_IP`, `…_PER_TENANT` | api | Per minute: 20, 10, 30, 300 (ADR 0006) |
 | `DATABASE_URL` | api, worker | Restricted app user, not the table owner (RLS applies) |
 | `DATABASE_MIGRATION_URL` | migrations, demo seed | Owner user; never given to the api or worker |

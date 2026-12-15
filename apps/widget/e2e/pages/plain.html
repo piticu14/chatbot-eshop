@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Plain page with aggressive CSS</title>
+    <style>
+      html { font-size: 62.5%; }
+      * { box-sizing: content-box !important; font-family: fantasy !important; font-size: 31px !important;
+          letter-spacing: 6px !important; line-height: 3 !important; color: red !important; text-transform: uppercase !important;
+          position: static !important; opacity: .4 !important; display: block !important; float: left !important; z-index: 1 !important; }
+      button, textarea, a { display: none !important; }
+      section, header, ul, li { padding: 50px !important; border: 9px solid lime !important; }
+    </style>
+  </head>
+  <body>
+    <h1>Obchod</h1>
+    <script>window.hostKeys = []; document.addEventListener('keydown', (e) => window.hostKeys.push(e.key));</script>
+    <script src="/widget.js" data-site-key="{{SITE_KEY}}" data-api-url="http://127.0.0.1:18787"></script>
+  </body>
+</html>

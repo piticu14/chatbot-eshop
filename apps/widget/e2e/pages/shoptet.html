@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="cs" class="external-fonts-loaded">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shoptet-like template</title>
+    <style>
+      /* Typical of Shoptet's classic templates: Bootstrap 3 resets, global form and button styles, fixed header. */
+      html { font-size: 10px; } *, *::before, *::after { box-sizing: border-box; }
+      body { margin: 0; padding-top: 60px; font: 14px/1.42857143 "Open Sans", sans-serif; color: #333; }
+      #header { position: fixed; top: 0; left: 0; right: 0; height: 60px; background: #fff; z-index: 1030; border-bottom: 1px solid #ddd; }
+      a { color: #468c98; text-decoration: none; } a:hover { color: #000; }
+      button, .btn { text-transform: uppercase; background: #468c98; color: #fff; border: 0; padding: 6px 12px; }
+      textarea, input { width: 100%; height: 34px; border: 1px solid #ccc; box-shadow: none; }
+      .card { float: left; width: 33%; padding: 3rem; } .overlay { position: fixed; inset: auto 0 0 0; z-index: 9999; background: #222; color: #fff; padding: 15px; }
+    </style>
+  </head>
+  <body class="desktop id-1 in-index template-11 type-index">
+    <header id="header"><a href="/shoptet">Obchod</a> <form action="/vyhledavani/"><input name="string" aria-label="Hledat" /></form></header>
+    <div class="content-wrapper"><main id="content"><h1>Vítejte</h1><div class="card">Produkt</div></main></div>
+    <div class="overlay siteCookies">Používáme cookies. <button type="button" class="btn">Souhlasím</button></div>
+    <script>var dataLayer = []; var shoptet = { cart: {} }; window.added = [];</script>
+    <script src="/widget.js" data-site-key="{{SITE_KEY}}" data-api-url="http://127.0.0.1:18787" data-accent="#ffd400" async></script>
+    <script>window.addEventListener('load', () => EshopChat.on('add_to_cart', (item) => window.added.push(item)));</script>
+  </body>
+</html>

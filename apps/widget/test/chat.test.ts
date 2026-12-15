@@ -1,0 +1,194 @@
+import { MAX_MESSAGE_LENGTH } from '@eshop-chat/contracts';
+import { describe, expect, it, vi } from 'vitest';
+import { readAccent } from '../src/accent.ts';
+import { type ChatApi, RequestError } from '../src/api.ts';
+import { Chat, MAX_LENGTH } from '../src/chat.ts';
+import { readStream } from '../src/sse.ts';
+import type { AssistantMessage, Session } from '../src/types.ts';
+
+const session = (minutes = 30, token = 'token'): Session => ({
+  token,
+  expiresAt: new Date(Date.now() + minutes * 60_000).toISOString(),
+  site: { shopName: 'Shop', locale: 'cs', handover: {} },
+});
+
+function streamOf(...chunks: string[]): ReadableStream<Uint8Array> {
+  const bytes = chunks.map((c) => new TextEncoder().encode(c));
+  return new ReadableStream({
+    pull(controller) {
+      const next = bytes.shift();
+      if (next) controller.enqueue(next);
+      else controller.close();
+    },
+  });
+}
+const sse = (...parts: object[]) =>
+  streamOf(...parts.map((p) => `data: ${JSON.stringify(p)}\n\n`), 'data: [DONE]\n\n');
+const start = (n: number) => ({
+  type: 'start',
+  messageId: `msg_${n}`,
+  messageMetadata: { conversationId: `conv_${n}` },
+});
+const answer = (n: number) =>
+  sse(start(n), { type: 'text-delta', id: 't', delta: `A${n}` }, { type: 'finish' });
+
+function memoryStorage() {
+  const data = new Map<string, string>();
+  return {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => void data.set(k, v),
+  };
+}
+
+function setup(api: Partial<ChatApi> = {}, storage = memoryStorage()) {
+  let n = 0;
+  const full = {
+    createSession: vi.fn(async () => session()),
+    refreshSession: vi.fn(async () => session(30, 'refreshed')),
+    sendMessage: vi.fn(async () => answer(++n)),
+    sendFeedback: vi.fn(async () => {}),
+    ...api,
+  } as { [K in keyof ChatApi]: ReturnType<typeof vi.fn> & ChatApi[K] };
+  const emit = vi.fn();
+  const chat = new Chat({ api: full, siteKey: 'k', storage, emit });
+  return { chat, api: full, emit, storage };
+}
+const last = (chat: Chat) => chat.state.messages.at(-1) as AssistantMessage;
+
+it('uses the same length limit as the API', () => {
+  expect(MAX_LENGTH).toBe(MAX_MESSAGE_LENGTH);
+});
+
+describe('readStream', () => {
+  it('handles events and characters split between chunks, comments and CRLF', async () => {
+    const bytes = new TextEncoder().encode(
+      ': keep-alive\n\ndata: {"type":"a","t":"ř"}\r\n\r\ndata: {"type":"b"}\n\ndata: [DONE]\n\n',
+    );
+    const single = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (const byte of bytes) controller.enqueue(new Uint8Array([byte]));
+        controller.close();
+      },
+    });
+    const parts = [];
+    for await (const part of readStream(single)) parts.push(part);
+    expect(parts).toEqual([{ type: 'a', t: 'ř' }, { type: 'b' }]);
+  });
+});
+
+describe('Chat', () => {
+  it('sends, stores the answer and continues the conversation', async () => {
+    const { chat, api, emit } = setup();
+    await chat.send('  Q1 ');
+    await chat.send('Q2');
+    expect(api.createSession).toHaveBeenCalledTimes(1);
+    expect(api.sendMessage.mock.calls.map((c) => c[1])).toEqual([
+      { text: 'Q1' },
+      { text: 'Q2', conversationId: 'conv_1' },
+    ]);
+    expect(last(chat)).toMatchObject({ id: 'msg_2', text: 'A2', state: 'done', canRate: true });
+    expect(emit).toHaveBeenCalledWith('message', { role: 'assistant', text: 'A1' });
+  });
+
+  it('treats a stream that ends early as a failure', async () => {
+    const { chat } = setup({
+      sendMessage: async () => sse(start(1), { type: 'text-delta', id: 't', delta: 'půl' }),
+    });
+    await chat.send('Q');
+    expect(last(chat)).toMatchObject({ text: 'půl', state: 'failed', error: 'failed' });
+  });
+
+  it('refreshes a session that is about to expire', async () => {
+    const { chat, api } = setup({ createSession: vi.fn(async () => session(0.5)) });
+    await chat.connect();
+    await chat.send('Q');
+    expect(api.refreshSession).toHaveBeenCalledWith('token');
+    expect(api.sendMessage.mock.calls[0]?.[0]).toBe('refreshed');
+  });
+
+  it('starts over after an expired session and tells the shopper', async () => {
+    const { chat, api } = setup();
+    await chat.send('Q1');
+    api.sendMessage.mockRejectedValueOnce(new RequestError(401, 'token_expired'));
+    await chat.send('Q2');
+    expect(api.createSession).toHaveBeenCalledTimes(2);
+    expect(api.sendMessage.mock.calls.at(-1)?.[1]).toEqual({ text: 'Q2' });
+    expect(chat.state.messages.map((m) => m.role)).toEqual([
+      'user',
+      'assistant',
+      'note',
+      'user',
+      'assistant',
+    ]);
+    expect(chat.state.messages[1]).toMatchObject({ canRate: false });
+    expect(last(chat)).toMatchObject({ state: 'done', canRate: true });
+  });
+
+  it('gives up after one recovery', async () => {
+    const { chat, api } = setup();
+    api.sendMessage.mockRejectedValue(new RequestError(401, 'invalid_token'));
+    await chat.send('Q');
+    expect(api.sendMessage).toHaveBeenCalledTimes(2);
+    expect(last(chat).state).toBe('failed');
+  });
+
+  it('marks the chat unavailable on 403', async () => {
+    const { chat } = setup({ createSession: () => Promise.reject(new RequestError(403)) });
+    await chat.connect();
+    expect(chat.state.connection).toBe('unavailable');
+  });
+
+  it('ignores a running answer after "new conversation"', async () => {
+    const { chat } = setup();
+    const running = chat.send('Q');
+    chat.newConversation();
+    await running;
+    expect(chat.state.messages).toEqual([]);
+    expect(chat.state.conversationId).toBeUndefined();
+    expect(chat.busy).toBe(false);
+  });
+
+  it('restores the chat on the next page', async () => {
+    const { chat, storage } = setup();
+    await chat.send('Q1');
+    const next = setup({}, storage);
+    expect(next.chat.state.messages).toEqual(chat.state.messages);
+    await next.chat.send('Q2');
+    expect(next.api.createSession).not.toHaveBeenCalled();
+    expect(next.api.sendMessage.mock.calls[0]?.[1]).toMatchObject({ conversationId: 'conv_1' });
+  });
+
+  it('works when storage is blocked or damaged', async () => {
+    const blocked = {
+      getItem: () => '{broken',
+      setItem: () => {
+        throw new Error('QuotaExceeded');
+      },
+    };
+    const { chat } = setup({}, blocked);
+    await chat.send('Q');
+    expect(last(chat).state).toBe('done');
+  });
+
+  it('takes a rating back when it could not be saved', async () => {
+    const { chat } = setup({ sendFeedback: () => Promise.reject(new RequestError(503)) });
+    await chat.send('Q');
+    await chat.rate('msg_1', 'up');
+    expect(last(chat).feedback).toBeNull();
+  });
+});
+
+it('picks readable text for the shop colour and ignores anything else', () => {
+  expect(readAccent('#ffd400')).toEqual({
+    color: '#ffd400',
+    text: '#000000',
+    link: '#1d4ed8',
+  });
+  expect(readAccent('#22402f')).toEqual({
+    color: '#22402f',
+    text: '#ffffff',
+    link: '#22402f',
+  });
+  for (const bad of ['red', '#fff', '#22402f;x:1', undefined])
+    expect(readAccent(bad)).toBeUndefined();
+});

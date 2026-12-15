@@ -13,7 +13,8 @@
       "!brief",
       "!.claude",
       "!**/*.md",
-      "!evals/fixtures"
+      "!evals/fixtures",
+      "!apps/widget/e2e/pages"
     ]
   },
   "formatter": {

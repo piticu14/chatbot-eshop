@@ -20,7 +20,7 @@ const app = createApp({
   database,
   rateLimiter: createRateLimiter(redis),
   tokens,
-  model: createFakeModel({ delayMs: 60 }),
+  model: createFakeModel({ delayMs: 60, shopUrl: config.FAKE_SHOP_URL }),
 });
 const server = serve(
   { fetch: app.fetch, hostname: config.API_HOST, port: config.API_PORT },

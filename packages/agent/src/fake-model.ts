@@ -1,25 +1,45 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { AnswerModel } from './answer.ts';
 
-const TEXT = 'Toto je zkušební odpověď. Například tyto nepromokavé běžecké boty:';
+const ANSWER = `Toto je **zkušební odpověď**, skutečné odpovědi přijdou později. Na mokrý terén se hodí:
 
-/** Streams a fixed answer with one product card and one source. Free and offline (B-03, B-04). */
-export function createFakeModel(options: { delayMs: number }): AnswerModel {
+- nepromokavá membrána *AquaShield*
+- hrubý vzorek podrážky
+
+Například tyto boty:`;
+
+const LONG_ANSWER = Array.from(
+  { length: 40 },
+  (_, i) => `Toto je věta číslo ${i + 1} v dlouhé zkušební odpovědi.`,
+).join(' ');
+
+/**
+ * Streams a fixed answer with one product card and one source. Free and offline (B-03, B-04).
+ * Questions that contain `/chyba` fail and `/dlouhá` answers slowly, to try retry and stop.
+ */
+export function createFakeModel(options: { delayMs: number; shopUrl?: string }): AnswerModel {
+  const shopUrl = options.shopUrl ?? 'https://demo-shop.example';
   return {
     name: 'fake',
-    async *stream({ signal }) {
-      for (const word of TEXT.match(/\S+\s*/g) ?? []) {
+    async *stream({ turns, signal }) {
+      const question = turns.at(-1)?.text ?? '';
+      const long = question.includes('/dlouhá');
+      for (const word of (long ? LONG_ANSWER : ANSWER).match(/\S+\s*/g) ?? []) {
         await sleep(options.delayMs, undefined, { signal });
         yield { type: 'text', text: word };
+        if (question.includes('/chyba')) throw new Error('Simulated model failure');
       }
+      if (long) return;
       yield {
         type: 'products',
         products: [
           {
             externalId: 'RB-TRX-BLK',
             name: 'TrailCo Trail X WP běžecké boty pánské, černá',
-            url: 'https://demo-shop.example/p/trailco-trail-x-wp-bezecke-boty-cerna',
+            url: new URL('/p/trailco-trail-x-wp-bezecke-boty-cerna', shopUrl).href,
+            imageUrl: new URL('/img/rb-trx-blk.jpg', shopUrl).href,
             price: { amount: 2290, currency: 'CZK', vatIncluded: true },
+            originalPrice: { amount: 2790, currency: 'CZK', vatIncluded: true },
             availability: 'in_stock',
           },
         ],
@@ -28,7 +48,7 @@ export function createFakeModel(options: { delayMs: number }): AnswerModel {
         type: 'source',
         source: {
           id: 'shipping',
-          url: 'https://demo-shop.example/doprava',
+          url: new URL('/doprava', shopUrl).href,
           title: 'Doprava a dodání',
         },
       };

@@ -47,6 +47,23 @@ services:
       timeout: 3s
       retries: 12
 
+  # Browsers for the widget tests (`pnpm e2e`). Same version as @playwright/test. Loopback only: the
+  # server has no login, and it can reach servers on this machine.
+  playwright:
+    profiles: [e2e]
+    image: mcr.microsoft.com/playwright:v1.66.0-noble
+    command: ["npx", "-y", "playwright@1.66.0", "run-server", "--port", "3000", "--host", "0.0.0.0"]
+    init: true
+    ipc: host
+    user: pwuser
+    working_dir: /home/pwuser
+    ports: ["127.0.0.1:15300:3000"]
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/3000"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
 volumes:
   postgres-data:
   redis-data:

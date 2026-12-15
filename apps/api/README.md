@@ -19,9 +19,10 @@ the site's allowlist.
 
 | Endpoint | Sends | Returns |
 |---|---|---|
-| `POST /v1/chat/sessions` | `{ siteKey }` | `201 { token, expiresAt }` (30 minutes) |
-| `POST /v1/chat/sessions/refresh` | Bearer token | `200 { token, expiresAt }`, same visitor |
+| `POST /v1/chat/sessions` | `{ siteKey }` | `201 { token, expiresAt, site }` (30 minutes) |
+| `POST /v1/chat/sessions/refresh` | Bearer token | `200 { token, expiresAt, site }`, same visitor |
 | `POST /v1/chat/messages` | Bearer token, `{ conversationId?, text }` | AI SDK UI message stream v1 (SSE) |
+| `POST /v1/chat/messages/{id}/feedback` | Bearer token, `{ feedback: "up" \| "down" \| null }` | `204` |
 
 The stream's `start` part carries `messageMetadata.conversationId`; send it back to continue. Order of parts:
 `start`, `text-*`, `data-products`, `source-url`, `finish`, `[DONE]`. A failed answer ends with
@@ -34,7 +35,7 @@ Errors before the stream: `{ error: { code, message } }`.
 | 400, 413 | `invalid_request`, `payload_too_large` | Fix the input |
 | 401 | `token_expired`, `invalid_token` | Start a new session |
 | 403 | `origin_not_allowed`, `chat_unavailable` | Hide the chat |
-| 404 | `conversation_not_found` | Start a new conversation |
+| 404 | `conversation_not_found`, `message_not_found` | Start a new conversation |
 | 429, 503 | `rate_limited`, `temporarily_unavailable` | Wait `Retry-After` seconds |
 
 ## Rules in the code

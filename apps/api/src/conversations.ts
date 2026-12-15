@@ -1,5 +1,10 @@
 import type { AnswerSource, ChatTurn } from '@eshop-chat/agent';
-import type { ProductCard } from '@eshop-chat/contracts';
+import {
+  type FeedbackRequest,
+  type ProductCard,
+  type PublicSite,
+  SiteSettingsSchema,
+} from '@eshop-chat/contracts';
 import {
   and,
   type Database,
@@ -32,6 +37,8 @@ export async function requireSiteAccess(
     .select({
       allowedOrigins: sites.allowedOrigins,
       defaultLocale: sites.defaultLocale,
+      settings: sites.settings,
+      tenantName: tenants.name,
       tenantStatus: tenants.status,
     })
     .from(sites)
@@ -39,6 +46,25 @@ export async function requireSiteAccess(
     .where(eq(sites.id, visitor.siteId));
   assertAllowed(site, origin);
   return site;
+}
+
+/** Loads what the widget shows about the shop, after the same access check. */
+export async function loadPublicSite(
+  database: Database,
+  visitor: Visitor,
+  origin: string | undefined,
+): Promise<PublicSite> {
+  const site = await database.withTenant(visitor.tenantId, (tx) =>
+    requireSiteAccess(tx, visitor, origin),
+  );
+  // Wrong settings must not take the chat down; the widget then shows no contact details.
+  const settings = SiteSettingsSchema.safeParse(site.settings).data;
+  return {
+    shopName: site.tenantName,
+    locale: site.defaultLocale,
+    handover: settings?.handover ?? {},
+    ...(settings?.privacyUrl ? { privacyUrl: settings.privacyUrl } : {}),
+  };
 }
 
 /** The same answer for an unknown site and a foreign origin, so site keys cannot be probed. */
@@ -174,4 +200,36 @@ export async function finishAnswer(
       })
       .where(eq(messages.id, messageId)),
   );
+}
+
+/** Stores thumbs up or down, only for an answer in one of this visitor's own conversations. */
+export async function setFeedback(
+  database: Database,
+  visitor: Visitor,
+  messageId: string,
+  input: { origin: string | undefined; feedback: FeedbackRequest['feedback'] },
+): Promise<void> {
+  await database.withTenant(visitor.tenantId, async (tx) => {
+    await requireSiteAccess(tx, visitor, input.origin);
+    const own = tx
+      .select({ id: conversations.id })
+      .from(conversations)
+      .where(
+        and(
+          eq(conversations.siteId, visitor.siteId),
+          eq(conversations.visitorId, visitor.visitorId),
+        ),
+      );
+    const updated = await tx
+      .update(messages)
+      .set({ feedback: input.feedback })
+      .where(
+        and(
+          eq(messages.id, messageId),
+          eq(messages.role, 'assistant'),
+          inArray(messages.conversationId, own),
+        ),
+      );
+    if (updated.rowCount !== 1) throw new ApiError(404, 'message_not_found', 'Message not found');
+  });
 }

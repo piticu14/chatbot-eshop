@@ -1,6 +1,7 @@
 import type { AnswerModel } from '@eshop-chat/agent';
 import {
   CreateSessionRequestSchema,
+  FeedbackRequestSchema,
   SendMessageRequestSchema,
   type SessionResponse,
 } from '@eshop-chat/contracts';
@@ -12,7 +13,13 @@ import type { z } from 'zod';
 import { streamAnswer } from './answer-stream.ts';
 import { clientIp, rateLimitKey } from './client-ip.ts';
 import type { Config } from './config.ts';
-import { assertAllowed, finishAnswer, requireSiteAccess, startAnswer } from './conversations.ts';
+import {
+  assertAllowed,
+  finishAnswer,
+  loadPublicSite,
+  setFeedback,
+  startAnswer,
+} from './conversations.ts';
 import { ApiError, logError } from './errors.ts';
 import type { RateLimiter } from './rate-limit.ts';
 import type { VisitorTokens } from './visitor-token.ts';
@@ -69,19 +76,26 @@ export function createApp({ config, database, rateLimiter, tokens, model }: AppD
     await rateLimiter.hit('session-ip', ipKey(c), config.RATE_LIMIT_SESSIONS_PER_IP);
     const { siteKey } = await readBody(c, CreateSessionRequestSchema);
     const site = await database.resolveSite(siteKey);
-    assertAllowed(site, c.req.header('origin'));
-    const { tenantId, siteId } = site;
-    const session = await tokens.issue({ visitorId: newVisitorId(), tenantId, siteId });
-    return c.json(session satisfies SessionResponse, 201);
+    const origin = c.req.header('origin');
+    assertAllowed(site, origin);
+    const visitor = {
+      visitorId: newVisitorId(),
+      tenantId: site.tenantId,
+      siteId: site.siteId,
+    };
+    const session: SessionResponse = {
+      ...(await tokens.issue(visitor)),
+      site: await loadPublicSite(database, visitor, origin),
+    };
+    return c.json(session, 201);
   });
 
   app.post('/v1/chat/sessions/refresh', async (c) => {
     await rateLimiter.hit('session-ip', ipKey(c), config.RATE_LIMIT_SESSIONS_PER_IP);
     const visitor = await tokens.verify(c.req.header('authorization'));
-    await database.withTenant(visitor.tenantId, (tx) =>
-      requireSiteAccess(tx, visitor, c.req.header('origin')),
-    );
-    return c.json((await tokens.issue(visitor)) satisfies SessionResponse);
+    const site = await loadPublicSite(database, visitor, c.req.header('origin'));
+    const session: SessionResponse = { ...(await tokens.issue(visitor)), site };
+    return c.json(session);
   });
 
   app.post('/v1/chat/messages', async (c) => {
@@ -110,6 +124,18 @@ export function createApp({ config, database, rateLimiter, tokens, model }: AppD
       signal: c.req.raw.signal,
       save: (answer) => finishAnswer(database, visitor.tenantId, started.messageId, answer),
     });
+  });
+
+  app.post('/v1/chat/messages/:id/feedback', async (c) => {
+    // Own counters, so ratings never use up a shopper's questions.
+    await rateLimiter.hit('feedback-ip', ipKey(c), config.RATE_LIMIT_MESSAGES_PER_IP);
+    const visitor = await tokens.verify(c.req.header('authorization'));
+    const { feedback } = await readBody(c, FeedbackRequestSchema);
+    await setFeedback(database, visitor, c.req.param('id'), {
+      origin: c.req.header('origin'),
+      feedback,
+    });
+    return c.body(null, 204);
   });
 
   return app;

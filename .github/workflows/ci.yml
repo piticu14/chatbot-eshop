@@ -31,6 +31,19 @@ jobs:
       - run: docker compose -f infra/docker-compose.yml up -d --wait --wait-timeout 120 postgres redis
       - run: pnpm turbo run build test typecheck --filter='!prototype-dify'
 
+  widget-browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm e2e
+
   # Offline tests only. They catch shared-code changes that would break the kept demo (ADR 0003).
   track-a:
     runs-on: ubuntu-latest
