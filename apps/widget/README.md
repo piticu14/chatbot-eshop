@@ -37,7 +37,13 @@ Events: `open`, `close`, `message` (`{ role, text }`), `add_to_cart`. "Add to ca
 listens to `add_to_cart`. The widget never changes the cart itself.
 
 A shop with a Content Security Policy must allow the script's origin in `script-src`, the API in `connect-src`
-and its product pictures in `img-src`. Inline styles are not needed.
+and its product pictures in `img-src`. Inline styles are not needed. For the bot check (B-08) it must also allow
+`https://challenges.cloudflare.com` in `script-src` and `frame-src`.
+
+The bot check (Cloudflare Turnstile) appears only when the API asks for it, for visitors from an address that
+opened many chats or sent many messages. It is the one part rendered in the page's own DOM: an element with
+`slot="challenge"` inside `<eshop-chat>`, shown in the panel through a slot, because Cloudflare's script does not
+document Shadow DOM support. The rest of the widget stays in its Shadow DOM.
 
 ## Rules in the code
 

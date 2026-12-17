@@ -40,6 +40,11 @@ const api = spawn(process.execPath, ['src/main.ts'], {
     RATE_LIMIT_MESSAGES_PER_VISITOR: '100000',
     RATE_LIMIT_MESSAGES_PER_IP: '100000',
     RATE_LIMIT_MESSAGES_PER_TENANT: '100000',
+    // All browsers come from one address: without these, the bot check (B-08) would stop them.
+    RATE_LIMIT_MESSAGES_PER_VISITOR_DAY: '100000',
+    RATE_LIMIT_MESSAGES_PER_IP_DAY: '100000',
+    CHALLENGE_SESSIONS_PER_IP_HOUR: '100000',
+    CHALLENGE_MESSAGES_PER_IP_DAY: '100000',
   },
 });
 process.once('exit', () => api.kill());

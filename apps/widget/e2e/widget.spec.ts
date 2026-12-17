@@ -54,7 +54,10 @@ for (const [path, t] of [
     await chat.getByRole('textbox', { name: t.input }).fill('Boty do deště?');
     await chat.getByRole('button', { name: t.send }).click();
     await expect(chat.getByText('Boty do deště?')).toBeVisible();
-    await expect(chat.getByRole('link', { name: /TrailCo Trail X/ })).toBeVisible();
+    // The card comes after the whole streamed answer, which is slow in a busy browser.
+    await expect(chat.getByRole('link', { name: /TrailCo Trail X/ })).toBeVisible({
+      timeout: 15_000,
+    });
     await expect(chat.getByRole('link', { name: 'Doprava a dodání' })).toBeVisible();
     await expect(chat.locator('strong', { hasText: 'zkušební odpověď' })).toBeVisible();
     await expect(chat.getByText(/2.290/)).toBeVisible();
@@ -293,4 +296,62 @@ test('explains limits and outages', async ({ page }) => {
   await page.getByRole('button', { name: CS.open }).click();
   await expect(chat.getByText('Chat teď není k dispozici.')).toBeVisible();
   await expect(chat.getByRole('textbox')).toBeDisabled();
+});
+
+test('shows what the assistant is looking up before the first word (B-08)', async ({ page }) => {
+  await openChat(page);
+  const chat = await ask(page, 'Boty?');
+  // The fake model announces a catalogue search about 300 ms before its first word.
+  await expect(chat.getByText('Hledám v katalogu…')).toBeVisible();
+  await expect(chat.getByRole('link', { name: /TrailCo/ }).first()).toBeVisible();
+  await expect(chat.getByText('Hledám v katalogu…')).toHaveCount(0);
+});
+
+test('shows the bot check inside the panel and sends its token (B-08)', async ({ page }) => {
+  // Cloudflare's script is not loaded in tests: a stand-in with the same explicit-render API.
+  await page.addInitScript(() => {
+    (window as unknown as { turnstile: unknown }).turnstile = {
+      render(selector: string, options: { callback: (token: string) => void }) {
+        const element = document.querySelector(selector);
+        if (element) element.textContent = 'Kontrola robota';
+        setTimeout(() => options.callback('solved-token'), 500);
+        return 'widget-1';
+      },
+      remove() {},
+    };
+  });
+  const bodies: unknown[] = [];
+  await page.route(`${API}/v1/chat/sessions`, async (route) => {
+    if (route.request().method() === 'OPTIONS') return route.continue();
+    const body = route.request().postDataJSON();
+    bodies.push(body);
+    if (!body.challengeToken) {
+      return route.fulfill({
+        status: 403,
+        contentType: 'application/json',
+        headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify({
+          error: {
+            code: 'challenge_required',
+            message: 'Please confirm you are not a robot',
+            challenge: { provider: 'turnstile', siteKey: '1x00000000000000000000AA' },
+          },
+        }),
+      });
+    }
+    return route.continue();
+  });
+  await page.goto(`${SITE}/shoptet`);
+  await page.getByRole('button', { name: CS.open }).click();
+  const chat = page.getByRole('dialog', { name: CS.dialog });
+  await expect(chat.getByText(/potvrďte, že nejste robot/)).toBeVisible();
+  // In the page's DOM, slotted into the panel: visible to the shopper.
+  const check = page.locator('eshop-chat > [slot="challenge"]');
+  await expect(check).toHaveText('Kontrola robota');
+  await expect(check).toBeVisible();
+  await expect(chat.getByText(/potvrďte, že nejste robot/)).toHaveCount(0);
+  await expect(page.locator('eshop-chat > [slot="challenge"]')).toHaveCount(0);
+  expect(bodies.at(-1)).toMatchObject({ challengeToken: 'solved-token' });
+  await ask(page, 'Boty?');
+  await expect(chat.getByRole('link', { name: /TrailCo/ }).first()).toBeVisible();
 });
