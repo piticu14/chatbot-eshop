@@ -144,8 +144,11 @@ describe('usage and budget', () => {
     api.useModel(costing(0.05));
     // $0.10 spent + $0.05 ceiling = $0.15 is exactly the budget, though 0.1 + 0.05 > 0.15 in floats.
     const { token } = await newShop(0.15);
-    for (const _ of [1, 2, 3])
-      expect((await ask(token).then(async (r) => (await r.text(), r))).status).toBe(200);
+    for (const _ of [1, 2, 3]) {
+      const response = await ask(token);
+      expect(response.status).toBe(200);
+      await response.text();
+    }
     expect((await ask(token)).status).toBe(503);
   });
 
