@@ -1,3 +1,4 @@
+import { redact } from '@eshop-chat/contracts';
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
@@ -53,7 +54,9 @@ export async function connectDatabase(options: {
 }): Promise<Database> {
   const pool = new pg.Pool({ connectionString: options.url, max: options.maxConnections ?? 10 });
   // Without a listener, a dropped idle connection would crash the process. The pool replaces it.
-  pool.on('error', (error) => console.error('Idle database connection failed:', error.message));
+  pool.on('error', (error) =>
+    console.error('Idle database connection failed:', redact(error.message)),
+  );
   try {
     await assertRestrictedUser(pool);
   } catch (error) {

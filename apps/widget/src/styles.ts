@@ -69,6 +69,8 @@ svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColo
 .rate svg { width: 17px; height: 17px; }
 .rate [aria-pressed=true] { color: var(--link); } .rate [aria-pressed=true] svg { fill: currentColor; fill-opacity: .2; }
 .status { font-size: 14px; color: var(--muted); }
+.activity { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; color: var(--muted); }
+.challenge { display: flex; flex-direction: column; gap: 8px; }
 .status.problem { color: #a31621; }
 .link { color: var(--link); text-decoration: underline; text-underline-offset: 2px; font-weight: 600; min-height: 28px; }
 .contact { border-top: 1px solid var(--line); padding: 10px 16px; font-size: 14px; background: var(--soft); }

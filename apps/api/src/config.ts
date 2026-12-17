@@ -1,6 +1,14 @@
 import { z } from 'zod';
 
-const perMinute = (fallback: number) => z.coerce.number().int().positive().default(fallback);
+/** An empty variable (as in .env.example) means "use the default", not 0. */
+const unsetIfEmpty = (v: unknown) => (v === '' ? undefined : v);
+const count = (fallback: number) =>
+  z.preprocess(unsetIfEmpty, z.coerce.number().int().positive().default(fallback));
+const perMinute = count;
+const perDay = count;
+const usd = (fallback: number) =>
+  z.preprocess(unsetIfEmpty, z.coerce.number().positive().default(fallback));
+const optionalText = z.preprocess(unsetIfEmpty, z.string().min(1).optional());
 
 const ConfigSchema = z
   .object({
@@ -26,6 +34,26 @@ const ConfigSchema = z
     ANTHROPIC_EFFORT: z.enum(['low', 'medium', 'high']).default('low'),
     /** Where the fake model's product links point. The demo uses its local shop page. */
     FAKE_SHOP_URL: z.url().default('https://demo-shop.example'),
+    /** ASSUMPTION (ADR 0009): $10 a month for a tenant without its own `monthly_budget_usd`. */
+    DEFAULT_TENANT_MONTHLY_BUDGET_USD: usd(10),
+    /** The most one answer may cost; reserved while it runs, so parallel answers cannot overrun. */
+    ANSWER_MAX_COST_USD: usd(0.05),
+    /** All shops together, per UTC day. Empty: no platform cap (the Anthropic spend limit remains). */
+    GLOBAL_DAILY_COST_LIMIT_USD: z.preprocess(
+      unsetIfEmpty,
+      z.coerce.number().positive().optional(),
+    ),
+    /** The whole answer, tools included (guide B-08). */
+    ANSWER_TIMEOUT_MS: count(45_000),
+    /** ASSUMPTION (ADR 0009). A new token is a new visitor, so the IP limit matters too. */
+    RATE_LIMIT_MESSAGES_PER_VISITOR_DAY: perDay(50),
+    RATE_LIMIT_MESSAGES_PER_IP_DAY: perDay(300),
+    /** Above either, a new session from that IP needs a Turnstile challenge (ASSUMPTION, ADR 0009). */
+    CHALLENGE_SESSIONS_PER_IP_HOUR: count(10),
+    CHALLENGE_MESSAGES_PER_IP_DAY: perDay(30),
+    /** Both or neither. Without them, an IP over the challenge thresholds gets 429 instead. */
+    TURNSTILE_SITE_KEY: optionalText,
+    TURNSTILE_SECRET_KEY: optionalText,
     RATE_LIMIT_SESSIONS_PER_IP: perMinute(20),
     RATE_LIMIT_MESSAGES_PER_VISITOR: perMinute(10),
     RATE_LIMIT_MESSAGES_PER_IP: perMinute(30),
@@ -36,6 +64,10 @@ const ConfigSchema = z
   .refine((c) => c.ANSWER_MODEL !== 'claude' || !!c.ANTHROPIC_API_KEY, {
     path: ['ANTHROPIC_API_KEY'],
     message: 'required with ANSWER_MODEL=claude',
+  })
+  .refine((c) => !c.TURNSTILE_SITE_KEY === !c.TURNSTILE_SECRET_KEY, {
+    path: ['TURNSTILE_SECRET_KEY'],
+    message: 'set both TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY, or neither',
   });
 
 export type Config = z.infer<typeof ConfigSchema>;

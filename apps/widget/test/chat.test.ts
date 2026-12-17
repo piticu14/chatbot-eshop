@@ -192,3 +192,97 @@ it('picks readable text for the shop colour and ignores anything else', () => {
   for (const bad of ['red', '#fff', '#22402f;x:1', undefined])
     expect(readAccent(bad)).toBeUndefined();
 });
+
+describe('guardrails (B-08)', () => {
+  it('shows what is being looked up until the first word, without storing it', async () => {
+    const seen: (string | undefined)[] = [];
+    const { chat } = setup({
+      sendMessage: vi.fn(async () =>
+        sse(
+          start(1),
+          { type: 'data-status', data: { activity: 'searching_products' }, transient: true },
+          { type: 'data-status', data: { activity: 'not-a-known-activity' }, transient: true },
+          { type: 'text-delta', id: 't', delta: 'Mám' },
+          { type: 'finish' },
+        ),
+      ),
+    });
+    chat.subscribe(() => {
+      const m = chat.state.messages.at(-1);
+      if (m?.role === 'assistant') seen.push(m.activity);
+    });
+    await chat.send('Boty?');
+    expect(seen).toContain('searching_products');
+    expect(last(chat)).toMatchObject({ state: 'done', text: 'Mám' });
+    expect(last(chat).activity).toBeUndefined();
+  });
+
+  it('tells the shopper that the assistant is paused when the budget is used up', async () => {
+    const { chat } = setup({
+      sendMessage: () => Promise.reject(new RequestError(503, 'budget_exhausted')),
+    });
+    await chat.send('Q');
+    expect(last(chat)).toMatchObject({ state: 'failed', error: 'paused' });
+  });
+
+  it('reports a timeout from the stream as its own failure', async () => {
+    const { chat } = setup({
+      sendMessage: vi.fn(async () =>
+        sse(
+          start(1),
+          { type: 'text-delta', id: 't', delta: 'Hledám' },
+          { type: 'error', errorText: 'answer_timeout' },
+        ),
+      ),
+    });
+    await chat.send('Q');
+    expect(last(chat)).toMatchObject({ state: 'failed', error: 'timeout', text: 'Hledám' });
+  });
+
+  it('solves a challenge once and sends its token with the new session', async () => {
+    const challenge = { provider: 'turnstile' as const, siteKey: '1x00000000000000000000AA' };
+    const createSession = vi.fn(async (token?: string) => {
+      if (!token) throw new RequestError(403, 'challenge_required', challenge);
+      return session();
+    });
+    const states: string[] = [];
+    const solveChallenge = vi.fn(async () => {
+      states.push(chat.state.connection);
+      return 'solved-token';
+    });
+    const storage = memoryStorage();
+    const api = {
+      createSession,
+      refreshSession: vi.fn(),
+      sendMessage: vi.fn(async () => answer(1)),
+      sendFeedback: vi.fn(),
+    } as unknown as ChatApi;
+    const chat = new Chat({ api, siteKey: 'k', storage, emit: vi.fn(), solveChallenge });
+    await chat.connect();
+    expect(solveChallenge).toHaveBeenCalledWith('1x00000000000000000000AA');
+    expect(states).toEqual(['challenge']);
+    expect(createSession.mock.calls).toEqual([[], ['solved-token']]);
+    expect(chat.state.connection).toBe('ready');
+  });
+
+  it('shows a connection error that can be retried when the challenge fails', async () => {
+    const challenge = { provider: 'turnstile' as const, siteKey: 'sk' };
+    const createSession = vi.fn(async () => {
+      throw new RequestError(403, 'challenge_required', challenge);
+    });
+    // Without a solver, and with one that fails: not "this website may not use the chat".
+    const { chat } = setup({ createSession });
+    await chat.connect();
+    expect(chat.state.connection).toBe('error');
+
+    const failing = new Chat({
+      api: { createSession, refreshSession: vi.fn(), sendMessage: vi.fn(), sendFeedback: vi.fn() },
+      siteKey: 'k',
+      storage: memoryStorage(),
+      emit: vi.fn(),
+      solveChallenge: () => Promise.reject(new Error('Challenge failed')),
+    });
+    await failing.connect();
+    expect(failing.state.connection).toBe('error');
+  });
+});

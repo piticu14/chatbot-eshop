@@ -4,7 +4,10 @@ import { createUIMessageStream, createUIMessageStreamResponse, type UIMessage } 
 import type { FinishedAnswer, StartedAnswer } from './conversations.ts';
 import { logError } from './errors.ts';
 
-type ChatMessage = UIMessage<ChatMessageMetadata, { products: ProductCard[] }>;
+type ChatMessage = UIMessage<
+  ChatMessageMetadata,
+  { products: ProductCard[]; status: { activity: string } }
+>;
 
 /**
  * Streams an answer as AI SDK UI message stream v1 and saves it exactly once. It is saved before
@@ -17,11 +20,16 @@ export function streamAnswer(options: {
   context?: AnswerContext | undefined;
   /** Aborts when the client disconnects. */
   signal: AbortSignal;
+  /** The whole answer, tools included (B-08). After it, the answer stops and is stored as failed. */
+  timeoutMs: number;
   save(answer: FinishedAnswer): Promise<void>;
 }): Response {
   const { model, started, save } = options;
   const cancel = new AbortController();
-  const signal = AbortSignal.any([options.signal, cancel.signal]);
+  const timeout = AbortSignal.timeout(options.timeoutMs);
+  const signal = AbortSignal.any([options.signal, cancel.signal, timeout]);
+  // A timeout is a failure the shopper must see; a disconnect or a stop is a cancellation.
+  const timedOut = () => timeout.aborted && !options.signal.aborted && !cancel.signal.aborted;
   const startedAt = performance.now();
   const elapsed = () => Math.round(performance.now() - startedAt);
 
@@ -32,6 +40,8 @@ export function streamAnswer(options: {
       let text = '';
       let report: AnswerReport | undefined;
       let ttftMs: number | null = null;
+      /** First status or text part: when the shopper first sees the assistant working (B-08). */
+      let firstActivityMs: number | null = null;
       let blocks = 0;
       let openBlock: string | undefined;
       const closeBlock = () => {
@@ -47,6 +57,7 @@ export function streamAnswer(options: {
           model: model.name,
           latencyMs: elapsed(),
           ttftMs,
+          firstActivityMs,
           errorCode,
           report,
         });
@@ -67,8 +78,19 @@ export function streamAnswer(options: {
         };
         for await (const part of model.stream(request)) {
           if (signal.aborted) break;
+          if (part.type === 'status') {
+            firstActivityMs ??= elapsed();
+            // Transient: shown while it matters, never part of the stored message.
+            writer.write({
+              type: 'data-status',
+              data: { activity: part.activity },
+              transient: true,
+            });
+            continue;
+          }
           if (part.type === 'text') {
             ttftMs ??= elapsed();
+            firstActivityMs ??= ttftMs;
             if (!openBlock) {
               openBlock = `text-${++blocks}`;
               writer.write({ type: 'text-start', id: openBlock });
@@ -93,6 +115,12 @@ export function streamAnswer(options: {
           await result('error', 'model_error');
           throw error;
         }
+      }
+      if (timedOut()) {
+        closeBlock();
+        await result('error', 'timeout');
+        writer.write({ type: 'error', errorText: 'answer_timeout' });
+        return;
       }
       if (signal.aborted) {
         await result('cancelled');

@@ -10,6 +10,8 @@ export const MAX_MESSAGE_LENGTH = 1000;
 
 export const CreateSessionRequestSchema = z.object({
   siteKey: z.string().min(1).max(200),
+  /** A solved Turnstile challenge, sent only after `challenge_required` (B-08). */
+  challengeToken: z.string().min(1).max(2048).optional(),
 });
 export type CreateSessionRequest = z.infer<typeof CreateSessionRequestSchema>;
 
@@ -83,11 +85,26 @@ export const ApiErrorCodeSchema = z.enum([
   'payload_too_large',
   'rate_limited',
   'temporarily_unavailable',
+  /** The shop's monthly budget is used up: no answers until the next month or a higher budget. */
+  'budget_exhausted',
+  /** Session creation: solve the challenge in `error.challenge` and send its token (B-08). */
+  'challenge_required',
   'internal_error',
 ]);
 export type ApiErrorCode = z.infer<typeof ApiErrorCodeSchema>;
 
+/** What the widget needs to show a challenge. The site key is public. */
+export const ChallengeSchema = z.strictObject({
+  provider: z.literal('turnstile'),
+  siteKey: z.string().min(1),
+});
+export type Challenge = z.infer<typeof ChallengeSchema>;
+
 export const ApiErrorResponseSchema = z.strictObject({
-  error: z.strictObject({ code: ApiErrorCodeSchema, message: z.string() }),
+  error: z.strictObject({
+    code: ApiErrorCodeSchema,
+    message: z.string(),
+    challenge: ChallengeSchema.optional(),
+  }),
 });
 export type ApiErrorResponse = z.infer<typeof ApiErrorResponseSchema>;

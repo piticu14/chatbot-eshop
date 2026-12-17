@@ -60,6 +60,7 @@ export function rowsFor(f: TenantFixture, tenantId = f.tenantId) {
       status: 'ok' as const,
     },
     usage_daily: { ...owner, date: '2026-12-01' },
+    budget_alerts: { tenantId, month: '2026-12-01', level: 80, spentUsd: 8, budgetUsd: 10 },
   };
 }
 
@@ -91,6 +92,7 @@ export async function createTenant(ownerDb: Db): Promise<TenantFixture> {
     await tx.insert(schema.messages).values({ ...rows.messages, id: f.messageId });
     await tx.insert(schema.toolCalls).values(rows.tool_calls);
     await tx.insert(schema.usageDaily).values(rows.usage_daily);
+    await tx.insert(schema.budgetAlerts).values(rows.budget_alerts);
   });
   return f;
 }

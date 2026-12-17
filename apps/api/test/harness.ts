@@ -29,13 +29,15 @@ export type Api = Awaited<ReturnType<typeof startApi>>;
 /** Runs the real server on a free port, with the real Postgres and Redis and a replaceable model. */
 export async function startApi(
   limits: Partial<AppDependencies['config']> = {},
-  extra: Pick<AppDependencies, 'searchIndex'> = {},
+  extra: Pick<AppDependencies, 'searchIndex' | 'challenge' | 'globalSpend'> = {},
 ) {
   const keys = newKeys();
   const database = await connectDatabase({ url: urls.app });
   const redis: Redis = await connectRedis('redis://127.0.0.1:16379');
   const tokens = await createVisitorTokens(keys);
   let model: AnswerModel = createFakeModel({ delayMs: 1 });
+  /** This server's Redis keys start with it, so tests can tell them from earlier runs' keys. */
+  const prefix = `test-${crypto.randomUUID()}`;
   const app = createApp({
     config: {
       TRUSTED_PROXY_HOPS: 1,
@@ -45,10 +47,17 @@ export async function startApi(
       RATE_LIMIT_MESSAGES_PER_TENANT: 1000,
       RATE_LIMIT_PUSH_PER_SITE: 1000,
       RATE_LIMIT_PUSH_PER_IP: 1000,
+      DEFAULT_TENANT_MONTHLY_BUDGET_USD: 1000,
+      ANSWER_MAX_COST_USD: 0.05,
+      ANSWER_TIMEOUT_MS: 45_000,
+      RATE_LIMIT_MESSAGES_PER_VISITOR_DAY: 1000,
+      RATE_LIMIT_MESSAGES_PER_IP_DAY: 1000,
+      CHALLENGE_SESSIONS_PER_IP_HOUR: 1000,
+      CHALLENGE_MESSAGES_PER_IP_DAY: 1000,
       ...limits,
     },
     database,
-    rateLimiter: createRateLimiter(redis, `test-${crypto.randomUUID()}`),
+    rateLimiter: createRateLimiter(redis, prefix),
     tokens,
     model: {
       get name() {
@@ -86,6 +95,7 @@ export async function startApi(
     database,
     keys,
     redis,
+    prefix,
     tokens,
     post,
     useModel(next: AnswerModel) {

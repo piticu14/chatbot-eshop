@@ -2,15 +2,26 @@ import type { ProductCard } from '@eshop-chat/contracts';
 import { type ChatApi, RequestError } from './api.ts';
 import { safeUrl } from './safe-url.ts';
 import { readStream } from './sse.ts';
-import type { AssistantMessage, ChatEvents, Message, Session, Source } from './types.ts';
+import type {
+  Activity,
+  AssistantMessage,
+  ChatEvents,
+  FailureReason,
+  Message,
+  Session,
+  Source,
+} from './types.ts';
 
 /** Same as MAX_MESSAGE_LENGTH in the contracts; importing it would pull Zod into the bundle. */
 export const MAX_LENGTH = 1000;
 
 export interface ChatState {
   open: boolean;
-  /** `unavailable`: this website may not use the chat, or the shop is suspended. */
-  connection: 'idle' | 'connecting' | 'ready' | 'error' | 'unavailable';
+  /**
+   * `unavailable`: this website may not use the chat, or the shop is suspended. `challenge`: the
+   * shopper is solving a bot check before the session starts (B-08).
+   */
+  connection: 'idle' | 'connecting' | 'challenge' | 'ready' | 'error' | 'unavailable';
   session?: Session;
   conversationId?: string;
   messages: Message[];
@@ -30,6 +41,7 @@ export class Chat {
   readonly #storage: Storage | undefined;
   readonly #storageKey: string;
   readonly #emit: Emit;
+  readonly #solveChallenge: ((siteKey: string) => Promise<string>) | undefined;
   readonly #listeners = new Set<() => void>();
   #running: AbortController | undefined;
   #connecting: Promise<Session> | undefined;
@@ -40,8 +52,11 @@ export class Chat {
     /** The tab's session storage: the chat follows the shopper between pages and ends with the tab. */
     storage: Storage | undefined;
     emit: Emit;
+    /** Shows the bot check and resolves with its token. Without it, a challenge is a failure. */
+    solveChallenge?: (siteKey: string) => Promise<string>;
   }) {
     this.#api = options.api;
+    this.#solveChallenge = options.solveChallenge;
     this.#storage = options.storage;
     this.#storageKey = `eshop-chat:${options.siteKey}`;
     this.#emit = options.emit;
@@ -142,6 +157,7 @@ export class Chat {
       let products: ProductCard[] = [];
       let sources: Source[] = [];
       let finished = false;
+      let streamError: FailureReason = 'failed';
       for await (const part of readStream(body)) {
         if (run.signal.aborted) break;
         if (part.type === 'start') {
@@ -149,9 +165,12 @@ export class Chat {
           if (this.#running === run) this.#set({ conversationId });
           update({ id: String(part.messageId), canRate: true });
           id = String(part.messageId);
+        } else if (part.type === 'data-status') {
+          const activity = (part.data as { activity?: string } | undefined)?.activity;
+          if (activity && isActivity(activity)) update({ activity });
         } else if (part.type === 'text-delta') {
           answer += part.delta;
-          update({ text: answer });
+          update({ text: answer, activity: undefined });
         } else if (part.type === 'data-products') {
           products = [...products, ...(part.data as ProductCard[]).filter((p) => safeUrl(p.url))];
           update({ products });
@@ -163,17 +182,19 @@ export class Chat {
             update({ sources });
           }
         } else if (part.type === 'finish') finished = true;
-        else if (part.type === 'error') break;
+        else if (part.type === 'error') {
+          streamError = part.errorText === 'answer_timeout' ? 'timeout' : 'failed';
+          break;
+        }
       }
-      if (run.signal.aborted) update({ state: 'stopped' });
+      if (run.signal.aborted) update({ state: 'stopped', activity: undefined });
       else if (finished) {
-        update({ state: 'done' });
+        update({ state: 'done', activity: undefined });
         if (this.#running === run) this.#emit('message', { role: 'assistant', text: answer });
-      } else update({ state: 'failed', error: 'failed' });
+      } else update({ state: 'failed', error: streamError, activity: undefined });
     } catch (error) {
-      const busy = error instanceof RequestError && [429, 503].includes(error.status);
-      if (run.signal.aborted) update({ state: 'stopped' });
-      else update({ state: 'failed', error: busy ? 'busy' : 'failed' });
+      if (run.signal.aborted) update({ state: 'stopped', activity: undefined });
+      else update({ state: 'failed', error: failureOf(error), activity: undefined });
     } finally {
       if (this.#running === run) {
         this.#running = undefined;
@@ -217,14 +238,32 @@ export class Chat {
         : undefined;
       if (!session) {
         this.#forgetSession();
-        session = await this.#api.createSession();
+        session = await this.#createSession();
       }
       this.#set({ session, connection: 'ready' });
       return session;
     } catch (error) {
-      const blocked = error instanceof RequestError && error.status === 403;
+      // A bot check that was not passed can be tried again; a refused website cannot.
+      const blocked =
+        error instanceof RequestError &&
+        error.status === 403 &&
+        error.code !== 'challenge_required';
       this.#set({ connection: blocked ? 'unavailable' : 'error' });
       throw error;
+    }
+  }
+
+  /** Creates a session; when the API asks for a bot check, shows it once and tries again. */
+  async #createSession(): Promise<Session> {
+    try {
+      return await this.#api.createSession();
+    } catch (error) {
+      const challenge = error instanceof RequestError ? error.challenge : undefined;
+      if (!challenge || !this.#solveChallenge) throw error;
+      this.#set({ connection: 'challenge' });
+      const token = await this.#solveChallenge(challenge.siteKey);
+      this.#set({ connection: 'connecting' });
+      return this.#api.createSession(token);
     }
   }
 
@@ -297,3 +336,16 @@ export class Chat {
 }
 
 const newId = () => `local-${Math.random().toString(36).slice(2)}`;
+
+const ACTIVITIES: readonly string[] = [
+  'searching_products',
+  'checking_product',
+  'searching_pages',
+] satisfies Activity[];
+const isActivity = (value: string): value is Activity => ACTIVITIES.includes(value);
+
+function failureOf(error: unknown): FailureReason {
+  if (!(error instanceof RequestError)) return 'failed';
+  if (error.code === 'budget_exhausted') return 'paused';
+  return [429, 503].includes(error.status) ? 'busy' : 'failed';
+}

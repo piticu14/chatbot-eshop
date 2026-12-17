@@ -58,6 +58,7 @@ sending real data to external services, changing infrastructure, deleting files.
 - `pnpm --filter worker index --site <key> [--rebuild]`: search index now · `pnpm --filter evals retrieval`: search recall@5 on the demo shop (Voyage, paid)
 - `pnpm evals run --target api [--model auto|haiku|sonnet]`: Track B answers on the demo shop (Claude + Voyage, paid; root `.env`, after `pnpm demo:sync`) · `ANSWER_MODEL=claude` in `.env` for real answers in `pnpm --filter api dev`
 - `pnpm --filter api keys`: fills empty visitor-token and encryption keys in `.env`
+- `pnpm --filter api load-test [--minutes 15] [--rate 10]`: budget load test with a stand-in model (own test database, free)
 - `docker compose -f infra/docker-compose.yml up -d --wait` (also needed by the `packages/db`, `packages/retrieval`, `api` and `worker` tests)
 - Database: `pnpm --filter @eshop-chat/db migrate` · `… seed` (demo shop) · `… generate --name=<change>` (after a schema change)
 - Track A: `pnpm --filter prototype-dify ingest` · `… chatflow` (DSL for import) · `… tune-retrieval` · `… smoke` · `… demo-shop` (embed page) · evaluation: `pnpm evals run --target dify|api` · `pnpm evals score <run>` · `pnpm evals report <scores…>`

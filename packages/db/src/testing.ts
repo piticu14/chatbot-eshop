@@ -60,6 +60,7 @@ export async function createTestShop(
     status?: (typeof TENANT_STATUSES)[number];
     name?: string;
     settings?: Record<string, unknown>;
+    monthlyBudgetUsd?: number;
   },
 ): Promise<TestShop> {
   const shop = {
@@ -73,6 +74,7 @@ export async function createTestShop(
         id: shop.tenantId,
         name: options.name ?? 'Shop',
         status: options.status ?? 'active',
+        monthlyBudgetUsd: options.monthlyBudgetUsd ?? null,
       });
       await tx.insert(sites).values({
         id: shop.siteId,

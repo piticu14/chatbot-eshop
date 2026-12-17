@@ -1,4 +1,10 @@
-import type { AnswerModel } from '@eshop-chat/agent';
+import {
+  type AnswerModel,
+  CAPABILITIES,
+  type Capability,
+  type Prefetch,
+  startPrefetch,
+} from '@eshop-chat/agent';
 import {
   CreateSessionRequestSchema,
   FeedbackRequestSchema,
@@ -11,6 +17,8 @@ import { type Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import { streamAnswer } from './answer-stream.ts';
+import type { GlobalSpend } from './budget.ts';
+import type { ChallengeVerifier } from './challenge.ts';
 import { clientIp, rateLimitKey } from './client-ip.ts';
 import type { Config } from './config.ts';
 import {
@@ -22,7 +30,7 @@ import {
 } from './conversations.ts';
 import { ApiError, logError } from './errors.ts';
 import { createPushRoutes } from './push.ts';
-import type { RateLimiter } from './rate-limit.ts';
+import { DAY_MS, HOUR_MS, type RateLimiter } from './rate-limit.ts';
 import { readBody } from './read-body.ts';
 import { createShopTools } from './shop-tools.ts';
 import type { VisitorTokens } from './visitor-token.ts';
@@ -37,6 +45,14 @@ export interface AppDependencies {
     | 'RATE_LIMIT_MESSAGES_PER_TENANT'
     | 'RATE_LIMIT_PUSH_PER_SITE'
     | 'RATE_LIMIT_PUSH_PER_IP'
+    | 'DEFAULT_TENANT_MONTHLY_BUDGET_USD'
+    | 'ANSWER_MAX_COST_USD'
+    | 'GLOBAL_DAILY_COST_LIMIT_USD'
+    | 'ANSWER_TIMEOUT_MS'
+    | 'RATE_LIMIT_MESSAGES_PER_VISITOR_DAY'
+    | 'RATE_LIMIT_MESSAGES_PER_IP_DAY'
+    | 'CHALLENGE_SESSIONS_PER_IP_HOUR'
+    | 'CHALLENGE_MESSAGES_PER_IP_DAY'
   >;
   database: Database;
   rateLimiter: RateLimiter;
@@ -44,6 +60,10 @@ export interface AppDependencies {
   model: AnswerModel;
   /** Needed by real models: the shop's search index (B-06). The fake model needs none. */
   searchIndex?: SearchIndex | undefined;
+  /** Turnstile (B-08). Without it, an IP over the challenge thresholds gets 429. */
+  challenge?: { siteKey: string; verifier: ChallengeVerifier } | undefined;
+  /** Today's spend of all shops, for GLOBAL_DAILY_COST_LIMIT_USD. */
+  globalSpend?: GlobalSpend | undefined;
 }
 
 export function createApp({
@@ -53,9 +73,45 @@ export function createApp({
   tokens,
   model,
   searchIndex,
+  challenge,
+  globalSpend,
 }: AppDependencies) {
   const app = new Hono();
+  const budget = {
+    defaultMonthlyUsd: config.DEFAULT_TENANT_MONTHLY_BUDGET_USD,
+    answerCeilingUsd: config.ANSWER_MAX_COST_USD,
+  };
   const ipKey = (c: Context) => rateLimitKey(clientIp(c, config.TRUSTED_PROXY_HOPS));
+
+  /**
+   * Turnstile gate for new sessions (B-08): an IP that opened many sessions this hour or sent many
+   * messages today must solve a challenge once; a solved challenge counts for 24 hours. New tokens
+   * are the way around the per-visitor limits, so this is where the check sits.
+   */
+  async function requireHumanIfSuspicious(
+    c: Context,
+    origin: string,
+    challengeToken: string | undefined,
+  ) {
+    const ip = clientIp(c, config.TRUSTED_PROXY_HOPS);
+    const key = rateLimitKey(ip);
+    const sessions = await rateLimiter.count('session-ip-hour', key, HOUR_MS);
+    const suspicious =
+      sessions > config.CHALLENGE_SESSIONS_PER_IP_HOUR ||
+      (await rateLimiter.peek('message-ip-day', key)) > config.CHALLENGE_MESSAGES_PER_IP_DAY;
+    if (!suspicious || (await rateLimiter.isMarked('human', key))) return;
+    if (!challenge) {
+      throw new ApiError(429, 'rate_limited', 'Too many requests', { 'retry-after': '3600' });
+    }
+    const hostname = new URL(origin).hostname;
+    if (challengeToken && (await challenge.verifier.verify(challengeToken, { ip, hostname }))) {
+      await rateLimiter.mark('human', key, DAY_MS);
+      return;
+    }
+    const error = new ApiError(403, 'challenge_required', 'Please confirm you are not a robot');
+    error.challenge = { provider: 'turnstile', siteKey: challenge.siteKey };
+    throw error;
+  }
 
   app.onError((error, c) => {
     if (error instanceof ApiError) return c.json(error.toBody(), error.status, error.headers);
@@ -89,10 +145,12 @@ export function createApp({
 
   app.post('/v1/chat/sessions', async (c) => {
     await rateLimiter.hit('session-ip', ipKey(c), config.RATE_LIMIT_SESSIONS_PER_IP);
-    const { siteKey } = await readBody(c, CreateSessionRequestSchema);
+    const { siteKey, challengeToken } = await readBody(c, CreateSessionRequestSchema);
     const site = await database.resolveSite(siteKey);
     const origin = c.req.header('origin');
     assertAllowed(site, origin);
+    // assertAllowed() has checked that the origin is set and allowed.
+    await requireHumanIfSuspicious(c, origin as string, challengeToken);
     const visitor = {
       visitorId: newVisitorId(),
       tenantId: site.tenantId,
@@ -123,20 +181,69 @@ export function createApp({
       config.RATE_LIMIT_MESSAGES_PER_VISITOR,
     );
     await rateLimiter.hit(
+      'message-visitor-day',
+      visitor.visitorId,
+      config.RATE_LIMIT_MESSAGES_PER_VISITOR_DAY,
+      DAY_MS,
+    );
+    // Also the signal for the Turnstile gate on new sessions from this IP.
+    await rateLimiter.hit(
+      'message-ip-day',
+      ipKey(c),
+      config.RATE_LIMIT_MESSAGES_PER_IP_DAY,
+      DAY_MS,
+    );
+    await rateLimiter.hit(
       'message-tenant',
       visitor.tenantId,
       config.RATE_LIMIT_MESSAGES_PER_TENANT,
     );
     const { conversationId, text } = await readBody(c, SendMessageRequestSchema);
-    const started = await startAnswer(database, visitor, {
-      origin: c.req.header('origin'),
-      conversationId,
-      text,
-    });
+    const globalLimit = config.GLOBAL_DAILY_COST_LIMIT_USD;
+    if (globalSpend && globalLimit !== undefined && (await globalSpend.today()) >= globalLimit) {
+      console.warn(`Global daily cost limit of $${globalLimit} reached: answers paused`);
+      throw new ApiError(503, 'budget_exhausted', 'The assistant is not available at the moment');
+    }
+    // Latency plan A1 (B-08): search the question while the session is checked and the question is
+    // stored. Same tenant and site as the token; capabilities are checked once the site is loaded.
+    const prefetchStop = new AbortController();
+    const prefetch =
+      searchIndex &&
+      startPrefetch(
+        createShopTools({
+          database,
+          index: searchIndex,
+          tenantId: visitor.tenantId,
+          siteId: visitor.siteId,
+          capabilities: CAPABILITIES,
+        }),
+        text,
+        AbortSignal.any([prefetchStop.signal, c.req.raw.signal]),
+      );
+    // A refused request must not leave a search running, nor an unhandled rejection.
+    prefetch?.result.catch(() => undefined);
+    let started: Awaited<ReturnType<typeof startAnswer>>;
+    try {
+      started = await startAnswer(
+        database,
+        visitor,
+        {
+          origin: c.req.header('origin'),
+          conversationId,
+          text,
+        },
+        budget,
+      );
+    } catch (error) {
+      prefetchStop.abort();
+      throw error;
+    }
     // Tools are bound to the tenant and site of the verified token, never to anything in the body.
+    const allowedPrefetch = prefetch && keepAllowed(prefetch, started.capabilities, prefetchStop);
     const context = searchIndex && {
       shop: started.shop,
       shopperTurns: started.shopperTurns,
+      prefetch: allowedPrefetch,
       tools: createShopTools({
         database,
         index: searchIndex,
@@ -150,7 +257,14 @@ export function createApp({
       started,
       context,
       signal: c.req.raw.signal,
-      save: (answer) => finishAnswer(database, visitor.tenantId, started.messageId, answer),
+      timeoutMs: config.ANSWER_TIMEOUT_MS,
+      save: async (answer) => {
+        await finishAnswer(database, visitor, started, answer);
+        // After the answer is stored; a failure here must not lose it.
+        await globalSpend?.add(answer.report?.costUsd ?? 0).catch((error: unknown) => {
+          logError('Global spend not counted', error);
+        });
+      },
     });
   });
 
@@ -167,4 +281,35 @@ export function createApp({
   });
 
   return app;
+}
+
+/**
+ * The prefetch searched with every capability before the site was loaded; keep only what this site
+ * may use. A site without products gets no product results, and without pages no page results.
+ */
+function keepAllowed(
+  prefetch: Prefetch,
+  capabilities: readonly Capability[],
+  stop: AbortController,
+): Prefetch | undefined {
+  const products = capabilities.includes('products');
+  const pages = capabilities.includes('pages');
+  if (!products && !pages) {
+    stop.abort();
+    return undefined;
+  }
+  return {
+    activity:
+      prefetch.activity === 'searching_products' && !products
+        ? 'searching_pages'
+        : prefetch.activity,
+    result: prefetch.result.then(
+      (found) =>
+        found && {
+          ...found,
+          products: products ? found.products : [],
+          pages: pages ? found.pages : [],
+        },
+    ),
+  };
 }

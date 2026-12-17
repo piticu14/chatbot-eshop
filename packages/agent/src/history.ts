@@ -32,7 +32,7 @@ export function trimHistory(turns: ChatTurn[], budget = HISTORY_TOKEN_BUDGET): C
 export function toMessages(turns: ChatTurn[]): Anthropic.Beta.BetaMessageParam[] {
   const trimmed = trimHistory(turns);
   const messages: Anthropic.Beta.BetaMessageParam[] = trimmed.map((turn) => {
-    if (turn.role === 'user') return { role: 'user', content: turn.text };
+    if (turn.role === 'user') return { role: 'user', content: neutralise(turn.text) };
     const note = sourceNote(turn.sources);
     return {
       role: 'assistant',
@@ -47,6 +47,10 @@ export function toMessages(turns: ChatTurn[]): Anthropic.Beta.BetaMessageParam[]
   messages.push({ role: 'system', content: languageReminder(question) });
   return messages;
 }
+
+/** Tags only the system may write. In shopper text they are made harmless, so they cannot be faked. */
+const SYSTEM_TAGS = /<(\/?)(answer_sources|prefetched_search)\b/gi;
+export const neutralise = (text: string) => text.replace(SYSTEM_TAGS, '‹$1$2');
 
 export function sourceNote(sources: SourceNote[] | undefined): string | undefined {
   if (!sources?.length) return undefined;

@@ -104,8 +104,8 @@ for (const c of cases) {
 }
 
 // 5. Coverage (guide v2 S-02).
-if (cases.length < 40 || cases.length > 60)
-  fail(`dataset has ${cases.length} cases; guide asks for 40–60`);
+// S-02 asked for 40–60 cases to start with; later steps add cases (B-08 topic guard, B-09).
+if (cases.length < 40) fail(`dataset has ${cases.length} cases; guide asks for at least 40`);
 const counts = Object.fromEntries(EVAL_CATEGORIES.map((k) => [k, 0])) as Record<
   EvalCategory,
   number

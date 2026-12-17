@@ -59,6 +59,18 @@ export function scriptedClient(replies: ScriptedReply[]) {
           const words = reply.text?.match(/\S+\s*/g) ?? [];
           return {
             async *[Symbol.asyncIterator]() {
+              for (const [i, t] of (reply.tools ?? []).entries()) {
+                yield {
+                  type: 'content_block_start',
+                  index: i + 1,
+                  content_block: {
+                    type: 'tool_use',
+                    id: `toolu_${n}_${i}`,
+                    name: t.name,
+                    input: {},
+                  },
+                } as Anthropic.Beta.BetaRawMessageStreamEvent;
+              }
               for (const word of words) {
                 if (options?.signal?.aborted) throw new Error('aborted');
                 yield {

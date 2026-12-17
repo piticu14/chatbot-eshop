@@ -4,7 +4,7 @@ import type { Accent } from './accent.ts';
 import { type Chat, MAX_LENGTH } from './chat.ts';
 import type { Emitter } from './emitter.ts';
 import { ChatIcon, CloseIcon, NewIcon, SendIcon, StopIcon } from './icons.tsx';
-import { Answer } from './message.tsx';
+import { Answer, failureText } from './message.tsx';
 import { linkProps, safeUrl } from './safe-url.ts';
 import { type Texts, textsFor } from './texts.ts';
 
@@ -94,8 +94,7 @@ function Panel(props: { chat: Chat; emitter: Emitter; texts: Texts; locale: stri
   if (last?.role === 'assistant') {
     if (last.state === 'streaming') announcement = texts.thinking;
     else if (last.state === 'stopped') announcement = texts.stopped;
-    else if (last.state === 'failed')
-      announcement = last.error === 'busy' ? texts.busy : texts.failed;
+    else if (last.state === 'failed') announcement = failureText(last.error, texts);
     else announcement = last.text.replace(/[*`#]/g, '');
   }
 
@@ -195,6 +194,14 @@ function Panel(props: { chat: Chat; emitter: Emitter; texts: Texts; locale: stri
           );
         })}
         {connection === 'connecting' && <p class="status">{texts.connecting}</p>}
+        {connection === 'challenge' && (
+          <div class="challenge">
+            <p class="status">{texts.challenge}</p>
+            {/* The bot check lives in the page's DOM (Cloudflare's script cannot see into the
+                shadow root) and is shown here through this slot. */}
+            <slot name="challenge" />
+          </div>
+        )}
         {connection === 'unavailable' && <p class="status problem">{texts.unavailable}</p>}
         {connection === 'error' && last?.role !== 'assistant' && (
           <div class="status problem">

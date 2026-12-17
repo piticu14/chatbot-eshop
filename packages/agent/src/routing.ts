@@ -33,6 +33,14 @@ const CONDITIONS: RegExp[] = [
   /černá|černé|černou|cerna|modr|červen|cerven|zelen|bíl|bil[áé]|šed|sed[áé]|hněd|hned|\b(black|blue|red|green|white|grey|gray|brown)\b/i,
 ];
 
+/**
+ * A price, size or stock condition in the question: the search must go through search_products'
+ * checks, so a plain search on the question is no use (B-08 prefetch).
+ */
+export function hasSearchCondition(question: string): boolean {
+  return CONDITIONS.slice(0, 3).some((re) => re.test(question));
+}
+
 export function initialRoute(question: string, shopperTurns: number): RouteDecision {
   if (shopperTurns > LONG_CONVERSATION_TURNS) {
     return { tier: 'strong', reason: `conversation over ${LONG_CONVERSATION_TURNS} turns` };

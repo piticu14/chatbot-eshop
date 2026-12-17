@@ -117,11 +117,14 @@ export function Answer(props: {
       <span class="hidden">{texts.title}: </span>
       {message.text && <Markdown text={message.text} />}
       {message.state === 'streaming' && !message.text && (
-        <span class="dots" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
+        <p class="activity">
+          {message.activity && <span>{texts.activity[message.activity]}</span>}
+          <span class="dots" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+        </p>
       )}
       {message.products.length > 0 && (
         <ul class="cards" aria-label={texts.products}>
@@ -149,8 +152,8 @@ export function Answer(props: {
       {message.state === 'stopped' && <p class="status">{texts.stopped}</p>}
       {message.state === 'failed' && (
         <div class="status problem">
-          {message.error === 'busy' ? texts.busy : texts.failed}{' '}
-          {isLast && (
+          {failureText(message.error, texts)}{' '}
+          {isLast && message.error !== 'paused' && (
             <button type="button" class="link" onClick={() => chat.retry()}>
               {texts.retry}
             </button>
@@ -181,4 +184,11 @@ export function Answer(props: {
       )}
     </div>
   );
+}
+
+export function failureText(error: AssistantMessage['error'], texts: Texts): string {
+  if (error === 'busy') return texts.busy;
+  if (error === 'paused') return texts.paused;
+  if (error === 'timeout') return texts.timeout;
+  return texts.failed;
 }

@@ -75,7 +75,7 @@ describe('rate limits', () => {
     expect((await (await visitor(await newShop(), '198.51.100.39'))()).status).toBe(200);
   });
 
-  it('keeps IP addresses in Redis for a minute at most', async () => {
+  it('keeps per-minute IP counters for a minute at most', async () => {
     const keys = await api.redis.keys('test-*:*-ip:198.51.100.*');
     expect(keys.length).toBeGreaterThan(0);
     for (const key of keys) {

@@ -182,6 +182,11 @@ export const EvalRunRecordSchema = z.strictObject({
     costUsd: z.number().nonnegative().nullable(),
     /** Time to first token as the target reports it (server side), ms. */
     ttftMs: z.number().nonnegative().nullable(),
+    /**
+     * Track B (B-08): time to the first status or text part, the first sign of activity the shopper
+     * sees. Track A records do not have it.
+     */
+    firstActivityMs: z.number().nonnegative().nullable().optional(),
     /** Wall-clock time of the final request as the runner measured it, ms. */
     latencyMs: z.number().nonnegative(),
   }),

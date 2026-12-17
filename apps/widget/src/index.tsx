@@ -5,6 +5,7 @@ import { App } from './app.tsx';
 import { Chat } from './chat.ts';
 import { Emitter } from './emitter.ts';
 import { CSS } from './styles.ts';
+import { createChallengeSolver } from './turnstile.ts';
 import type { ChatEvents } from './types.ts';
 
 export type { ChatEvents } from './types.ts';
@@ -29,13 +30,14 @@ export function init(options: InitOptions): void {
   }
   if (!options.siteKey || !options.apiUrl)
     throw new Error('EshopChat: siteKey and apiUrl are required');
+  const root = createRoot();
   chat = new Chat({
     api: createApi(options.apiUrl, options.siteKey),
     siteKey: options.siteKey,
     storage: tabStorage(),
     emit: (event, data) => emitter.emit(event, data),
+    solveChallenge: createChallengeSolver(root.host as HTMLElement),
   });
-  const root = createRoot();
   render(
     <App
       chat={chat}

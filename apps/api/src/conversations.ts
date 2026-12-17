@@ -24,6 +24,7 @@ import {
   schema,
   type TenantTx,
 } from '@eshop-chat/db';
+import { checkBudget, recordUsage } from './budget.ts';
 import { ApiError } from './errors.ts';
 import type { Visitor } from './visitor-token.ts';
 
@@ -49,6 +50,7 @@ export async function requireSiteAccess(
       settings: sites.settings,
       tenantName: tenants.name,
       tenantStatus: tenants.status,
+      monthlyBudgetUsd: tenants.monthlyBudgetUsd,
     })
     .from(sites)
     .innerJoin(tenants, eq(tenants.id, sites.tenantId))
@@ -97,80 +99,107 @@ export interface StartedAnswer {
   shopperTurns: number;
   shop: ShopProfile;
   capabilities: Capability[];
+  /** The tenant's monthly budget in USD (its own, or the default). */
+  budgetUsd: number;
+  newConversation: boolean;
 }
 
-/** Stores the question and a pending answer, and returns the history for the model. */
+export interface BudgetSettings {
+  /** For tenants without their own `monthly_budget_usd`. */
+  defaultMonthlyUsd: number;
+  /** Reserved for each running answer; the agent keeps an answer below it (B-08). */
+  answerCeilingUsd: number;
+}
+
+/**
+ * Checks the budget, stores the question and a pending answer, and returns the history for the
+ * model. Over budget, nothing is stored except the alert, and the shopper gets `budget_exhausted`.
+ */
 export async function startAnswer(
   database: Database,
   visitor: Visitor,
   input: { origin: string | undefined; conversationId: string | undefined; text: string },
+  budget: BudgetSettings,
 ): Promise<StartedAnswer> {
   const { tenantId, siteId, visitorId } = visitor;
-  return database.withTenant(tenantId, async (tx) => {
-    const site = await requireSiteAccess(tx, visitor, input.origin);
+  // The refusal is thrown after the transaction, so the alert it records is kept.
+  const started = await database.withTenant(
+    tenantId,
+    async (tx): Promise<StartedAnswer | undefined> => {
+      const site = await requireSiteAccess(tx, visitor, input.origin);
+      const budgetUsd = site.monthlyBudgetUsd ?? budget.defaultMonthlyUsd;
+      const check = await checkBudget(tx, tenantId, budgetUsd, budget.answerCeilingUsd);
+      if (!check.allowed) return undefined;
 
-    let conversationId = input.conversationId;
-    let history: ChatTurn[] = [];
-    if (conversationId) {
-      // RLS separates shops; the visitor check separates shoppers of the same shop.
-      const updated = await tx
-        .update(conversations)
-        .set({ lastMessageAt: new Date() })
-        .where(
-          and(
-            eq(conversations.id, conversationId),
-            eq(conversations.siteId, siteId),
-            eq(conversations.visitorId, visitorId),
-          ),
-        );
-      if (updated.rowCount !== 1) {
-        throw new ApiError(404, 'conversation_not_found', 'Conversation not found');
+      let conversationId = input.conversationId;
+      let history: ChatTurn[] = [];
+      if (conversationId) {
+        // RLS separates shops; the visitor check separates shoppers of the same shop.
+        const updated = await tx
+          .update(conversations)
+          .set({ lastMessageAt: new Date() })
+          .where(
+            and(
+              eq(conversations.id, conversationId),
+              eq(conversations.siteId, siteId),
+              eq(conversations.visitorId, visitorId),
+            ),
+          );
+        if (updated.rowCount !== 1) {
+          throw new ApiError(404, 'conversation_not_found', 'Conversation not found');
+        }
+        history = await loadHistory(tx, conversationId);
+      } else {
+        conversationId = newId('conversation');
+        await tx
+          .insert(conversations)
+          .values({ id: conversationId, tenantId, siteId, visitorId, locale: site.defaultLocale });
       }
-      history = await loadHistory(tx, conversationId);
-    } else {
-      conversationId = newId('conversation');
-      await tx
-        .insert(conversations)
-        .values({ id: conversationId, tenantId, siteId, visitorId, locale: site.defaultLocale });
-    }
 
-    // Both rows get the same timestamp; the monotonic IDs keep the question before the answer.
-    const questionId = newId('message');
-    const messageId = newId('message');
-    await tx.insert(messages).values([
-      {
-        id: questionId,
-        tenantId,
+      // Both rows get the same timestamp; the monotonic IDs keep the question before the answer.
+      const questionId = newId('message');
+      const messageId = newId('message');
+      await tx.insert(messages).values([
+        {
+          id: questionId,
+          tenantId,
+          conversationId,
+          role: 'user',
+          content: input.text,
+          status: 'complete',
+        },
+        {
+          id: messageId,
+          tenantId,
+          conversationId,
+          role: 'assistant',
+          content: '',
+          status: 'pending',
+        },
+      ]);
+      // Wrong settings must not take the chat down; the prompt then has no contact details.
+      const settings = SiteSettingsSchema.safeParse(site.settings).data;
+      return {
         conversationId,
-        role: 'user',
-        content: input.text,
-        status: 'complete',
-      },
-      {
-        id: messageId,
-        tenantId,
-        conversationId,
-        role: 'assistant',
-        content: '',
-        status: 'pending',
-      },
-    ]);
-    // Wrong settings must not take the chat down; the prompt then has no contact details.
-    const settings = SiteSettingsSchema.safeParse(site.settings).data;
-    return {
-      conversationId,
-      messageId,
-      turns: [...history, { role: 'user', text: input.text }],
-      shopperTurns: history.filter((t) => t.role === 'user').length + 1,
-      shop: {
-        name: site.tenantName,
-        ...(settings?.shopUrl ? { url: settings.shopUrl } : {}),
-        locale: site.defaultLocale,
-        contact: settings?.handover ?? {},
-      },
-      capabilities: CAPABILITIES.filter((c) => site.capabilities.includes(c)),
-    };
-  });
+        messageId,
+        turns: [...history, { role: 'user', text: input.text }],
+        shopperTurns: history.filter((t) => t.role === 'user').length + 1,
+        shop: {
+          name: site.tenantName,
+          ...(settings?.shopUrl ? { url: settings.shopUrl } : {}),
+          locale: site.defaultLocale,
+          contact: settings?.handover ?? {},
+        },
+        capabilities: CAPABILITIES.filter((c) => site.capabilities.includes(c)),
+        budgetUsd,
+        newConversation: !input.conversationId,
+      };
+    },
+  );
+  if (!started) {
+    throw new ApiError(503, 'budget_exhausted', 'The assistant is not available at the moment');
+  }
+  return started;
 }
 
 async function loadHistory(tx: TenantTx, conversationId: string): Promise<ChatTurn[]> {
@@ -227,6 +256,8 @@ export interface FinishedAnswer {
   model: string;
   latencyMs: number;
   ttftMs: number | null;
+  /** First status or text part (B-08); stored in `diagnostics`. */
+  firstActivityMs?: number | null;
   errorCode: string | null;
   /** Real models only: tokens, cost, routing, tool calls and post-check findings. */
   report?: AnswerReport | undefined;
@@ -234,11 +265,13 @@ export interface FinishedAnswer {
 
 export async function finishAnswer(
   database: Database,
-  tenantId: string,
-  messageId: string,
+  visitor: Visitor,
+  started: Pick<StartedAnswer, 'messageId' | 'budgetUsd' | 'newConversation'>,
   answer: FinishedAnswer,
 ): Promise<void> {
   const { report } = answer;
+  const { tenantId } = visitor;
+  const { messageId } = started;
   await database.withTenant(tenantId, async (tx) => {
     await tx
       .update(messages)
@@ -266,9 +299,13 @@ export async function finishAnswer(
               diagnostics: {
                 route: report.route,
                 toolRounds: report.toolRounds,
+                limits: report.limits,
+                firstActivityMs: answer.firstActivityMs ?? null,
                 stopReason: report.stopReason,
                 cacheWriteTokens: report.usage.cacheWriteTokens,
                 unverifiedLinks: report.unverifiedLinks,
+                mismatchedLinks: report.mismatchedLinks,
+                prefetch: report.prefetch,
               },
             }
           : {}),
@@ -286,6 +323,13 @@ export async function finishAnswer(
         })),
       );
     }
+    await recordUsage(tx, {
+      tenantId,
+      siteId: visitor.siteId,
+      newConversation: started.newConversation,
+      report,
+      budgetUsd: started.budgetUsd,
+    });
   });
 }
 

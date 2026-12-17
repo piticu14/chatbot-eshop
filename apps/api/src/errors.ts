@@ -1,10 +1,11 @@
-import type { ApiErrorCode, ApiErrorResponse } from '@eshop-chat/contracts';
+import type { ApiErrorCode, ApiErrorResponse, Challenge } from '@eshop-chat/contracts';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 
 export class ApiError extends Error {
   readonly status: ContentfulStatusCode;
   readonly code: ApiErrorCode;
   readonly headers: Record<string, string>;
+  challenge?: Challenge;
 
   constructor(
     status: ContentfulStatusCode,
@@ -19,7 +20,13 @@ export class ApiError extends Error {
   }
 
   toBody(): ApiErrorResponse {
-    return { error: { code: this.code, message: this.message } };
+    return {
+      error: {
+        code: this.code,
+        message: this.message,
+        ...(this.challenge ? { challenge: this.challenge } : {}),
+      },
+    };
   }
 }
 

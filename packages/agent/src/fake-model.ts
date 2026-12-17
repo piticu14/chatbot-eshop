@@ -24,6 +24,9 @@ export function createFakeModel(options: { delayMs: number; shopUrl?: string }):
     async *stream({ turns, signal }) {
       const question = turns.at(-1)?.text ?? '';
       const long = question.includes('/dlouhá');
+      // Like the real model's tool call, so the demo shows the status line (B-08).
+      yield { type: 'status', activity: 'searching_products' };
+      await sleep(options.delayMs * 5, undefined, { signal });
       for (const word of (long ? LONG_ANSWER : ANSWER).match(/\S+\s*/g) ?? []) {
         await sleep(options.delayMs, undefined, { signal });
         yield { type: 'text', text: word };

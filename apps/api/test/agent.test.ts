@@ -308,7 +308,8 @@ describe('POST /v1/chat/messages with the Claude model', () => {
     });
     // (1000 + 800) × 0.10 + 1500 × 0.01 + 160 × 0.50, per million
     expect(first?.costUsd).toBeCloseTo(0.000275, 6);
-    expect(stored.toolCalls).toEqual([
+    const ownCalls = stored.toolCalls.filter((c) => !c.tool.startsWith('prefetch:'));
+    expect(ownCalls).toEqual([
       expect.objectContaining({
         messageId: first?.id,
         tool: 'search_products',
@@ -316,5 +317,83 @@ describe('POST /v1/chat/messages with the Claude model', () => {
         arguments: { query: 'boty pro [email]' },
       }),
     ]);
+  });
+
+  it('searches the question before the first step and passes on only relevant results', async () => {
+    // Relevant TRX (0.9), irrelevant CHEAP (0.3); the fake page index answers 0.9.
+    hits = [hit('TRX', 'TRX-42', 0.9), hit('CHEAP', 'CHEAP', 0.3)];
+    const { client, requests } = scriptedClient([
+      { text: 'Máme [Trail X WP](https://shop.example/p/TRX?velikost=42) za 2 290 Kč.' },
+    ]);
+    api.useModel(
+      createClaudeModel({
+        client,
+        models: { fast: 'claude-haiku-5-5', strong: 'claude-sonnet-5-5' },
+        effort: 'low',
+        inferenceGeo: 'global',
+      }),
+    );
+    const token = await api.session(shop.siteKey);
+    const events = await readEvents(
+      await api.post('/v1/chat/messages', { text: 'Máte trailové boty?' }, { token }),
+    );
+    // One model request: the answer came without a tool round.
+    expect(requests).toHaveLength(1);
+    const question = requests[0]?.messages.findLast((m) => m.role === 'user');
+    const block = JSON.stringify(question?.content);
+    expect(block).toContain('<prefetched_search>');
+    expect(block).toContain('2 290 CZK'); // the price from Postgres, not the index
+    expect(block).toContain('Platba');
+    expect(block).not.toContain('CHEAP');
+    // Every search ran in the visitor's shop.
+    for (const s of searches) expect(s).toMatchObject(shopScope(shop));
+    // The shopper saw the search start first, then got a card for the product.
+    const types = events.flatMap((e) => (typeof e === 'string' ? [] : [e.type]));
+    expect(types.indexOf('data-status')).toBeLessThan(types.indexOf('text-delta'));
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: 'data-products',
+        data: [expect.objectContaining({ externalId: 'TRX-42' })],
+      }),
+    );
+    const conversationId = (events[0] as { messageMetadata: { conversationId: string } })
+      .messageMetadata.conversationId;
+    const stored = await api.database.withTenant(shop.tenantId, async (tx) => {
+      const [, answer] = await tx
+        .select()
+        .from(schema.messages)
+        .where(eq(schema.messages.conversationId, conversationId))
+        .orderBy(asc(schema.messages.createdAt), asc(schema.messages.id));
+      const calls = await tx
+        .select()
+        .from(schema.toolCalls)
+        .where(eq(schema.toolCalls.messageId, answer?.id ?? ''));
+      return { answer, calls };
+    });
+    expect(stored.answer?.diagnostics).toMatchObject({
+      prefetch: { products: 1, pages: 1, used: true },
+      firstActivityMs: expect.any(Number),
+    });
+    expect(stored.calls.map((c) => c.tool).sort()).toEqual([
+      'prefetch:search_pages',
+      'prefetch:search_products',
+    ]);
+  });
+
+  it('skips the product search for a question with a price, size or stock condition', async () => {
+    hits = [hit('CHEAP')];
+    const { client, requests } = scriptedClient([{ text: 'Podívám se.' }]);
+    api.useModel(
+      createClaudeModel({
+        client,
+        models: { fast: 'claude-haiku-5-5', strong: 'claude-sonnet-5-5' },
+        effort: 'low',
+        inferenceGeo: 'global',
+      }),
+    );
+    const token = await api.session(shop.siteKey);
+    await readEvents(await api.post('/v1/chat/messages', { text: 'Boty do 1000 Kč?' }, { token }));
+    expect(searches.map((s) => s.type)).toEqual(['page']);
+    expect(JSON.stringify(requests[0]?.messages)).not.toContain('CHEAP');
   });
 });
