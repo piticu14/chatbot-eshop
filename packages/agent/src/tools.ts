@@ -1,0 +1,226 @@
+import type Anthropic from '@anthropic-ai/sdk';
+import { z } from 'zod';
+import type { ToolCallRecord } from './answer.ts';
+import type {
+  Capability,
+  PageInfo,
+  ProductInfo,
+  ProductSearchResult,
+  ShopTools,
+} from './shop-tools.ts';
+
+/**
+ * The agent's tools (guide B-07). Read-only, offered by the site's capabilities. The tenant and site
+ * are bound inside `ShopTools`; no tool takes them as an argument. `get_order_status` comes in B-10.
+ */
+
+const SearchProductsInput = z.strictObject({
+  query: z.string().trim().min(1).max(300),
+  maxPrice: z.number().positive().optional(),
+  size: z.string().trim().min(1).max(20).optional(),
+  inStock: z.boolean().optional(),
+  category: z.string().trim().min(1).max(100).optional(),
+});
+const GetProductInput = z.strictObject({ externalId: z.string().trim().min(1).max(200) });
+const SearchPagesInput = z.strictObject({ query: z.string().trim().min(1).max(300) });
+
+type Tool = Anthropic.Beta.BetaTool;
+
+const DEFINITIONS: { capability: Capability; tool: Tool }[] = [
+  {
+    capability: 'products',
+    tool: {
+      name: 'search_products',
+      description:
+        "Searches the shop's catalogue. Pass each condition the shopper states in its own parameter; describe the product (type, gender, colour, features) in the query, in the shopper's words. Size, stock and price are checked against current data: the result has 'matches' (meet every condition) and 'alternatives' (miss one, with the reason in notMatching). Prices are in the shop currency, VAT included.",
+      input_schema: {
+        type: 'object',
+        properties: {
+          query: { type: 'string', description: 'What the shopper is looking for.' },
+          maxPrice: { type: 'number', description: 'Highest price the shopper accepts.' },
+          size: { type: 'string', description: 'Size the shopper needs, e.g. "42" or "M".' },
+          inStock: {
+            type: 'boolean',
+            description:
+              'Only when the shopper says they need it in stock or right away; otherwise leave it out.',
+          },
+          category: {
+            type: 'string',
+            description: 'A category name, only when the shopper names one clearly.',
+          },
+        },
+        required: ['query'],
+        additionalProperties: false,
+      },
+      strict: true,
+    },
+  },
+  {
+    capability: 'products',
+    tool: {
+      name: 'get_product',
+      description:
+        'Gets one product with its current price, stock per size and full details, by the key or externalId from a search result.',
+      input_schema: {
+        type: 'object',
+        properties: { externalId: { type: 'string' } },
+        required: ['externalId'],
+        additionalProperties: false,
+      },
+      strict: true,
+    },
+  },
+  {
+    capability: 'pages',
+    tool: {
+      name: 'search_pages',
+      description:
+        "Searches the shop's pages: shipping, payment, returns, complaints, sizes, gift cards, loyalty programme, contact, terms and FAQ. Returns page sections with their title and URL.",
+      input_schema: {
+        type: 'object',
+        properties: {
+          query: { type: 'string', description: 'The question, in the shopper’s words.' },
+        },
+        required: ['query'],
+        additionalProperties: false,
+      },
+      strict: true,
+    },
+  },
+];
+
+/** Tool definitions for these capabilities, always in the same order (stable cache prefix). */
+export function toolDefinitions(capabilities: readonly Capability[]): Tool[] {
+  return DEFINITIONS.filter((d) => capabilities.includes(d.capability)).map((d) => d.tool);
+}
+
+/** What one tool call found, for the post-check, routing and the history note. */
+export interface ToolFindings {
+  products: ProductInfo[];
+  pages: PageInfo[];
+  /** Best relevance among the results, when a reranker scored them. */
+  bestRelevance?: number;
+  /** search_products: how many conditions were passed as parameters. */
+  conditions?: number;
+}
+
+export interface ToolOutcome {
+  result: Anthropic.Beta.BetaToolResultBlockParam;
+  record: ToolCallRecord;
+  findings: ToolFindings;
+}
+
+const DESCRIPTION_CHARS = 600;
+const DETAIL_DESCRIPTION_CHARS = 2000;
+
+export async function runTool(
+  block: { id: string; name: string; input: unknown },
+  tools: ShopTools,
+  signal: AbortSignal,
+): Promise<ToolOutcome> {
+  const started = performance.now();
+  const findings: ToolFindings = { products: [], pages: [] };
+  const finish = (content: unknown, isError = false): ToolOutcome => ({
+    result: {
+      type: 'tool_result',
+      tool_use_id: block.id,
+      content: JSON.stringify(content),
+      ...(isError ? { is_error: true } : {}),
+    },
+    record: {
+      tool: block.name,
+      arguments: redactArguments(block.input),
+      status: isError ? 'error' : 'ok',
+      durationMs: Math.round(performance.now() - started),
+    },
+    findings,
+  });
+
+  try {
+    if (block.name === 'search_products' && tools.capabilities.includes('products')) {
+      const input = SearchProductsInput.safeParse(block.input);
+      if (!input.success) return finish({ error: 'invalid arguments' }, true);
+      const result: ProductSearchResult = await tools.searchProducts(input.data, signal);
+      findings.products = [...result.matches, ...result.alternatives];
+      findings.conditions = [input.data.maxPrice, input.data.size, input.data.inStock].filter(
+        (v) => v !== undefined && v !== false,
+      ).length;
+      setBest(findings, findings.products);
+      return finish({
+        matches: result.matches.map((p) => productForModel(p, DESCRIPTION_CHARS)),
+        alternatives: result.alternatives.map((p) => productForModel(p, DESCRIPTION_CHARS)),
+      });
+    }
+    if (block.name === 'get_product' && tools.capabilities.includes('products')) {
+      const input = GetProductInput.safeParse(block.input);
+      if (!input.success) return finish({ error: 'invalid arguments' }, true);
+      const product = await tools.getProduct(input.data.externalId, signal);
+      if (!product) return finish({ error: 'no such product in this shop' });
+      findings.products = [product];
+      return finish(productForModel(product, DETAIL_DESCRIPTION_CHARS));
+    }
+    if (block.name === 'search_pages' && tools.capabilities.includes('pages')) {
+      const input = SearchPagesInput.safeParse(block.input);
+      if (!input.success) return finish({ error: 'invalid arguments' }, true);
+      const pages = await tools.searchPages(input.data.query, signal);
+      findings.pages = pages;
+      setBest(findings, pages);
+      return finish({ pages: pages.map(({ relevance: _, ...p }) => p) });
+    }
+    return finish({ error: `unknown tool ${block.name}` }, true);
+  } catch (error) {
+    if (signal.aborted) throw error;
+    // The model sees only that the lookup failed; details go to the log.
+    console.error(`Tool ${block.name} failed:`, error instanceof Error ? error.message : error);
+    return finish({ error: 'the lookup failed, try again or answer without it' }, true);
+  }
+}
+
+function setBest(findings: ToolFindings, items: { relevance?: number | undefined }[]) {
+  const scores = items.flatMap((i) => (i.relevance === undefined ? [] : [i.relevance]));
+  // No results at all after reranking is the lowest confidence there is.
+  if (scores.length > 0) findings.bestRelevance = Math.max(...scores);
+  else if (items.length === 0) findings.bestRelevance = 0;
+}
+
+/** The product as the model sees it: current facts, shortened shop text. */
+function productForModel(p: ProductInfo, descriptionChars: number) {
+  const money = (m: { amount: number; currency: string }) =>
+    `${m.amount.toLocaleString('cs-CZ').replace(/\s/g, ' ')} ${m.currency}`;
+  return {
+    key: p.key,
+    externalId: p.externalId,
+    name: p.name,
+    url: p.url,
+    price: money(p.price),
+    ...(p.originalPrice ? { priceBeforeDiscount: money(p.originalPrice) } : {}),
+    availability: p.availability,
+    ...(p.deliveryDays !== undefined ? { dispatchInDays: p.deliveryDays } : {}),
+    ...(p.availableFrom ? { preorderAvailableFrom: p.availableFrom } : {}),
+    ...(p.brand ? { brand: p.brand } : {}),
+    ...(p.category ? { category: p.category } : {}),
+    ...(Object.keys(p.attributes).length ? { attributes: p.attributes } : {}),
+    ...(p.sizes ? { sizesInStock: p.sizes.inStock, sizesNotInStock: p.sizes.notInStock } : {}),
+    ...(p.notMatching?.length ? { notMatching: p.notMatching } : {}),
+    ...(p.description ? { description: clip(p.description, descriptionChars) } : {}),
+  };
+}
+
+const clip = (text: string, max: number) =>
+  text.length <= max ? text : `${text.slice(0, max).replace(/\s+\S*$/, '')} …`;
+
+const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/g;
+const DIGITS = /\+?\d[\d\s-]{6,}\d/g;
+
+/** Tool arguments are written from shopper text: drop contact details before storing them. */
+export function redactArguments(input: unknown): Record<string, unknown> {
+  if (typeof input !== 'object' || input === null) return {};
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(input)) {
+    out[key] =
+      typeof value === 'string'
+        ? value.replace(EMAIL, '[email]').replace(DIGITS, '[number]').slice(0, 300)
+        : value;
+  }
+  return out;
+}

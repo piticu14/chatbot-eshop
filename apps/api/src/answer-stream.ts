@@ -1,4 +1,4 @@
-import type { AnswerModel, AnswerSource } from '@eshop-chat/agent';
+import type { AnswerContext, AnswerModel, AnswerReport, AnswerSource } from '@eshop-chat/agent';
 import type { ChatMessageMetadata, ProductCard } from '@eshop-chat/contracts';
 import { createUIMessageStream, createUIMessageStreamResponse, type UIMessage } from 'ai';
 import type { FinishedAnswer, StartedAnswer } from './conversations.ts';
@@ -13,6 +13,8 @@ type ChatMessage = UIMessage<ChatMessageMetadata, { products: ProductCard[] }>;
 export function streamAnswer(options: {
   model: AnswerModel;
   started: StartedAnswer;
+  /** Shop profile and tools for real models; omitted for the fake model. */
+  context?: AnswerContext | undefined;
   /** Aborts when the client disconnects. */
   signal: AbortSignal;
   save(answer: FinishedAnswer): Promise<void>;
@@ -28,6 +30,7 @@ export function streamAnswer(options: {
       const products: ProductCard[] = [];
       const sources: AnswerSource[] = [];
       let text = '';
+      let report: AnswerReport | undefined;
       let ttftMs: number | null = null;
       let blocks = 0;
       let openBlock: string | undefined;
@@ -45,6 +48,7 @@ export function streamAnswer(options: {
           latencyMs: elapsed(),
           ttftMs,
           errorCode,
+          report,
         });
 
       writer.write({
@@ -53,7 +57,15 @@ export function streamAnswer(options: {
         messageMetadata: { conversationId: started.conversationId },
       });
       try {
-        for await (const part of model.stream({ turns: started.turns, signal })) {
+        const request = {
+          turns: started.turns,
+          signal,
+          ...(options.context ? { context: options.context } : {}),
+          onReport: (r: AnswerReport) => {
+            report = r;
+          },
+        };
+        for await (const part of model.stream(request)) {
           if (signal.aborted) break;
           if (part.type === 'text') {
             ttftMs ??= elapsed();

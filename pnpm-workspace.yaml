@@ -3,6 +3,8 @@ packages:
   - packages/*
   - evals
   - prototype-dify
+minimumReleaseAgeExclude:
+  - "@anthropic-ai/sdk@1.22.0"
 permissions:
   ai:
     skills: false

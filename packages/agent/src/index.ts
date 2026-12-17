@@ -1,3 +1,36 @@
-/** Answer generation. B-03 has only the fake model; prompts, tools and routing come in B-07. */
-export type { AnswerModel, AnswerPart, AnswerRequest, AnswerSource, ChatTurn } from './answer.ts';
+/** Answer generation (guide B-07): the Claude tool loop, prompts, tools, routing and the fake model. */
+export type {
+  AnswerContext,
+  AnswerModel,
+  AnswerPart,
+  AnswerReport,
+  AnswerRequest,
+  AnswerSource,
+  AnswerUsage,
+  ChatTurn,
+  ShopProfile,
+  SourceNote,
+  ToolCallRecord,
+} from './answer.ts';
+export {
+  type ClaudeClient,
+  type ClaudeModelOptions,
+  createAnthropicClient,
+  createClaudeModel,
+  MAX_TOOL_ROUNDS,
+} from './claude-model.ts';
+export { measure, priceOf } from './cost.ts';
 export { createFakeModel } from './fake-model.ts';
+export { HISTORY_TOKEN_BUDGET, trimHistory } from './history.ts';
+export { CANARY } from './prompt.ts';
+export { LONG_CONVERSATION_TURNS, LOW_CONFIDENCE } from './routing.ts';
+export {
+  CAPABILITIES,
+  type Capability,
+  type PageInfo,
+  type ProductInfo,
+  type ProductSearchResult,
+  type SearchProductsInput,
+  type ShopTools,
+} from './shop-tools.ts';
+export { redactArguments } from './tools.ts';

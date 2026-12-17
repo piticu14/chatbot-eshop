@@ -19,6 +19,7 @@
     "@eshop-chat/connectors": "workspace:*",
     "@eshop-chat/contracts": "workspace:*",
     "@eshop-chat/db": "workspace:*",
+    "@eshop-chat/retrieval": "workspace:*",
     "@hono/node-server": "2.1.12",
     "ai": "7.1.5",
     "hono": "5.0.3",

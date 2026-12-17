@@ -10,6 +10,7 @@ Shared by Track A (Dify, A-06) and Track B (API, B-09). Spec: guide v2 §5.5, §
 | `pnpm --filter evals dataset:build` | Regenerates `dataset.jsonl` from `src/dataset/questions.ts`; computes `expected_products` for `product_search` from the catalogue |
 | `pnpm --filter evals validate` | Checks the schema (Zod, `@eshop-chat/contracts`), references, staleness and category coverage. Exit code 1 on problems. |
 | `pnpm evals run --target dify --model haiku\|sonnet [--ids q001,…]` | Runs the Track A cases against the Dify app (paid). Writes `runs/<time>-dify-<model>.jsonl` |
+| `pnpm evals run --target api [--model auto\|haiku\|sonnet] [--ids …]` | Runs the cases against the Track B chat API in this process, with the real Claude model and the demo shop of `pnpm demo:sync` (paid). Reads the root `.env`. Skips `order_verified` (B-10) and sites not seeded in Track B (`demo-b`). Writes `runs/<time>-api-<model>.jsonl` |
 | `pnpm evals score runs/<run>.jsonl [--no-judge]` | Deterministic checks + LLM judge (Claude Sonnet 5.5, paid) → `runs/<run>.scores.json` (`.checks.json` without the judge) |
 | `pnpm evals report runs/<a>.scores.json [runs/<b>.scores.json]` | Markdown tables for a report (§10.2 criteria, categories, tokens, failures) |
 | `pnpm --filter evals test` | Scorer unit tests (recorded answers, no API calls) |
@@ -99,6 +100,15 @@ Review checklist:
 - [x] The §10.2 targets stay as initial targets until the Track A baseline exists.
 
 Signed off by: the product owner (quality owner, D-10)  Date: 2026-12-14
+
+## Track B runs (B-07)
+
+`--target api` builds the chat API (`apps/api` `createApp`) in this process, so it can record what the tools
+returned; those become the run's `sources`, with the facts the model saw (URL, price, VAT, stock per size,
+dispatch days). Track B links point at the local demo shop (`http://127.0.0.1:5173`); the runner rewrites
+them to the fixture origin, so the scorer and the judge treat them like Track A's. The time to first token
+is measured in the runner from the request to the first text part, which includes the tool rounds.
+The judge can use the Track B key: `node --env-file=../.env src/cli.ts score runs/<run>.jsonl`.
 
 ## Runs and reports (A-06)
 

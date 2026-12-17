@@ -2,7 +2,7 @@
   "name": "@eshop-chat/agent",
   "version": "0.0.0",
   "private": true,
-  "description": "Prompts, tools, model routing and guardrails (B-07)",
+  "description": "Claude tool loop, prompts, tools and model routing (B-07)",
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
@@ -14,9 +14,12 @@
     "vitest": "5.1.2"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
   },
   "dependencies": {
-    "@eshop-chat/contracts": "workspace:*"
+    "@anthropic-ai/sdk": "1.22.0",
+    "@eshop-chat/contracts": "workspace:*",
+    "zod": "4.6.7"
   }
 }

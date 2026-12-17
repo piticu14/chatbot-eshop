@@ -27,7 +27,10 @@ export function newKeys() {
 export type Api = Awaited<ReturnType<typeof startApi>>;
 
 /** Runs the real server on a free port, with the real Postgres and Redis and a replaceable model. */
-export async function startApi(limits: Partial<AppDependencies['config']> = {}) {
+export async function startApi(
+  limits: Partial<AppDependencies['config']> = {},
+  extra: Pick<AppDependencies, 'searchIndex'> = {},
+) {
   const keys = newKeys();
   const database = await connectDatabase({ url: urls.app });
   const redis: Redis = await connectRedis('redis://127.0.0.1:16379');
@@ -53,6 +56,7 @@ export async function startApi(limits: Partial<AppDependencies['config']> = {}) 
       },
       stream: (request) => model.stream(request),
     },
+    ...extra,
   });
   const server = await new Promise<ReturnType<typeof serve>>((resolve) => {
     const s = serve({ fetch: app.fetch, hostname: '127.0.0.1', port: 0 }, () => resolve(s));

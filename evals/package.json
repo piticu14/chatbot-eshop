@@ -19,9 +19,11 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.20.0",
+    "@eshop-chat/agent": "workspace:*",
     "@eshop-chat/contracts": "workspace:*",
     "@eshop-chat/db": "workspace:*",
     "@eshop-chat/retrieval": "workspace:*",
+    "api": "workspace:*",
     "zod": "4.6.7"
   }
 }
