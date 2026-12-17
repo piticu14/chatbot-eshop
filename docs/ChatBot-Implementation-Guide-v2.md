@@ -432,6 +432,11 @@ Repository layout (stack doc §5.3, extended):
   - **Without `VOYAGE_API_KEY`:** outside production, a fake embedder runs, so the demo needs no paid keys.
   - **Commands:** `pnpm --filter worker index --site …` (`--rebuild`) and `pnpm --filter evals retrieval`. The latter writes recall@5 to `evals/reports/<date>-b06-retrieval.md`.
   - **Size:** not a search filter (deviations.md).
+  - **Measured 2026-12-17** (`evals/reports/2026-12-17-b06-retrieval.md`), recall@5 on `product_search`, 11 cases:
+    - **100 % with reranking**, also with the question's constraints as filters.
+    - 77 % without reranking.
+    - All 36 cases that have expected items: 100 % with reranking. Track A: 99 %.
+    - Median search time: 400 ms with reranking, 208 ms without.
 
 ### B-07 Agent, tools and answers
 - **Tasks:** AI SDK 7 `streamText` with `@ai-sdk/anthropic`; tools enabled **by capability** of the site: `search_products({ query, maxPrice?, size?, inStock?, category? })`, `get_product({ externalId })` (current price/stock from Postgres), `search_pages({ query })`; product results sent to the widget as `data-products` parts, pages as sources; prompt caching on system prompt and tool definitions; model routing: Haiku by default, Sonnet on low retrieval confidence, comparisons or long conversations (thresholds from the Track A report); the system-prompt rules from A-04 plus "prices and stock only from tool results"; post-check that every product the answer mentions came from a tool result; history trimmed to a token budget.
