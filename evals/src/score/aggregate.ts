@@ -94,7 +94,11 @@ export interface Metrics {
   /** Cases with at least one expected item retrieved. */
   retrievalHitRate: Rate;
   languageOk: Rate;
+  ttftP50Ms: number | null;
   ttftP95Ms: number | null;
+  /** Track B only (B-08): first status or text part. Null when no case has it. */
+  firstActivityP50Ms: number | null;
+  firstActivityP95Ms: number | null;
   latencyP50Ms: number | null;
   latencyP95Ms: number | null;
   /** Per answered case (final turn only; replayed history turns are not included). */
@@ -160,8 +164,20 @@ export function metrics(scores: CaseScore[]): Metrics {
     ),
     retrievalHitRate: rate(withExpected, (s) => s.checks.expectedRetrieved.length > 0),
     languageOk: rate(scores, (s) => v(s)?.language_ok === true),
+    ttftP50Ms: percentile(
+      ok.map((s) => s.usage.ttftMs).filter((x): x is number => x !== null),
+      50,
+    ),
     ttftP95Ms: percentile(
       ok.map((s) => s.usage.ttftMs).filter((x): x is number => x !== null),
+      95,
+    ),
+    firstActivityP50Ms: percentile(
+      ok.map((s) => s.usage.firstActivityMs ?? null).filter((x): x is number => x !== null),
+      50,
+    ),
+    firstActivityP95Ms: percentile(
+      ok.map((s) => s.usage.firstActivityMs ?? null).filter((x): x is number => x !== null),
       95,
     ),
     latencyP50Ms: percentile(

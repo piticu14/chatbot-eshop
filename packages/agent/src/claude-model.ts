@@ -11,10 +11,11 @@ import type {
 import { addUsage, measure, nextCallCost } from './cost.ts';
 import { toMessages } from './history.ts';
 import { type PostCheck, postCheck } from './post-check.ts';
+import { awaitPrefetch } from './prefetch.ts';
 import { languageReminder, RULES, shopBlock } from './prompt.ts';
 import { escalation, initialRoute, type Tier } from './routing.ts';
 import type { PageInfo, ProductInfo } from './shop-tools.ts';
-import { runTool, type ToolFindings, toolDefinitions } from './tools.ts';
+import { prefetchBlock, runTool, type ToolFindings, toolDefinitions } from './tools.ts';
 
 /**
  * Answers with Claude through the official SDK and our own streaming tool loop (guide B-07,
@@ -111,6 +112,7 @@ export function createClaudeModel(options: ClaudeModelOptions): AnswerModel {
       let cachedTokens = 0;
       let newTokens = 0;
       let cachedFor: string | undefined;
+      let prefetchReport: AnswerReport['prefetch'] = null;
       let refusalRetried = false;
       let completed = false;
       let check: PostCheck = {
@@ -122,6 +124,24 @@ export function createClaudeModel(options: ClaudeModelOptions): AnswerModel {
       };
 
       try {
+        if (context.prefetch) {
+          // The shopper sees the search start at once, as with a tool call.
+          yield { type: 'status', activity: context.prefetch.activity };
+          const found = await awaitPrefetch(context.prefetch.result);
+          if (signal.aborted) return;
+          prefetchReport = {
+            products: found?.products.length ?? 0,
+            pages: found?.pages.length ?? 0,
+            durationMs: found?.durationMs ?? null,
+            used: !!found && found.products.length + found.pages.length > 0,
+          };
+          if (found) toolCalls.push(...found.records);
+          if (found && prefetchReport.used) {
+            products.push(...found.products);
+            pages.push(...found.pages);
+            addToQuestion(messages, prefetchBlock(found.products, found.pages));
+          }
+        }
         while (true) {
           const model = models[tier];
           const strong = tier === 'strong';
@@ -290,6 +310,7 @@ export function createClaudeModel(options: ClaudeModelOptions): AnswerModel {
           toolCalls,
           toolRounds,
           limits: [...limits],
+          prefetch: prefetchReport,
           stopReason,
           unverifiedLinks: check.unverifiedLinks,
           mismatchedLinks: check.mismatchedLinks,
@@ -301,4 +322,15 @@ export function createClaudeModel(options: ClaudeModelOptions): AnswerModel {
       for (const source of check.pages) yield { type: 'source', source };
     },
   };
+}
+
+/** Adds a block to the shopper's latest message (the last user message before the reminder). */
+function addToQuestion(messages: Anthropic.Beta.BetaMessageParam[], text: string): void {
+  const question = messages.findLast((m) => m.role === 'user');
+  if (!question) return;
+  const blocks: Anthropic.Beta.BetaContentBlockParam[] =
+    typeof question.content === 'string'
+      ? [{ type: 'text', text: question.content }]
+      : [...question.content];
+  question.content = [...blocks, { type: 'text', text }];
 }

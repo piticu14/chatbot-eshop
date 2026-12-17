@@ -305,6 +305,7 @@ export async function finishAnswer(
                 cacheWriteTokens: report.usage.cacheWriteTokens,
                 unverifiedLinks: report.unverifiedLinks,
                 mismatchedLinks: report.mismatchedLinks,
+                prefetch: report.prefetch,
               },
             }
           : {}),

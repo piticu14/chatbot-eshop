@@ -7,6 +7,7 @@ import {
   MAX_TOKENS,
   MAX_TOOL_CALLS,
 } from '../src/claude-model.ts';
+import { PREFETCH_WAIT_MS, type Prefetched } from '../src/prefetch.ts';
 import { CANARY, RULES } from '../src/prompt.ts';
 import { fakeTools, type ScriptedReply, scriptedClient, TRAIL } from '../src/testing.ts';
 
@@ -468,5 +469,43 @@ describe('cost ceiling', () => {
     expect(r.report.limits).toEqual(['cost_ceiling', 'cost_ceiling_exceeded']);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('over the $0.01 ceiling'));
     warn.mockRestore();
+  });
+});
+
+describe('search before the first step (latency plan A1)', () => {
+  const prefetched = (products: (typeof TRAIL)[], delayMs = 0) => ({
+    activity: 'searching_products' as const,
+    result: new Promise<Prefetched>((resolve) =>
+      setTimeout(() => resolve({ products, pages: [], records: [], durationMs: delayMs }), delayMs),
+    ),
+  });
+
+  it('adds the found products after the question and reports them', async () => {
+    const r = await run([{ text: `Máme [${TRAIL.name}](${TRAIL.url}).` }], {
+      context: { prefetch: prefetched([TRAIL]) },
+    });
+    expect(r.parts[0]).toEqual({ type: 'status', activity: 'searching_products' });
+    const question = r.requests[0]?.messages.findLast((m) => m.role === 'user');
+    expect(JSON.stringify(question?.content)).toContain('<prefetched_search>');
+    expect(r.cards.map((c) => c.externalId)).toEqual([TRAIL.externalId]);
+    expect(r.report.prefetch).toMatchObject({ products: 1, pages: 0, used: true });
+  });
+
+  it('adds nothing when nothing relevant was found', async () => {
+    const r = await run([{ text: 'Nic takového nemáme.' }], {
+      context: { prefetch: prefetched([]) },
+    });
+    expect(JSON.stringify(r.requests[0]?.messages)).not.toContain('prefetched_search');
+    expect(r.report.prefetch).toMatchObject({ used: false });
+  });
+
+  it(`answers without a search that takes longer than ${PREFETCH_WAIT_MS} ms`, async () => {
+    const started = performance.now();
+    const r = await run([{ text: 'Hledám.' }], {
+      context: { prefetch: prefetched([TRAIL], PREFETCH_WAIT_MS + 400) },
+    });
+    expect(performance.now() - started).toBeLessThan(PREFETCH_WAIT_MS + 300);
+    expect(JSON.stringify(r.requests[0]?.messages)).not.toContain('prefetched_search');
+    expect(r.report.prefetch).toMatchObject({ used: false, durationMs: null });
   });
 });

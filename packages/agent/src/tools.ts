@@ -188,6 +188,20 @@ function setBest(findings: ToolFindings, items: { relevance?: number | undefined
   else if (items.length === 0) findings.bestRelevance = 0;
 }
 
+/**
+ * The search before the first step, as a block after the question (B-08). Same shape as the tool
+ * results, so the model reads it the same way; the prompt says what it is and what it is not.
+ */
+export function prefetchBlock(products: ProductInfo[], pages: PageInfo[]): string {
+  const data = {
+    ...(products.length
+      ? { matches: products.map((p) => productForModel(p, DESCRIPTION_CHARS)) }
+      : {}),
+    ...(pages.length ? { pages: pages.map(({ relevance: _, ...p }) => p) } : {}),
+  };
+  return `<prefetched_search>\n${JSON.stringify(data)}\n</prefetched_search>`;
+}
+
 /** The product as the model sees it: current facts, shortened shop text. */
 function productForModel(p: ProductInfo, descriptionChars: number) {
   const money = (m: { amount: number; currency: string }) =>

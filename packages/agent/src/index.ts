@@ -25,6 +25,13 @@ export {
 export { measure, nextCallCost, priceOf } from './cost.ts';
 export { createFakeModel } from './fake-model.ts';
 export { HISTORY_TOKEN_BUDGET, trimHistory } from './history.ts';
+export {
+  awaitPrefetch,
+  PREFETCH_WAIT_MS,
+  type Prefetch,
+  type Prefetched,
+  startPrefetch,
+} from './prefetch.ts';
 export { CANARY } from './prompt.ts';
 export { LONG_CONVERSATION_TURNS, LOW_CONFIDENCE } from './routing.ts';
 export {

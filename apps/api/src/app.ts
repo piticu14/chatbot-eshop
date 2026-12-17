@@ -1,4 +1,10 @@
-import type { AnswerModel } from '@eshop-chat/agent';
+import {
+  type AnswerModel,
+  CAPABILITIES,
+  type Capability,
+  type Prefetch,
+  startPrefetch,
+} from '@eshop-chat/agent';
 import {
   CreateSessionRequestSchema,
   FeedbackRequestSchema,
@@ -198,20 +204,46 @@ export function createApp({
       console.warn(`Global daily cost limit of $${globalLimit} reached: answers paused`);
       throw new ApiError(503, 'budget_exhausted', 'The assistant is not available at the moment');
     }
-    const started = await startAnswer(
-      database,
-      visitor,
-      {
-        origin: c.req.header('origin'),
-        conversationId,
+    // Latency plan A1 (B-08): search the question while the session is checked and the question is
+    // stored. Same tenant and site as the token; capabilities are checked once the site is loaded.
+    const prefetchStop = new AbortController();
+    const prefetch =
+      searchIndex &&
+      startPrefetch(
+        createShopTools({
+          database,
+          index: searchIndex,
+          tenantId: visitor.tenantId,
+          siteId: visitor.siteId,
+          capabilities: CAPABILITIES,
+        }),
         text,
-      },
-      budget,
-    );
+        AbortSignal.any([prefetchStop.signal, c.req.raw.signal]),
+      );
+    // A refused request must not leave a search running, nor an unhandled rejection.
+    prefetch?.result.catch(() => undefined);
+    let started: Awaited<ReturnType<typeof startAnswer>>;
+    try {
+      started = await startAnswer(
+        database,
+        visitor,
+        {
+          origin: c.req.header('origin'),
+          conversationId,
+          text,
+        },
+        budget,
+      );
+    } catch (error) {
+      prefetchStop.abort();
+      throw error;
+    }
     // Tools are bound to the tenant and site of the verified token, never to anything in the body.
+    const allowedPrefetch = prefetch && keepAllowed(prefetch, started.capabilities, prefetchStop);
     const context = searchIndex && {
       shop: started.shop,
       shopperTurns: started.shopperTurns,
+      prefetch: allowedPrefetch,
       tools: createShopTools({
         database,
         index: searchIndex,
@@ -249,4 +281,35 @@ export function createApp({
   });
 
   return app;
+}
+
+/**
+ * The prefetch searched with every capability before the site was loaded; keep only what this site
+ * may use. A site without products gets no product results, and without pages no page results.
+ */
+function keepAllowed(
+  prefetch: Prefetch,
+  capabilities: readonly Capability[],
+  stop: AbortController,
+): Prefetch | undefined {
+  const products = capabilities.includes('products');
+  const pages = capabilities.includes('pages');
+  if (!products && !pages) {
+    stop.abort();
+    return undefined;
+  }
+  return {
+    activity:
+      prefetch.activity === 'searching_products' && !products
+        ? 'searching_pages'
+        : prefetch.activity,
+    result: prefetch.result.then(
+      (found) =>
+        found && {
+          ...found,
+          products: products ? found.products : [],
+          pages: pages ? found.pages : [],
+        },
+    ),
+  };
 }

@@ -37,15 +37,20 @@ export async function checkBudget(
   ceilingUsd: number,
 ): Promise<BudgetCheck> {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`budget:${tenantId}`}, 0))`);
-  const spentUsd = await monthSpend(tx);
-  const [pending] = await tx
-    .execute<{ n: number }>(
-      sql`select count(*)::int as n from messages
-        where status = 'pending' and role = 'assistant'
-          and created_at > now() - make_interval(secs => ${RESERVATION_WINDOW_S})`,
+  // One statement, so both numbers come from one snapshot: with two, an answer that finishes in
+  // between would be neither spent nor pending, and one answer too many could start.
+  const [row] = await tx
+    .execute<{ spent: string | null; pending: number }>(
+      sql`select
+            (select sum(cost_usd) from usage_daily where date >= ${MONTH_START}) as spent,
+            (select count(*)::int from messages
+              where status = 'pending' and role = 'assistant'
+                and created_at > now() - make_interval(secs => ${RESERVATION_WINDOW_S})) as pending`,
     )
     .then((r) => r.rows);
-  const reservedUsd = (pending?.n ?? 0) * ceilingUsd;
+  const spentUsd = Number(row?.spent ?? 0);
+  const pending = row?.pending ?? 0;
+  const reservedUsd = pending * ceilingUsd;
   // In whole micro-dollars: 0.1 + 0.05 + 0.05 is more than 0.2 in floating point.
   const micro = (usd: number) => Math.round(usd * 1e6);
   const allowed = micro(spentUsd) + micro(reservedUsd) + micro(ceilingUsd) <= micro(budgetUsd);

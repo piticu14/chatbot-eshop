@@ -5,6 +5,7 @@ import {
   createAnthropicClient,
   createClaudeModel,
   type PageInfo,
+  type Prefetched,
   type ProductInfo,
 } from '@eshop-chat/agent';
 import type { EvalCase, EvalRunRecord, EvalSource } from '@eshop-chat/contracts';
@@ -95,10 +96,20 @@ export async function createApiTarget(
       const context = request.context;
       if (!context) throw new Error('no context: the app was built without a search index');
       const tools = context.tools;
+      // The search before the first step (B-08): the judge must see what it passed on, too.
+      let prefetched: Prefetched | undefined;
+      const prefetch = context.prefetch && {
+        activity: context.prefetch.activity,
+        result: context.prefetch.result.then((found) => {
+          prefetched = found;
+          return found;
+        }),
+      };
       return claude.stream({
         ...request,
         context: {
           ...context,
+          prefetch,
           tools: {
             capabilities: tools.capabilities,
             async searchProducts(input, signal) {
@@ -119,6 +130,10 @@ export async function createApiTarget(
           },
         },
         onReport(report) {
+          if (report.prefetch?.used && prefetched) {
+            recorded.products.push(...prefetched.products);
+            recorded.pages.push(...prefetched.pages);
+          }
           recorded.report = report;
           request.onReport?.(report);
         },
@@ -183,6 +198,7 @@ export async function createApiTarget(
     }
     let answer = '';
     let ttftMs: number | null = null;
+    let firstActivityMs: number | null = null;
     let conversation = conversationId;
     let buffer = '';
     const decoder = new TextDecoder();
@@ -199,7 +215,10 @@ export async function createApiTarget(
           conversation = (part.messageMetadata as { conversationId: string }).conversationId;
         } else if (part.type === 'text-delta') {
           ttftMs ??= Math.round(performance.now() - started);
+          firstActivityMs ??= ttftMs;
           answer += part.delta as string;
+        } else if (part.type === 'data-status') {
+          firstActivityMs ??= Math.round(performance.now() - started);
         } else if (part.type === 'error') {
           throw new Error(`stream error: ${String(part.errorText)}`);
         }
@@ -209,6 +228,7 @@ export async function createApiTarget(
       answer,
       conversationId: conversation,
       ttftMs,
+      firstActivityMs,
       latencyMs: Math.round(performance.now() - started),
     };
   }
@@ -244,6 +264,7 @@ export async function createApiTarget(
             outputTokens: report?.usage.outputTokens ?? 0,
             costUsd: report ? Number(report.costUsd.toFixed(6)) : null,
             ttftMs: final.ttftMs,
+            firstActivityMs: final.firstActivityMs,
             latencyMs: final.latencyMs,
           },
         };

@@ -175,6 +175,7 @@ describe('answer timeout', () => {
               toolCalls: [],
               toolRounds: 0,
               limits: [],
+              prefetch: null,
               stopReason: null,
               unverifiedLinks: [],
               mismatchedLinks: [],

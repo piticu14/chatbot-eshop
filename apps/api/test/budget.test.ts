@@ -31,6 +31,7 @@ function costing(costUsd: number, delayMs = 1): AnswerModel {
         toolCalls: [],
         toolRounds: 0,
         limits: [],
+        prefetch: null,
         stopReason: 'end_turn',
         unverifiedLinks: [],
         mismatchedLinks: [],
