@@ -439,8 +439,17 @@ Repository layout (stack doc §5.3, extended):
     - Median search time: 400 ms with reranking, 208 ms without.
 
 ### B-07 Agent, tools and answers
-- **Tasks:** AI SDK 7 `streamText` with `@ai-sdk/anthropic`; tools enabled **by capability** of the site: `search_products({ query, maxPrice?, size?, inStock?, category? })`, `get_product({ externalId })` (current price/stock from Postgres), `search_pages({ query })`; product results sent to the widget as `data-products` parts, pages as sources; prompt caching on system prompt and tool definitions; model routing: Haiku by default, Sonnet on low retrieval confidence, comparisons or long conversations (thresholds from the Track A report); the system-prompt rules from A-04 plus "prices and stock only from tool results"; post-check that every product the answer mentions came from a tool result; history trimmed to a token budget.
+- **Tasks:** the official `@anthropic-ai/sdk` with our own streaming tool loop in `packages/agent` (deviations.md 2026-12-17; the widget stream stays an AI SDK UI message stream); tools enabled **by capability** of the site: `search_products({ query, maxPrice?, size?, inStock?, category? })` (size, stock and price checked in Postgres), `get_product({ externalId })` (current price/stock from Postgres), `search_pages({ query })`; product results sent to the widget as `data-products` parts, pages as sources; prompt caching on system prompt and tool definitions; model routing: Haiku by default, Sonnet on low retrieval confidence, comparisons or long conversations (thresholds from the Track A report); the system-prompt rules from A-04 plus "prices and stock only from tool results"; post-check that every product the answer mentions came from a tool result; history trimmed to a token budget.
 - **Done when:** evaluation (B-09) meets the §10.2 targets on the demo shop and is at least as good as the Track A baseline.
+- **Built 2026-12-17** (ADR 0008):
+  - **Loop:** at most 5 tool rounds, then `tool_choice: none`. Every answer stores tokens, `cost_usd`, `inference_geo` and `diagnostics` on `messages`, and one `tool_calls` row per call with redacted arguments.
+  - **Routing:** Sonnet 5.5 (with `fallbacks: "default"`) from the start for comparisons, two or more conditions and conversations over 8 shopper turns. Sonnet also writes the final step when the best rerank score is below 0.6 or a search used two or more conditions. A Haiku refusal is retried once on Sonnet. Effort `low`.
+  - **Track A fixes:** two lists (matches, then alternatives with the reason); raw numbers instead of percentages; injected text never repeated; earlier answers keep an `<answer_sources>` note; the language rule repeated in the shopper's language after the question and after each tool round.
+  - **Evaluation:** `pnpm evals run --target api` runs the chat API in-process with the real model. Measured on the demo shop (`evals/reports/2026-12-17-b07-track-b.md`):
+    - 55/57 cases pass; Track A had Haiku 50/56 and Sonnet 55/56.
+    - Every §10.2 quality target is met.
+    - Mean $0.0030 per answer.
+    - **Time to first token p95 is 6.5 s against the 2.5 s target**: the first text comes after a model call and a search. Open for the owner.
 
 ### B-08 Guardrails, abuse protection and budgets
 - **Tasks:** per-tenant monthly budget with hard stop and 80% warning e-mail; per-visitor daily message limit; input length limit (e.g. 1,000 characters); max 5 tool calls per answer; overall timeout 45 s; Turnstile challenge when a visitor or IP exceeds a threshold; topic guard (polite refusal for off-topic use, such as homework or coding); PII redaction in logs.
@@ -608,14 +617,15 @@ The live documentation and recorded fixtures win. Update **this guide** (in `doc
 |---|---|---|
 | `API_HOST`, `API_PORT` | api | Default `127.0.0.1:8787` (B-01) |
 | `TRUSTED_PROXY_HOPS` | api | Reverse proxies in front of the API; `0` ignores `X-Forwarded-For` (B-03). Must match the deployment, or all shoppers share one IP limit |
-| `ANSWER_MODEL` | api | Only `fake` until B-07; no default |
+| `ANSWER_MODEL` | api | `fake` (demo, tests) or `claude` (B-07); no default |
 | `FAKE_SHOP_URL` | api | Where the fake model's links point; the demo uses `http://127.0.0.1:5173` |
 | `RATE_LIMIT_SESSIONS_PER_IP`, `RATE_LIMIT_MESSAGES_PER_VISITOR`, `…_PER_IP`, `…_PER_TENANT` | api | Per minute: 20, 10, 30, 300 (ADR 0006) |
 | `DATABASE_URL` | api, worker | Restricted app user, not the table owner (RLS applies) |
 | `DATABASE_MIGRATION_URL` | migrations, demo seed | Owner user; never given to the api or worker |
 | `REDIS_URL` | api, worker | |
 | `QDRANT_URL`, `QDRANT_API_KEY`, `QDRANT_COLLECTION` | api, worker | Collection base name, default `eshop_chat`; the model is appended (B-06) |
-| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `ANTHROPIC_FAST_MODEL` | api | `claude-sonnet-5-5`, `claude-haiku-5-5` |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `ANTHROPIC_FAST_MODEL` | api | Key required with `ANSWER_MODEL=claude`; models default to `claude-sonnet-5-5` (strong) and `claude-haiku-5-5` (default) |
+| `ANTHROPIC_EFFORT` | api | `low` (B-07 measured); `medium` or `high` |
 | `ANTHROPIC_INFERENCE_GEO` | api | `global` (ADR 0004); stored per answer from `usage.inference_geo` |
 | `VOYAGE_API_KEY`, `EMBEDDING_MODEL` | api, worker | `voyage-4`. Empty key outside production: fake embedder (B-06) |
 | `RERANK_MODEL`, `RERANK_THRESHOLD` | api, evals | `rerank-2.5-lite`, `0.45`; empty model: no reranking (B-06) |

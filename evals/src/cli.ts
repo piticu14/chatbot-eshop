@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseArgs } from 'node:util';
+import { parseArgs, parseEnv } from 'node:util';
 import {
   type EvalCase,
   type EvalRunRecord,
@@ -17,6 +17,7 @@ import { assistantFacts, loadDataset, loadShop } from './shop.ts';
 
 /**
  * pnpm evals run --target dify --model haiku|sonnet [--ids q001,q002]
+ * pnpm evals run --target api [--model auto|haiku|sonnet] [--ids …]   (Track B, root .env)
  * pnpm evals score runs/<run>.jsonl [--no-judge]
  * pnpm evals report runs/<a>.scores.json [runs/<b>.scores.json …]
  *
@@ -30,7 +31,7 @@ const { values: args, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     target: { type: 'string', default: 'dify' },
-    model: { type: 'string', default: 'haiku' },
+    model: { type: 'string' },
     ids: { type: 'string' },
     'no-judge': { type: 'boolean', default: false },
   },
@@ -60,7 +61,8 @@ function casesFor(target: string): EvalCase[] {
 }
 
 async function run(): Promise<void> {
-  if (args.target !== 'dify') throw new Error('only --target dify exists until B-09');
+  if (args.target === 'api') return runApi();
+  if (args.target !== 'dify') throw new Error('--target must be dify or api');
   const model = args.model ?? 'haiku';
   if (model !== 'haiku' && model !== 'sonnet') throw new Error('--model must be haiku or sonnet');
   const t = difyTransport(env('DIFY_API_URL'), env(`DIFY_APP_API_KEY_${model.toUpperCase()}`));
@@ -80,6 +82,51 @@ async function run(): Promise<void> {
     );
   }
   console.log(`${cases.length} cases, ${errors} errors → ${file}`);
+  if (errors) process.exitCode = 1;
+}
+
+/**
+ * Track B: the chat API in this process with the real Claude model, on the demo shop synced by
+ * `pnpm demo:sync`. Reads the root .env (Track B keys), not evals/.env.
+ */
+async function runApi(): Promise<void> {
+  const choice = args.model ?? 'auto';
+  if (choice !== 'auto' && choice !== 'haiku' && choice !== 'sonnet') {
+    throw new Error('--model must be auto, haiku or sonnet');
+  }
+  const { createApiTarget, runnable } = await import('./runners/api.ts');
+  const env = parseEnv(readFileSync(new URL('../../.env', import.meta.url), 'utf8'));
+  const target = await createApiTarget(env, choice);
+  const shop = loadShop('demo');
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+  const runId = `${stamp}-api-${choice}`;
+  const file = `${RUNS}${runId}.jsonl`;
+  const all = casesFor('api');
+  for (const c of all) {
+    const why = runnable(c);
+    if (why) console.log(`skip ${c.id}: ${why}`);
+  }
+  const cases = all.filter((c) => !runnable(c));
+  writeFileSync(file, '');
+  let errors = 0;
+  let cost = 0;
+  try {
+    for (const [i, c] of cases.entries()) {
+      const r = await target.runCase(c, shop, runId);
+      if (r.error) errors++;
+      cost += r.usage.costUsd ?? 0;
+      writeFileSync(file, `${JSON.stringify(r)}\n`, { flag: 'a' });
+      const route = target
+        .lastReport()
+        ?.route.map((x) => `${x.model.replace('claude-', '')} (${x.reason})`);
+      console.log(
+        `${String(i + 1).padStart(2)}/${cases.length} ${c.id} ${r.error ? `ERROR ${r.error}` : `${r.usage.latencyMs} ms, ttft ${r.usage.ttftMs} ms, $${(r.usage.costUsd ?? 0).toFixed(5)}, ${route?.join(' → ')}`}`,
+      );
+    }
+  } finally {
+    await target.close();
+  }
+  console.log(`${cases.length} cases, ${errors} errors, $${cost.toFixed(4)} → ${file}`);
   if (errors) process.exitCode = 1;
 }
 

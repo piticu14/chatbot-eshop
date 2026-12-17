@@ -6,6 +6,7 @@ import {
   type SessionResponse,
 } from '@eshop-chat/contracts';
 import { type Database, newVisitorId } from '@eshop-chat/db';
+import type { SearchIndex } from '@eshop-chat/retrieval';
 import { type Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
@@ -23,6 +24,7 @@ import { ApiError, logError } from './errors.ts';
 import { createPushRoutes } from './push.ts';
 import type { RateLimiter } from './rate-limit.ts';
 import { readBody } from './read-body.ts';
+import { createShopTools } from './shop-tools.ts';
 import type { VisitorTokens } from './visitor-token.ts';
 
 export interface AppDependencies {
@@ -40,9 +42,18 @@ export interface AppDependencies {
   rateLimiter: RateLimiter;
   tokens: VisitorTokens;
   model: AnswerModel;
+  /** Needed by real models: the shop's search index (B-06). The fake model needs none. */
+  searchIndex?: SearchIndex | undefined;
 }
 
-export function createApp({ config, database, rateLimiter, tokens, model }: AppDependencies) {
+export function createApp({
+  config,
+  database,
+  rateLimiter,
+  tokens,
+  model,
+  searchIndex,
+}: AppDependencies) {
   const app = new Hono();
   const ipKey = (c: Context) => rateLimitKey(clientIp(c, config.TRUSTED_PROXY_HOPS));
 
@@ -122,9 +133,22 @@ export function createApp({ config, database, rateLimiter, tokens, model }: AppD
       conversationId,
       text,
     });
+    // Tools are bound to the tenant and site of the verified token, never to anything in the body.
+    const context = searchIndex && {
+      shop: started.shop,
+      shopperTurns: started.shopperTurns,
+      tools: createShopTools({
+        database,
+        index: searchIndex,
+        tenantId: visitor.tenantId,
+        siteId: visitor.siteId,
+        capabilities: started.capabilities,
+      }),
+    };
     return streamAnswer({
       model,
       started,
+      context,
       signal: c.req.raw.signal,
       save: (answer) => finishAnswer(database, visitor.tenantId, started.messageId, answer),
     });

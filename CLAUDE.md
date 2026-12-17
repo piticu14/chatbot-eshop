@@ -56,6 +56,7 @@ sending real data to external services, changing infrastructure, deleting files.
 - `pnpm demo`: demo shop with the widget on http://127.0.0.1:5173 (fake answers) · `pnpm e2e`: widget browser tests in Docker
 - `pnpm demo:sync`: loads the demo shop's products and pages through the real sync, then indexes them · `pnpm --filter worker source …`: data sources · `pnpm --filter api api-key <site key>`: push API key
 - `pnpm --filter worker index --site <key> [--rebuild]`: search index now · `pnpm --filter evals retrieval`: search recall@5 on the demo shop (Voyage, paid)
+- `pnpm evals run --target api [--model auto|haiku|sonnet]`: Track B answers on the demo shop (Claude + Voyage, paid; root `.env`, after `pnpm demo:sync`) · `ANSWER_MODEL=claude` in `.env` for real answers in `pnpm --filter api dev`
 - `pnpm --filter api keys`: fills empty visitor-token and encryption keys in `.env`
 - `docker compose -f infra/docker-compose.yml up -d --wait` (also needed by the `packages/db`, `packages/retrieval`, `api` and `worker` tests)
 - Database: `pnpm --filter @eshop-chat/db migrate` · `… seed` (demo shop) · `… generate --name=<change>` (after a schema change)

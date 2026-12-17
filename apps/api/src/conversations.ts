@@ -1,4 +1,12 @@
-import type { AnswerSource, ChatTurn } from '@eshop-chat/agent';
+import {
+  type AnswerReport,
+  type AnswerSource,
+  CAPABILITIES,
+  type Capability,
+  type ChatTurn,
+  type ShopProfile,
+  type SourceNote,
+} from '@eshop-chat/agent';
 import {
   type FeedbackRequest,
   type ProductCard,
@@ -19,10 +27,10 @@ import {
 import { ApiError } from './errors.ts';
 import type { Visitor } from './visitor-token.ts';
 
-/** Earlier messages given to the model. B-07 replaces this with a token budget. */
-const HISTORY_MESSAGES = 20;
+/** Earlier messages loaded; the agent trims them to its token budget (HISTORY_TOKEN_BUDGET). */
+const HISTORY_MESSAGES = 40;
 
-const { conversations, messages, sites, tenants } = schema;
+const { conversations, messages, sites, tenants, toolCalls } = schema;
 
 /**
  * Checks what may have changed since the token was issued: the shop may be suspended, or the origin
@@ -36,6 +44,7 @@ export async function requireSiteAccess(
   const [site] = await tx
     .select({
       allowedOrigins: sites.allowedOrigins,
+      capabilities: sites.capabilities,
       defaultLocale: sites.defaultLocale,
       settings: sites.settings,
       tenantName: tenants.name,
@@ -84,6 +93,10 @@ export interface StartedAnswer {
   conversationId: string;
   messageId: string;
   turns: ChatTurn[];
+  /** Shopper messages in the conversation so far, including this one (model routing). */
+  shopperTurns: number;
+  shop: ShopProfile;
+  capabilities: Capability[];
 }
 
 /** Stores the question and a pending answer, and returns the history for the model. */
@@ -142,17 +155,27 @@ export async function startAnswer(
         status: 'pending',
       },
     ]);
+    // Wrong settings must not take the chat down; the prompt then has no contact details.
+    const settings = SiteSettingsSchema.safeParse(site.settings).data;
     return {
       conversationId,
       messageId,
       turns: [...history, { role: 'user', text: input.text }],
+      shopperTurns: history.filter((t) => t.role === 'user').length + 1,
+      shop: {
+        name: site.tenantName,
+        ...(settings?.shopUrl ? { url: settings.shopUrl } : {}),
+        locale: site.defaultLocale,
+        contact: settings?.handover ?? {},
+      },
+      capabilities: CAPABILITIES.filter((c) => site.capabilities.includes(c)),
     };
   });
 }
 
 async function loadHistory(tx: TenantTx, conversationId: string): Promise<ChatTurn[]> {
   const rows = await tx
-    .select({ role: messages.role, text: messages.content })
+    .select({ role: messages.role, text: messages.content, sources: messages.sources })
     .from(messages)
     .where(
       and(
@@ -163,7 +186,37 @@ async function loadHistory(tx: TenantTx, conversationId: string): Promise<ChatTu
     )
     .orderBy(desc(messages.createdAt), desc(messages.id))
     .limit(HISTORY_MESSAGES);
-  return rows.reverse();
+  return rows.reverse().map(({ role, text, sources }) => {
+    const notes = role === 'assistant' ? sourceNotes(sources) : [];
+    return notes.length ? { role, text, sources: notes } : { role, text };
+  });
+}
+
+/** Stored `sources` back to notes; anything unexpected is skipped (older rows, manual edits). */
+function sourceNotes(sources: unknown[] | null): SourceNote[] {
+  const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
+  return (sources ?? []).flatMap((raw): SourceNote[] => {
+    if (typeof raw !== 'object' || raw === null) return [];
+    const s = raw as Record<string, unknown>;
+    const id = str(s.id);
+    const url = str(s.url);
+    if (!id || !url) return [];
+    if (s.kind === 'page') return [{ kind: 'page', id, url, title: str(s.title) ?? id }];
+    if (s.kind !== 'product') return [];
+    const name = str(s.name);
+    const price = str(s.price);
+    const availability = str(s.availability);
+    return [
+      {
+        kind: 'product',
+        id,
+        url,
+        ...(name ? { name } : {}),
+        ...(price ? { price } : {}),
+        ...(availability ? { availability } : {}),
+      },
+    ];
+  });
 }
 
 export interface FinishedAnswer {
@@ -175,6 +228,8 @@ export interface FinishedAnswer {
   latencyMs: number;
   ttftMs: number | null;
   errorCode: string | null;
+  /** Real models only: tokens, cost, routing, tool calls and post-check findings. */
+  report?: AnswerReport | undefined;
 }
 
 export async function finishAnswer(
@@ -183,23 +238,55 @@ export async function finishAnswer(
   messageId: string,
   answer: FinishedAnswer,
 ): Promise<void> {
-  await database.withTenant(tenantId, (tx) =>
-    tx
+  const { report } = answer;
+  await database.withTenant(tenantId, async (tx) => {
+    await tx
       .update(messages)
       .set({
         status: answer.status,
         content: answer.text,
-        sources: [
-          ...answer.products.map((p) => ({ kind: 'product', id: p.externalId, url: p.url })),
-          ...answer.sources.map((s) => ({ kind: 'page', ...s })),
-        ],
-        model: answer.model,
+        // With a report: the product keys, names and prices the answer showed (history notes).
+        sources: report?.sources.length
+          ? report.sources
+          : [
+              ...answer.products.map((p) => ({ kind: 'product', id: p.externalId, url: p.url })),
+              ...answer.sources.map((s) => ({ kind: 'page', ...s })),
+            ],
+        model: report?.model ?? answer.model,
         latencyMs: answer.latencyMs,
         ttftMs: answer.ttftMs,
         errorCode: answer.errorCode,
+        ...(report
+          ? {
+              inputTokens: report.usage.inputTokens,
+              cachedTokens: report.usage.cacheReadTokens,
+              outputTokens: report.usage.outputTokens,
+              costUsd: Number(report.costUsd.toFixed(6)),
+              inferenceGeo: report.inferenceGeo,
+              diagnostics: {
+                route: report.route,
+                toolRounds: report.toolRounds,
+                stopReason: report.stopReason,
+                cacheWriteTokens: report.usage.cacheWriteTokens,
+                unverifiedLinks: report.unverifiedLinks,
+              },
+            }
+          : {}),
       })
-      .where(eq(messages.id, messageId)),
-  );
+      .where(eq(messages.id, messageId));
+    if (report?.toolCalls.length) {
+      await tx.insert(toolCalls).values(
+        report.toolCalls.map((call) => ({
+          tenantId,
+          messageId,
+          tool: call.tool,
+          arguments: call.arguments,
+          status: call.status,
+          durationMs: call.durationMs,
+        })),
+      );
+    }
+  });
 }
 
 /** Stores thumbs up or down, only for an answer in one of this visitor's own conversations. */

@@ -14,6 +14,8 @@ export async function seedDemo(db: Db): Promise<void> {
     // The demo shop page and the widget dev server (apps/widget).
     allowedOrigins: ['http://127.0.0.1:5173', 'http://localhost:5173'],
     defaultLocale: 'cs',
+    // What the agent may look up (B-07). `orders` comes with B-10.
+    capabilities: ['products', 'pages'],
     settings: {
       handover: {
         email: 'info@demo-shop.example',
@@ -21,6 +23,7 @@ export async function seedDemo(db: Db): Promise<void> {
         openingHours: 'pondělí–pátek 8:00–16:00',
       },
       privacyUrl: 'http://127.0.0.1:5173/ochrana-osobnich-udaju',
+      shopUrl: 'http://127.0.0.1:5173/',
     },
   };
   await runWithTenant(db, DEMO_TENANT_ID, async (tx) => {

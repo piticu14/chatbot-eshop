@@ -26,10 +26,12 @@ export const PublicSiteSchema = z.strictObject({
 });
 export type PublicSite = z.infer<typeof PublicSiteSchema>;
 
-/** The part of `sites.settings` the API reads so far. Unknown keys belong to later steps (B-07, B-12). */
+/** The part of `sites.settings` the API reads so far. Unknown keys belong to later steps (B-12). */
 export const SiteSettingsSchema = z.object({
   handover: PublicSiteSchema.shape.handover.default({}),
   privacyUrl: HttpUrlSchema.optional(),
+  /** The shop's home page, for the assistant's prompt (B-07). */
+  shopUrl: HttpUrlSchema.optional(),
 });
 
 export const SessionResponseSchema = z.strictObject({

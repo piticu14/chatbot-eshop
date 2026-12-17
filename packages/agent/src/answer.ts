@@ -1,8 +1,23 @@
 import type { ProductCard } from '@eshop-chat/contracts';
+import type { ShopTools } from './shop-tools.ts';
+
+/** What an earlier answer was based on, kept as a short note in the history (Track A failure 3). */
+export type SourceNote =
+  | {
+      kind: 'product';
+      id: string;
+      url: string;
+      name?: string;
+      price?: string;
+      availability?: string;
+    }
+  | { kind: 'page'; id: string; url: string; title: string };
 
 export interface ChatTurn {
   role: 'user' | 'assistant';
   text: string;
+  /** Assistant turns: the products and pages the answer used. */
+  sources?: SourceNote[];
 }
 
 export interface AnswerSource {
@@ -16,11 +31,70 @@ export type AnswerPart =
   | { type: 'products'; products: ProductCard[] }
   | { type: 'source'; source: AnswerSource };
 
+/** Shop facts for the system prompt. From the site settings, never from the request body. */
+export interface ShopProfile {
+  name: string;
+  /** The shop's home page, when known. */
+  url?: string;
+  locale: string;
+  contact: {
+    email?: string | undefined;
+    phone?: string | undefined;
+    openingHours?: string | undefined;
+  };
+}
+
+/** Everything a real model needs besides the turns. The fake model ignores it. */
+export interface AnswerContext {
+  shop: ShopProfile;
+  /** Bound to the tenant and site of the verified visitor token. */
+  tools: ShopTools;
+  /** Shopper messages in the whole conversation, including the new one. */
+  shopperTurns: number;
+}
+
+export interface ToolCallRecord {
+  tool: string;
+  /** Redacted (no e-mails, phone numbers or long digit runs). */
+  arguments: Record<string, unknown>;
+  status: 'ok' | 'error';
+  durationMs: number;
+}
+
+export interface AnswerUsage {
+  /** Uncached input plus cache writes. */
+  inputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  outputTokens: number;
+}
+
+/** Measurements of one answer, reported once at the end, also when it was cancelled or failed. */
+export interface AnswerReport {
+  /** The model that wrote the final step. */
+  model: string;
+  /** Every model that ran, in order, with the reason for each switch. */
+  route: { model: string; reason: string }[];
+  usage: AnswerUsage;
+  costUsd: number;
+  inferenceGeo: string | null;
+  toolCalls: ToolCallRecord[];
+  toolRounds: number;
+  stopReason: string | null;
+  /** Links in the answer that came from no tool result (post-check). Recorded, not removed. */
+  unverifiedLinks: string[];
+  /** Products shown as cards, with what they cost at answer time (for the history note). */
+  sources: SourceNote[];
+}
+
 export interface AnswerRequest {
   /** Earlier turns plus the new question, oldest first. Loaded by the server, never sent by the browser. */
   turns: ChatTurn[];
   /** Aborts when the shopper stops or leaves. The model must stop promptly, to stop the cost. */
   signal: AbortSignal;
+  context?: AnswerContext;
+  /** Called once when the answer ends, however it ends. */
+  onReport?: (report: AnswerReport) => void;
 }
 
 export interface AnswerModel {

@@ -318,6 +318,10 @@ export const messages = pgTable(
     cachedTokens: integer('cached_tokens'),
     outputTokens: integer('output_tokens'),
     costUsd: numeric('cost_usd', { precision: 10, scale: 6, mode: 'number' }),
+    /** Where Claude ran the answer (`usage.inference_geo`, ADR 0004). */
+    inferenceGeo: text('inference_geo'),
+    /** Routing, tool rounds, stop reason and post-check findings of the answer (B-07). */
+    diagnostics: jsonb().$type<Record<string, unknown>>(),
     latencyMs: integer('latency_ms'),
     ttftMs: integer('ttft_ms'),
     status: text({ enum: MESSAGE_STATUSES }).notNull(),
