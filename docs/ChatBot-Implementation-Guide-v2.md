@@ -454,6 +454,14 @@ Repository layout (stack doc §5.3, extended):
 ### B-08 Guardrails, abuse protection and budgets
 - **Tasks:** per-tenant monthly budget with hard stop and 80% warning e-mail; per-visitor daily message limit; input length limit (e.g. 1,000 characters); max 5 tool calls per answer; overall timeout 45 s; Turnstile challenge when a visitor or IP exceeds a threshold; topic guard (polite refusal for off-topic use, such as homework or coding); PII redaction in logs.
 - **Done when:** tests cover budget exhaustion, tool-loop limit, timeout and Turnstile gating; a load test of 2× the expected peak for 15 minutes shows no budget overrun.
+- **Built 2026-12-17** (ADR 0009):
+  - **Budget:** `usage_daily` is written with every answer. A new answer starts only if the month's spend plus $0.05 for each running answer plus its own $0.05 fits the tenant's budget (`ASSUMPTION:` $10 default). Otherwise 503 `budget_exhausted`. Alerts at 80 % and 100 % go to the `budget_alerts` outbox; the e-mail follows in B-11/B-12. Optional platform cap per day (`GLOBAL_DAILY_COST_LIMIT_USD`).
+  - **Limits:** 5 tool calls per answer (parallel included); a per-answer cost ceiling that ends the tool loop early; `max_tokens` 1,500; 45 s per answer; 50 messages per visitor and 300 per IP a day; input 1,000 characters (B-03).
+  - **Turnstile:** on new sessions from an IP with more than 10 sessions an hour or 30 messages a day; without keys, 429. Rendered in the page's DOM as a slotted child of the widget host.
+  - **Topic guard:** the prompt rule plus six off-topic evaluation cases (q061–q066). **Redaction:** one `redact()` (`packages/contracts`) for logs and tool arguments. **Post-check:** product names linked to another product's page are recorded (`mismatchedLinks`).
+  - **Latency:** a status line while tools run (C), and a search on the question before the first model call (A1).
+  - **Load test:** `pnpm --filter api load-test`: 15 min at 10 answers/s, no budget overrun (`evals/reports/2026-12-17-b08-load-test.md`).
+  - **Evaluation** (`evals/reports/2026-12-17-b08-track-b.md`): 60/63 pass; first activity p95 32 ms; first answer word p50 2.1 s, p95 6.2 s: the §10.2 target of 2.5 s p95 is still missed (Sonnet answers); options are in the report.
 
 ### B-09 Evaluation automation
 - **Tasks:** `evals/runners/api.ts` runs the dataset against the API (per site/tenant), using the same scorer as Track A; LLM-as-judge (Haiku or Sonnet through the Batch API) for correctness and groundedness, deterministic checks for products, constraints, sources, refusals and leaks; Evalite or promptfoo for reports and model/prompt comparison.
@@ -635,11 +643,14 @@ The live documentation and recorded fixtures win. Update **this guide** (in `doc
 | `INDEX_CONCURRENCY` | worker | Sites indexed at the same time, default 2 (B-06) |
 | `SYNC_ALLOW_PRIVATE_HOSTS` | worker | Private `host:port` values that syncs may reach. Local only; must be empty in production |
 | `RATE_LIMIT_PUSH_PER_SITE`, `RATE_LIMIT_PUSH_PER_IP` | api | Push API requests per minute, 600 each |
-| `TURNSTILE_SECRET_KEY` | api | |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | api | Both or neither. Without them, an IP over the challenge thresholds gets 429 (B-08) |
+| `CHALLENGE_SESSIONS_PER_IP_HOUR`, `CHALLENGE_MESSAGES_PER_IP_DAY` | api | Turnstile thresholds, 10 and 30 (B-08) |
+| `RATE_LIMIT_MESSAGES_PER_VISITOR_DAY`, `RATE_LIMIT_MESSAGES_PER_IP_DAY` | api | Daily limits, 50 and 300 (B-08) |
+| `ANSWER_TIMEOUT_MS` | api | Whole answer, default 45,000 (B-08) |
 | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | dashboard, api | |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | api | B-14 |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST` | api, worker | Optional |
-| `DEFAULT_TENANT_MONTHLY_BUDGET_USD`, `GLOBAL_DAILY_COST_LIMIT_USD` | api | Budgets |
+| `DEFAULT_TENANT_MONTHLY_BUDGET_USD`, `ANSWER_MAX_COST_USD`, `GLOBAL_DAILY_COST_LIMIT_USD` | api | Budgets (B-08): $10 a month per tenant without its own, $0.05 per answer; empty platform cap = none |
 | `DIFY_API_URL`, `DIFY_DATASET_API_KEY`, `DIFY_APP_API_KEY` | prototype-dify | Track A only |
 
 ---

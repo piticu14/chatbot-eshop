@@ -9,7 +9,13 @@ export interface ScoredRun {
 }
 
 const pct = (r: Rate) => (r.of ? `${Math.round((r.ok / r.of) * 100)} % (${r.ok}/${r.of})` : '–');
-const ms = (x: number | null) => (x === null ? '–' : `${(x / 1000).toFixed(1)} s`);
+/** Missing (older runs) or empty: a dash. Under a second in milliseconds, so first activity is readable. */
+const ms = (x: number | null | undefined) =>
+  x === null || x === undefined || Number.isNaN(x)
+    ? '–'
+    : x < 1000
+      ? `${Math.round(x)} ms`
+      : `${(x / 1000).toFixed(1)} s`;
 const usd = (x: number | null, digits = 4) => (x === null ? '–' : `$${x.toFixed(digits)}`);
 
 function table(header: string[], rows: string[][]): string {

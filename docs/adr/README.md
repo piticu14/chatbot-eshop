@@ -15,6 +15,7 @@ the old one (or update the status line); do not silently rewrite history.
 | [0006](0006-delivery-and-operations-defaults.md) | Delivery and operations defaults | D-09 – D-14 | Accepted with assumptions |
 | [0007](0007-search-index.md) | Search index | B-06 | Accepted |
 | [0008](0008-agent-tools-and-routing.md) | Agent, tools and model routing | B-07 | Accepted |
+| [0009](0009-guardrails-budgets-and-latency.md) | Guardrails, budgets and first-answer latency | B-08, D-12 | Accepted with assumptions |
 
 ## Coverage of guide v2 §2
 
@@ -31,7 +32,7 @@ the old one (or update the status line); do not silently rewrite history.
 | D-09 Hosting | Open | 0006 (`ASSUMPTION:`) |
 | D-10 Quality owner | Decided 2026-12-14 | 0006 |
 | D-11 Pricing | Open, not blocking until B-14 | 0006 (`ASSUMPTION:`) |
-| D-12 Budget | Open | 0006 (`ASSUMPTION:`) |
+| D-12 Budget | Open | 0006, 0009 (`ASSUMPTION:` per-tenant and per-answer defaults) |
 | D-13 Platform order | Decided | 0006 |
 | D-14 Repository | Decided (default) | 0006 |
 
