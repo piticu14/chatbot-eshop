@@ -314,6 +314,9 @@ importers:
       '@eshop-chat/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@eshop-chat/retrieval':
+        specifier: workspace:*
+        version: link:../../packages/retrieval
       bullmq:
         specifier: 6.7.14
         version: 6.7.14(ioredis@6.1.1)(pg@8.23.1)
@@ -345,6 +348,12 @@ importers:
       '@eshop-chat/contracts':
         specifier: workspace:*
         version: link:../packages/contracts
+      '@eshop-chat/db':
+        specifier: workspace:*
+        version: link:../packages/db
+      '@eshop-chat/retrieval':
+        specifier: workspace:*
+        version: link:../packages/retrieval
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -457,6 +466,13 @@ importers:
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
 
   packages/retrieval:
+    dependencies:
+      '@eshop-chat/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@qdrant/js-client-rest':
+        specifier: 1.20.0
+        version: 1.20.0(typescript@7.0.2)
     devDependencies:
       '@types/node':
         specifier: 26.6.12
@@ -1121,6 +1137,16 @@ packages:
     resolution: {integrity: sha512-P+EWb/ZNUIcVi5ohPAEZaNk1udV7Q+aW+AuQ4P2QKKOrU90AGjBL4TV0zZKNTON7KkEX6i7OQJisgwIqfozbAw==}
     engines: {node: '>=20'}
     hasBin: true
+
+  '@qdrant/js-client-rest@1.20.0':
+    resolution: {integrity: sha512-NhvW4z3rbxYc1e+ksHci5hE8vNBpbi5YoB7z3dzaVcskM2el7O/exNg5fclAN+G5MXn/TRx2Rcie8YTXo2YQdg==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      typescript: '>=4.7'
+
+  '@qdrant/openapi-typescript-fetch@1.2.6':
+    resolution: {integrity: sha512-oQG/FejNpItrxRHoyctYvT3rwGZOnK4jr3JdppO/c78ktDvkWiPXPHNsrDf33K9sZdRb6PR7gi4noIapu5q4HA==}
+    engines: {node: '>=18.0.0', pnpm: '>=8'}
 
   '@quansync/fs@1.1.0':
     resolution: {integrity: sha512-qAPG/t3HqML1TlN7sY/pTbEjzFVAKsMjNNMGheyDosro+kT4iw2KCUoHcVdmliwWjorm4elZbgNQyU2eD97eDg==}
@@ -2275,6 +2301,10 @@ packages:
   undici-types@8.9.0:
     resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
+  undici@7.29.1:
+    resolution: {integrity: sha512-RYONW2MeafgYlkVOKYKkA/Ag7BmXqgIWCa8t1m0JcxrQg9pI9lEqRhAOruOBCbAohOa/gkCF+iPi9hrgvTzu6Q==}
+    engines: {node: '>=20.18.1'}
+
   verkit@0.5.0:
     resolution: {integrity: sha512-u4J1hr6Y+C/hit34GwL3eIcUf3wngT8TlYUjK7tk0jxydKLAq3sYvifjdTDA6U3KCKRcQCQDGf/srjxfZF3l7g==}
     engines: {node: '>=18.12.0'}
@@ -2741,6 +2771,14 @@ snapshots:
   '@playwright/test@1.66.0':
     dependencies:
       playwright: 1.66.0
+
+  '@qdrant/js-client-rest@1.20.0(typescript@7.0.2)':
+    dependencies:
+      '@qdrant/openapi-typescript-fetch': 1.2.6
+      typescript: 7.0.2
+      undici: 7.29.1
+
+  '@qdrant/openapi-typescript-fetch@1.2.6': {}
 
   '@quansync/fs@1.1.0':
     dependencies:
@@ -3607,6 +3645,8 @@ snapshots:
       quansync: 1.0.0
 
   undici-types@8.9.0: {}
+
+  undici@7.29.1: {}
 
   verkit@0.5.0: {}
 

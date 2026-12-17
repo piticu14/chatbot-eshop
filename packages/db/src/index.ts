@@ -20,8 +20,18 @@ export {
   type DueSource,
   type ResolvedApiKey,
   type ResolvedSite,
+  type UnindexedSite,
 } from './database.ts';
 export { ID_PREFIXES, type IdKind, newId, newVisitorId } from './ids.ts';
+export {
+  type IndexedVersion,
+  listUnindexedPages,
+  listUnindexedProducts,
+  markIndexed,
+  resetIndexState,
+  type UnindexedPage,
+  type UnindexedProduct,
+} from './indexing.ts';
 export * as schema from './schema.ts';
 export { createSecretBox, type SecretBox } from './secrets.ts';
 export type { TenantTx } from './tenant-scope.ts';

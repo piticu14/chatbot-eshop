@@ -66,7 +66,14 @@ describe('schema rules', () => {
        from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'`,
     );
     for (const row of rows) {
-      const resolvable = ['sites', 'tenants', 'data_sources', 'api_keys'].includes(row.relname);
+      const resolvable = [
+        'sites',
+        'tenants',
+        'data_sources',
+        'api_keys',
+        'products',
+        'pages',
+      ].includes(row.relname);
       expect(row).toMatchObject({
         relrowsecurity: true,
         relforcerowsecurity: true,
@@ -271,6 +278,26 @@ describe('resolveSite', () => {
        from pg_proc where proname = 'resolve_site'`,
     );
     expect(rows).toEqual([{ owner: 'chat_resolver', secret: false, open: false, member: false }]);
+  });
+
+  it('lets the index lookup read only IDs and indexed_at of catalogue items', async () => {
+    const { rows } = await owner.query(
+      `select t.table_name, array_agg(c.column_name::text order by c.column_name) as readable
+       from information_schema.columns t
+       join lateral (select t.column_name) c on
+         has_column_privilege('chat_resolver', t.table_name, t.column_name, 'select')
+       where t.table_schema = 'public' and t.table_name in ('products', 'pages')
+       group by t.table_name order by t.table_name`,
+    );
+    expect(rows).toEqual([
+      { table_name: 'pages', readable: ['indexed_at', 'site_id', 'tenant_id'] },
+      { table_name: 'products', readable: ['indexed_at', 'site_id', 'tenant_id'] },
+    ]);
+    const fn = await owner.query(
+      `select pg_get_userbyid(proowner) as owner, has_function_privilege('public', oid, 'execute') as open
+       from pg_proc where proname = 'list_unindexed_sites'`,
+    );
+    expect(fn.rows).toEqual([{ owner: 'chat_resolver', open: false }]);
   });
 });
 

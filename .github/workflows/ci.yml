@@ -28,7 +28,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
-      - run: docker compose -f infra/docker-compose.yml up -d --wait --wait-timeout 120 postgres redis
+      - run: docker compose -f infra/docker-compose.yml up -d --wait --wait-timeout 120 postgres redis qdrant
       - run: pnpm turbo run build test typecheck --filter='!prototype-dify'
 
   widget-browsers:

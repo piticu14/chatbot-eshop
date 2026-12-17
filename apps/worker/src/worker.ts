@@ -1,12 +1,14 @@
 import type { Database } from '@eshop-chat/db';
 import { type Job, Queue, Worker } from 'bullmq';
 import type { Redis } from 'ioredis';
+import type { IndexRequest, IndexSummary } from './indexing.ts';
 import { logError } from './log.ts';
 import type { SyncRequest, SyncSummary } from './sync.ts';
 
 /**
- * Two queues: `scan` looks once a minute for due sources, `sync` runs them. The plan lives in
- * Postgres (`next_sync_at`), so losing Redis loses nothing.
+ * Three queues: `scan` looks once a minute for due sources and for sites with items waiting for the
+ * search index; `sync` and `index` do the work. The plan lives in Postgres (`next_sync_at`,
+ * `indexed_at`), so losing Redis loses nothing.
  */
 const ATTEMPTS = 3;
 const SCAN_LIMIT = 500;
@@ -16,11 +18,18 @@ interface SyncJob {
   sourceId: string;
 }
 
+interface IndexJob {
+  tenantId: string;
+  siteId: string;
+}
+
 export interface WorkerOptions {
   redis: Redis;
-  database: Pick<Database, 'listDueSources'>;
+  database: Pick<Database, 'listDueSources' | 'listUnindexedSites'>;
   sync: (request: SyncRequest) => Promise<SyncSummary | undefined>;
+  index: (request: IndexRequest) => Promise<IndexSummary>;
   concurrency: number;
+  indexConcurrency?: number;
   /** Aborted by `close()`, so a long crawl does not delay a restart. */
   shutdown: AbortController;
   scanEveryMs?: number;
@@ -29,10 +38,17 @@ export interface WorkerOptions {
 }
 
 export async function startWorker(options: WorkerOptions) {
-  const { database, sync, shutdown } = options;
+  const { database, sync, index, shutdown } = options;
   const common = { connection: options.redis, prefix: options.prefix ?? 'jobs' };
   const scans = new Queue('scan', common);
   const syncs = new Queue<SyncJob>('sync', common);
+  const indexes = new Queue<IndexJob>('index', common);
+  const retry = {
+    attempts: ATTEMPTS,
+    backoff: { type: 'exponential', delay: options.retryDelayMs ?? 60_000 },
+    removeOnComplete: true,
+    removeOnFail: true,
+  } as const;
 
   const scan = async () => {
     const due = await database.listDueSources(SCAN_LIMIT);
@@ -43,11 +59,17 @@ export async function startWorker(options: WorkerOptions) {
         opts: {
           // A source that is waiting, running or about to be retried is not queued twice.
           jobId: data.sourceId,
-          attempts: ATTEMPTS,
-          backoff: { type: 'exponential', delay: options.retryDelayMs ?? 60_000 },
-          removeOnComplete: true,
-          removeOnFail: true,
+          ...retry,
         },
+      })),
+    );
+    // Push API writes and finished syncs leave `indexed_at` NULL; they are indexed within a minute.
+    const waiting = await database.listUnindexedSites(SCAN_LIMIT);
+    await indexes.addBulk(
+      waiting.map((data) => ({
+        name: 'index',
+        data,
+        opts: { jobId: `index-${data.siteId}`, ...retry },
       })),
     );
   };
@@ -59,12 +81,23 @@ export async function startWorker(options: WorkerOptions) {
     });
     if (summary) console.log(`sync ${job.data.sourceId}: ${JSON.stringify(summary)}`);
   };
+  const runIndex = async (job: Job<IndexJob>) => {
+    const summary = await index({ ...job.data, signal: shutdown.signal });
+    if (summary.indexed + summary.removed > 0) {
+      console.log(`index ${job.data.siteId}: ${JSON.stringify(summary)}`);
+    }
+  };
 
   const workers = [
     new Worker('scan', scan, common),
     new Worker<SyncJob>('sync', runSync, {
       ...common,
       concurrency: options.concurrency,
+      lockDuration: 120_000,
+    }),
+    new Worker<IndexJob>('index', runIndex, {
+      ...common,
+      concurrency: options.indexConcurrency ?? 2,
       lockDuration: 120_000,
     }),
   ];
@@ -74,7 +107,8 @@ export async function startWorker(options: WorkerOptions) {
       logError(`Job ${worker.name} ${job?.id ?? ''} (attempt ${job?.attemptsMade ?? '?'})`, error),
     );
   }
-  for (const queue of [scans, syncs]) queue.on('error', (e) => logError(`Queue ${queue.name}`, e));
+  for (const queue of [scans, syncs, indexes])
+    queue.on('error', (e) => logError(`Queue ${queue.name}`, e));
   await scans.upsertJobScheduler(
     'scan-due-sources',
     { every: options.scanEveryMs ?? 60_000 },
@@ -85,7 +119,7 @@ export async function startWorker(options: WorkerOptions) {
     async close() {
       shutdown.abort(new Error('The worker is shutting down'));
       await Promise.all(workers.map((w) => w.close()));
-      await Promise.all([scans.close(), syncs.close()]);
+      await Promise.all([scans.close(), syncs.close(), indexes.close()]);
     },
   };
 }

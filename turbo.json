@@ -28,6 +28,10 @@
       "dependsOn": ["transit"],
       "cache": false
     },
+    "@eshop-chat/retrieval#test": {
+      "dependsOn": ["transit"],
+      "cache": false
+    },
     "api#test": {
       "dependsOn": ["transit"],
       "cache": false

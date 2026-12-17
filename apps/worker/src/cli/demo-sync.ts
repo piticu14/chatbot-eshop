@@ -2,11 +2,15 @@ import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { and, eq, schema } from '@eshop-chat/db';
+import { indexSite } from '../indexing.ts';
 import { addSource } from '../sources.ts';
 import { syncSource } from '../sync.ts';
-import { describeSummary, openTools } from './setup.ts';
+import { describeIndexSummary, describeSummary, openTools } from './setup.ts';
 
-/** `pnpm demo:sync`: loads the demo shop's feed and pages, through the same code as a real shop. */
+/**
+ * `pnpm demo:sync`: loads the demo shop's feed and pages through the same code as a real shop, then
+ * updates its search index (B-06).
+ */
 const SHOP = 'http://127.0.0.1:5173';
 const SITE_KEY = 'pk_live_demo_local';
 const SOURCES = [
@@ -65,6 +69,15 @@ try {
     );
     console.log(`${label}: ${summary ? describeSummary(summary) : 'the demo shop is not active'}`);
   }
+  const { index, fake } = tools.retrieval();
+  await index.ensureCollection();
+  const indexed = await indexSite(
+    { database: tools.database, index },
+    { tenantId: site.tenantId, siteId: site.siteId, signal: tools.stop.signal },
+  );
+  console.log(
+    `Search index${fake ? ' (fake embedder: VOYAGE_API_KEY is empty)' : ''}: ${describeIndexSummary(indexed)}`,
+  );
 } finally {
   await tools.close();
   server?.kill();

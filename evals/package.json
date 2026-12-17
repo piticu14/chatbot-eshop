@@ -10,7 +10,8 @@
     "dataset:build": "node src/dataset/build.ts",
     "validate": "node src/validate.ts",
     "test": "node --test \"src/**/*.test.ts\"",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "retrieval": "node --env-file-if-exists=../.env src/retrieval/cli.ts"
   },
   "devDependencies": {
     "@types/node": "26.6.12",
@@ -19,6 +20,8 @@
   "dependencies": {
     "@anthropic-ai/sdk": "1.20.0",
     "@eshop-chat/contracts": "workspace:*",
+    "@eshop-chat/db": "workspace:*",
+    "@eshop-chat/retrieval": "workspace:*",
     "zod": "4.6.7"
   }
 }

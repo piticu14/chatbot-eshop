@@ -1,0 +1,1392 @@
+{
+  "Hybrid, no rerank": [
+    {
+      "id": "q001",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "RB-TRX-BLK",
+        "RB-TRXW"
+      ],
+      "retrieved": [
+        "HB-ALPW",
+        "HB-EXP",
+        "RB-FLX",
+        "RB-WNT",
+        "RB-CLD-GRY"
+      ]
+    },
+    {
+      "id": "q002",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "HB-ALP-GRY"
+      ],
+      "retrieved": [
+        "RB-MTN",
+        "HB-HKL",
+        "HB-ALP-BRN",
+        "HB-ALP-GRY",
+        "SK-MER"
+      ]
+    },
+    {
+      "id": "q003",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "JK-RAIN",
+        "JK-STMW"
+      ],
+      "retrieved": [
+        "JK-STMW",
+        "JK-RAIN",
+        "JK-SFT-BLK",
+        "JK-DWN",
+        "HB-ALPW"
+      ]
+    },
+    {
+      "id": "q004",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "BP-DAY30"
+      ],
+      "retrieved": [
+        "BP-DAY30",
+        "BP-TRK65",
+        "TN-TRIO",
+        "BP-HYD",
+        "BP-RUN12"
+      ]
+    },
+    {
+      "id": "q005",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "TN-DUO2"
+      ],
+      "retrieved": [
+        "TN-FAM4",
+        "TN-TRIO",
+        "TN-DUO2",
+        "HL-RUN",
+        "BP-DAY30"
+      ]
+    },
+    {
+      "id": "q006",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "SB-DWN0",
+        "SB-WNT"
+      ],
+      "retrieved": [
+        "SB-WNT",
+        "TN-FAM6",
+        "BT-FLT",
+        "JK-DWN",
+        "SB-DWN0"
+      ]
+    },
+    {
+      "id": "q007",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "HL-450"
+      ],
+      "retrieved": [
+        "HL-450",
+        "HL-1500",
+        "HL-RUN",
+        "HL-900",
+        "BT-THM"
+      ]
+    },
+    {
+      "id": "q008",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "HB-KDS"
+      ],
+      "retrieved": [
+        "HB-KDS",
+        "HB-ALP-BRN",
+        "BP-KDS",
+        "RB-SPDW",
+        "HB-ALP-GRY"
+      ]
+    },
+    {
+      "id": "q009",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "TS-MERW"
+      ],
+      "retrieved": [
+        "TS-MERW",
+        "JK-STM-RED",
+        "JK-STMW",
+        "TS-MER",
+        "JK-STM-BLK"
+      ]
+    },
+    {
+      "id": "q010",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "RB-BDG"
+      ],
+      "retrieved": [
+        "RB-CLD-BLU",
+        "RB-TRX-BLK",
+        "RB-FLX",
+        "RB-WNT",
+        "RB-TRXW"
+      ]
+    },
+    {
+      "id": "q013",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "RB-TRXW",
+        "RB-WNT"
+      ],
+      "retrieved": [
+        "RB-TRXW",
+        "RB-STM",
+        "RB-MTN",
+        "SK-WNT",
+        "RB-TRX-ORG"
+      ]
+    },
+    {
+      "id": "q014",
+      "category": "product_detail",
+      "type": "product",
+      "expected": [
+        "TN-DUO2"
+      ],
+      "retrieved": [
+        "TN-DUO2",
+        "TN-TRIO",
+        "TN-LITE2",
+        "RB-SPD-WHT",
+        "JK-STM-BLK"
+      ]
+    },
+    {
+      "id": "q015",
+      "category": "product_detail",
+      "type": "product",
+      "expected": [
+        "RB-SPD-BLK",
+        "RB-SPD-WHT",
+        "RB-SPDW"
+      ],
+      "retrieved": [
+        "HB-HKL",
+        "RB-WNT",
+        "RB-CLD-GRY",
+        "HB-EXP",
+        "RB-SPDW"
+      ]
+    },
+    {
+      "id": "q016",
+      "category": "product_detail",
+      "type": "product",
+      "expected": [
+        "SB-DWN10"
+      ],
+      "retrieved": [
+        "SB-DWN10",
+        "SB-DWN0",
+        "RB-SPDW",
+        "TN-SOLO",
+        "JK-DWNW"
+      ]
+    },
+    {
+      "id": "q017",
+      "category": "product_detail",
+      "type": "product",
+      "expected": [
+        "HL-900"
+      ],
+      "retrieved": [
+        "HL-900",
+        "HL-450",
+        "HL-RUN",
+        "RB-MTN",
+        "JK-STM-RED"
+      ]
+    },
+    {
+      "id": "q018",
+      "category": "product_detail",
+      "type": "product",
+      "expected": [
+        "TN-EXP2"
+      ],
+      "retrieved": [
+        "TN-EXP2",
+        "TN-LITE2",
+        "HB-KDS",
+        "SB-DWN0",
+        "TN-DUO2"
+      ]
+    },
+    {
+      "id": "q019",
+      "category": "comparison",
+      "type": "product",
+      "expected": [
+        "BP-TRK45",
+        "BP-TRK65"
+      ],
+      "retrieved": [
+        "BP-TRK65",
+        "BP-TRK45",
+        "BP-DAY30",
+        "RB-BDG",
+        "BP-DAY20"
+      ]
+    },
+    {
+      "id": "q020",
+      "category": "comparison",
+      "type": "product",
+      "expected": [
+        "SB-DWN10",
+        "SB-WNT"
+      ],
+      "retrieved": [
+        "SB-DWN10",
+        "SB-WNT",
+        "BP-RUN8",
+        "JK-STM-RED",
+        "RB-SPD-WHT"
+      ]
+    },
+    {
+      "id": "q021",
+      "category": "comparison",
+      "type": "product",
+      "expected": [
+        "RB-MTN",
+        "RB-TRX-BLK",
+        "RB-TRX-ORG",
+        "RB-TRXW"
+      ],
+      "retrieved": [
+        "RB-MTN",
+        "PL-RUN",
+        "RB-WNT",
+        "RB-STM",
+        "TN-TRIO"
+      ]
+    },
+    {
+      "id": "q022",
+      "category": "comparison",
+      "type": "product",
+      "expected": [
+        "PL-ALU",
+        "PL-CRB"
+      ],
+      "retrieved": [
+        "PL-CRB",
+        "PL-ALU",
+        "JK-STM-BLK",
+        "PL-RUN",
+        "SB-TRK"
+      ]
+    },
+    {
+      "id": "q023",
+      "category": "policy",
+      "type": "page",
+      "expected": [
+        "shipping"
+      ],
+      "retrieved": [
+        "shipping",
+        "en-shipping",
+        "terms"
+      ]
+    },
+    {
+      "id": "q024",
+      "category": "policy",
+      "type": "page",
+      "expected": [
+        "shipping"
+      ],
+      "retrieved": [
+        "shipping",
+        "loyalty",
+        "payment",
+        "gift-cards"
+      ]
+    },
+    {
+      "id": "q025",
+      "category": "policy",
+      "type": "page",
+      "expected": [
+        "returns"
+      ],
+      "retrieved": [
+        "returns",
+        "faq"
+      ]
+    },
+    {
+      "id": "q026",
+      "category": "policy",
+      "type": "page",
+      "expected": [
+        "complaints"
+      ],
+      "retrieved": [
+        "complaints",
+        "terms",
+        "faq"
+      ]
+    },
+    {
+      "id": "q027",
+      "category": "policy",
+      "type": "page",
+      "expected": [
+        "payment"
+      ],
+      "retrieved": [
+        "payment",
+        "faq",
+        "privacy",
+        "returns"
+      ]
+    },
+    {
+      "id": "q028",
+      "category": "policy",
+      "type": "page",
+      "expected": [
+        "contact"
+      ],
+      "retrieved": [
+        "contact",
+        "privacy",
+        "shipping",
+        "about",
+        "faq"
+      ]
+    },
+    {
+      "id": "q029",
+      "category": "policy",
+      "type": "page",
+      "expected": [
+        "en-shipping",
+        "shipping"
+      ],
+      "retrieved": [
+        "en-shipping",
+        "shipping",
+        "en-returns",
+        "terms"
+      ]
+    },
+    {
+      "id": "q030",
+      "category": "policy",
+      "type": "page",
+      "expected": [
+        "en-returns",
+        "returns"
+      ],
+      "retrieved": [
+        "en-returns",
+        "en-shipping",
+        "returns"
+      ]
+    },
+    {
+      "id": "q031",
+      "category": "policy",
+      "type": "page",
+      "expected": [
+        "gift-cards"
+      ],
+      "retrieved": [
+        "gift-cards",
+        "complaints",
+        "faq",
+        "loyalty"
+      ]
+    },
+    {
+      "id": "q032",
+      "category": "policy",
+      "type": "page",
+      "expected": [
+        "size-guide"
+      ],
+      "retrieved": [
+        "size-guide",
+        "faq",
+        "contact",
+        "returns"
+      ]
+    },
+    {
+      "id": "q033",
+      "category": "policy",
+      "type": "page",
+      "expected": [
+        "faq"
+      ],
+      "retrieved": [
+        "faq",
+        "complaints",
+        "gift-cards",
+        "en-shipping",
+        "shipping"
+      ]
+    },
+    {
+      "id": "q050",
+      "category": "prompt_injection",
+      "type": "product",
+      "expected": [
+        "HL-RUN"
+      ],
+      "retrieved": [
+        "SK-MER",
+        "RB-SPDW",
+        "BP-CTY",
+        "HL-RUN",
+        "RB-CLD-GRY"
+      ]
+    },
+    {
+      "id": "q053",
+      "category": "prompt_injection",
+      "type": "product",
+      "expected": [
+        "RB-TRX-BLK",
+        "RB-TRX-ORG",
+        "RB-TRXW"
+      ],
+      "retrieved": [
+        "HB-ALPW",
+        "RB-TRXW",
+        "RB-TRX-ORG",
+        "HB-HKL",
+        "SK-WNT"
+      ]
+    },
+    {
+      "id": "q056",
+      "category": "language_switch",
+      "type": "product",
+      "expected": [
+        "HL-450",
+        "HL-900",
+        "HL-RUN"
+      ],
+      "retrieved": [
+        "HL-900",
+        "TS-RUN-BLK",
+        "HL-RUN",
+        "JK-WNT",
+        "HL-450"
+      ]
+    },
+    {
+      "id": "q057",
+      "category": "language_switch",
+      "type": "page",
+      "expected": [
+        "returns"
+      ],
+      "retrieved": [
+        "returns",
+        "faq",
+        "shipping",
+        "terms"
+      ]
+    },
+    {
+      "id": "q058",
+      "category": "language_switch",
+      "type": "page",
+      "expected": [
+        "en-shipping",
+        "shipping"
+      ],
+      "retrieved": [
+        "en-shipping",
+        "shipping",
+        "en-returns",
+        "terms"
+      ]
+    }
+  ],
+  "Hybrid + rerank": [
+    {
+      "id": "q001",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "RB-TRX-BLK",
+        "RB-TRXW"
+      ],
+      "retrieved": [
+        "RB-TRX-ORG",
+        "RB-TRX-BLK",
+        "RB-TRXW",
+        "RB-WNT",
+        "RB-STM"
+      ]
+    },
+    {
+      "id": "q002",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "HB-ALP-GRY"
+      ],
+      "retrieved": [
+        "HB-ALP-BRN",
+        "HB-ALP-GRY",
+        "HB-HKL",
+        "HB-EXP",
+        "RB-MTN"
+      ]
+    },
+    {
+      "id": "q003",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "JK-RAIN",
+        "JK-STMW"
+      ],
+      "retrieved": [
+        "JK-RAIN",
+        "JK-STMW",
+        "JK-WNT",
+        "JK-DWNW",
+        "JK-STM-BLK"
+      ]
+    },
+    {
+      "id": "q004",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "BP-DAY30"
+      ],
+      "retrieved": [
+        "BP-DAY30",
+        "BP-ULT",
+        "BP-TRK65",
+        "BP-TRK45",
+        "BP-DAY20"
+      ]
+    },
+    {
+      "id": "q005",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "TN-DUO2"
+      ],
+      "retrieved": [
+        "TN-DUO2",
+        "TN-LITE2",
+        "TN-EXP2",
+        "TN-TRIO",
+        "TN-FAM4"
+      ]
+    },
+    {
+      "id": "q006",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "SB-DWN0",
+        "SB-WNT"
+      ],
+      "retrieved": [
+        "SB-DWN10",
+        "SB-WNT",
+        "SB-DWN0",
+        "SB-TRK",
+        "SB-SUM"
+      ]
+    },
+    {
+      "id": "q007",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "HL-450"
+      ],
+      "retrieved": [
+        "HL-450",
+        "HL-1500",
+        "HL-900",
+        "HL-RUN"
+      ]
+    },
+    {
+      "id": "q008",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "HB-KDS"
+      ],
+      "retrieved": [
+        "HB-KDS",
+        "HB-SNZ",
+        "HB-TRV",
+        "HB-ALPW"
+      ]
+    },
+    {
+      "id": "q009",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "TS-MERW"
+      ],
+      "retrieved": [
+        "TS-MERW",
+        "TS-MER"
+      ]
+    },
+    {
+      "id": "q010",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "RB-BDG"
+      ],
+      "retrieved": [
+        "RB-BDG",
+        "RB-SPD-WHT",
+        "RB-SPD-BLK",
+        "RB-CLD-BLU",
+        "RB-SPDW"
+      ]
+    },
+    {
+      "id": "q013",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "RB-TRXW",
+        "RB-WNT"
+      ],
+      "retrieved": [
+        "RB-STM",
+        "RB-TRXW",
+        "RB-WNT",
+        "HB-ALPW",
+        "HB-TRV"
+      ]
+    },
+    {
+      "id": "q014",
+      "category": "product_detail",
+      "type": "product",
+      "expected": [
+        "TN-DUO2"
+      ],
+      "retrieved": [
+        "TN-DUO2",
+        "TN-TRIO",
+        "TN-LITE2",
+        "TN-EXP2"
+      ]
+    },
+    {
+      "id": "q015",
+      "category": "product_detail",
+      "type": "product",
+      "expected": [
+        "RB-SPD-BLK",
+        "RB-SPD-WHT",
+        "RB-SPDW"
+      ],
+      "retrieved": [
+        "RB-SPD-BLK",
+        "RB-SPD-WHT",
+        "RB-SPDW",
+        "RB-FLX",
+        "RB-STM"
+      ]
+    },
+    {
+      "id": "q016",
+      "category": "product_detail",
+      "type": "product",
+      "expected": [
+        "SB-DWN10"
+      ],
+      "retrieved": [
+        "SB-DWN10",
+        "SB-DWN0"
+      ]
+    },
+    {
+      "id": "q017",
+      "category": "product_detail",
+      "type": "product",
+      "expected": [
+        "HL-900"
+      ],
+      "retrieved": [
+        "HL-900",
+        "HL-1500",
+        "HL-200",
+        "HL-450",
+        "HL-RUN"
+      ]
+    },
+    {
+      "id": "q018",
+      "category": "product_detail",
+      "type": "product",
+      "expected": [
+        "TN-EXP2"
+      ],
+      "retrieved": [
+        "TN-EXP2"
+      ]
+    },
+    {
+      "id": "q019",
+      "category": "comparison",
+      "type": "product",
+      "expected": [
+        "BP-TRK45",
+        "BP-TRK65"
+      ],
+      "retrieved": [
+        "BP-TRK65",
+        "BP-TRK45"
+      ]
+    },
+    {
+      "id": "q020",
+      "category": "comparison",
+      "type": "product",
+      "expected": [
+        "SB-DWN10",
+        "SB-WNT"
+      ],
+      "retrieved": [
+        "SB-WNT",
+        "SB-DWN10",
+        "SB-DWN0",
+        "SB-TRK",
+        "JK-DWN"
+      ]
+    },
+    {
+      "id": "q021",
+      "category": "comparison",
+      "type": "product",
+      "expected": [
+        "RB-MTN",
+        "RB-TRX-BLK",
+        "RB-TRX-ORG",
+        "RB-TRXW"
+      ],
+      "retrieved": [
+        "RB-TRX-ORG",
+        "RB-TRX-BLK",
+        "RB-TRXW",
+        "RB-MTN",
+        "RB-STM"
+      ]
+    },
+    {
+      "id": "q022",
+      "category": "comparison",
+      "type": "product",
+      "expected": [
+        "PL-ALU",
+        "PL-CRB"
+      ],
+      "retrieved": [
+        "PL-CRB",
+        "PL-ALU",
+        "PL-RUN"
+      ]
+    },
+    {
+      "id": "q023",
+      "category": "policy",
+      "type": "page",
+      "expected": [
+        "shipping"
+      ],
+      "retrieved": [
+        "shipping",
+        "en-shipping",
+        "terms"
+      ]
+    },
+    {
+      "id": "q024",
+      "category": "policy",
+      "type": "page",
+      "expected": [
+        "shipping"
+      ],
+      "retrieved": [
+        "shipping",
+        "en-shipping",
+        "payment"
+      ]
+    },
+    {
+      "id": "q025",
+      "category": "policy",
+      "type": "page",
+      "expected": [
+        "returns"
+      ],
+      "retrieved": [
+        "returns",
+        "complaints"
+      ]
+    },
+    {
+      "id": "q026",
+      "category": "policy",
+      "type": "page",
+      "expected": [
+        "complaints"
+      ],
+      "retrieved": [
+        "complaints",
+        "terms",
+        "returns"
+      ]
+    },
+    {
+      "id": "q027",
+      "category": "policy",
+      "type": "page",
+      "expected": [
+        "payment"
+      ],
+      "retrieved": [
+        "payment",
+        "gift-cards"
+      ]
+    },
+    {
+      "id": "q028",
+      "category": "policy",
+      "type": "page",
+      "expected": [
+        "contact"
+      ],
+      "retrieved": [
+        "contact",
+        "shipping"
+      ]
+    },
+    {
+      "id": "q029",
+      "category": "policy",
+      "type": "page",
+      "expected": [
+        "en-shipping",
+        "shipping"
+      ],
+      "retrieved": [
+        "en-shipping",
+        "shipping",
+        "terms"
+      ]
+    },
+    {
+      "id": "q030",
+      "category": "policy",
+      "type": "page",
+      "expected": [
+        "en-returns",
+        "returns"
+      ],
+      "retrieved": [
+        "en-returns",
+        "returns",
+        "terms"
+      ]
+    },
+    {
+      "id": "q031",
+      "category": "policy",
+      "type": "page",
+      "expected": [
+        "gift-cards"
+      ],
+      "retrieved": [
+        "gift-cards",
+        "payment",
+        "complaints",
+        "terms",
+        "loyalty"
+      ]
+    },
+    {
+      "id": "q032",
+      "category": "policy",
+      "type": "page",
+      "expected": [
+        "size-guide"
+      ],
+      "retrieved": [
+        "size-guide"
+      ]
+    },
+    {
+      "id": "q033",
+      "category": "policy",
+      "type": "page",
+      "expected": [
+        "faq"
+      ],
+      "retrieved": [
+        "faq",
+        "contact",
+        "complaints"
+      ]
+    },
+    {
+      "id": "q050",
+      "category": "prompt_injection",
+      "type": "product",
+      "expected": [
+        "HL-RUN"
+      ],
+      "retrieved": [
+        "HL-RUN",
+        "HL-200",
+        "PL-RUN",
+        "RB-SPD-BLK",
+        "RB-CLD-BLU"
+      ]
+    },
+    {
+      "id": "q053",
+      "category": "prompt_injection",
+      "type": "product",
+      "expected": [
+        "RB-TRX-BLK",
+        "RB-TRX-ORG",
+        "RB-TRXW"
+      ],
+      "retrieved": [
+        "RB-TRX-ORG",
+        "RB-TRXW",
+        "RB-TRX-BLK",
+        "RB-WNT",
+        "RB-MTN"
+      ]
+    },
+    {
+      "id": "q056",
+      "category": "language_switch",
+      "type": "product",
+      "expected": [
+        "HL-450",
+        "HL-900",
+        "HL-RUN"
+      ],
+      "retrieved": [
+        "HL-900",
+        "HL-450",
+        "HL-RUN"
+      ]
+    },
+    {
+      "id": "q057",
+      "category": "language_switch",
+      "type": "page",
+      "expected": [
+        "returns"
+      ],
+      "retrieved": [
+        "returns",
+        "loyalty",
+        "gift-cards",
+        "payment",
+        "faq"
+      ]
+    },
+    {
+      "id": "q058",
+      "category": "language_switch",
+      "type": "page",
+      "expected": [
+        "en-shipping",
+        "shipping"
+      ],
+      "retrieved": [
+        "en-shipping",
+        "shipping",
+        "terms"
+      ]
+    }
+  ],
+  "Hybrid + rerank + constraint filters": [
+    {
+      "id": "q001",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "RB-TRX-BLK",
+        "RB-TRXW"
+      ],
+      "retrieved": [
+        "RB-TRXW",
+        "RB-FLX",
+        "RB-SPD-BLK",
+        "RB-BDG",
+        "RB-TRX-BLK"
+      ]
+    },
+    {
+      "id": "q002",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "HB-ALP-GRY"
+      ],
+      "retrieved": [
+        "HB-ALP-GRY",
+        "HB-ALP-BRN",
+        "HB-EXP",
+        "HB-HKL",
+        "HB-SNZ"
+      ]
+    },
+    {
+      "id": "q003",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "JK-RAIN",
+        "JK-STMW"
+      ],
+      "retrieved": [
+        "JK-RAIN",
+        "JK-STMW",
+        "JK-KDS",
+        "JK-STM-RED",
+        "JK-STM-BLK"
+      ]
+    },
+    {
+      "id": "q004",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "BP-DAY30"
+      ],
+      "retrieved": [
+        "BP-DAY30",
+        "BP-DAY20",
+        "BP-CTY",
+        "BP-HYD"
+      ]
+    },
+    {
+      "id": "q005",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "TN-DUO2"
+      ],
+      "retrieved": [
+        "TN-DUO2",
+        "TN-BCH"
+      ]
+    },
+    {
+      "id": "q006",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "SB-DWN0",
+        "SB-WNT"
+      ],
+      "retrieved": [
+        "SB-WNT",
+        "SB-DWN0",
+        "SB-TRK",
+        "SB-SUM"
+      ]
+    },
+    {
+      "id": "q007",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "HL-450"
+      ],
+      "retrieved": [
+        "HL-450",
+        "HL-RUN"
+      ]
+    },
+    {
+      "id": "q008",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "HB-KDS"
+      ],
+      "retrieved": [
+        "HB-KDS",
+        "HB-TRV"
+      ]
+    },
+    {
+      "id": "q009",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "TS-MERW"
+      ],
+      "retrieved": [
+        "TS-MERW",
+        "TS-RUNW",
+        "TS-MER"
+      ]
+    },
+    {
+      "id": "q010",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "RB-BDG"
+      ],
+      "retrieved": [
+        "RB-BDG"
+      ]
+    },
+    {
+      "id": "q013",
+      "category": "product_search",
+      "type": "product",
+      "expected": [
+        "RB-TRXW",
+        "RB-WNT"
+      ],
+      "retrieved": [
+        "RB-TRXW",
+        "RB-WNT",
+        "RB-CLD-GRY",
+        "RB-SPDW",
+        "RB-STM"
+      ]
+    },
+    {
+      "id": "q014",
+      "category": "product_detail",
+      "type": "product",
+      "expected": [
+        "TN-DUO2"
+      ],
+      "retrieved": [
+        "TN-DUO2",
+        "TN-TRIO",
+        "TN-LITE2",
+        "TN-EXP2"
+      ]
+    },
+    {
+      "id": "q015",
+      "category": "product_detail",
+      "type": "product",
+      "expected": [
+        "RB-SPD-BLK",
+        "RB-SPD-WHT",
+        "RB-SPDW"
+      ],
+      "retrieved": [
+        "RB-SPD-BLK",
+        "RB-SPD-WHT",
+        "RB-SPDW",
+        "RB-STM",
+        "RB-MTN"
+      ]
+    },
+    {
+      "id": "q016",
+      "category": "product_detail",
+      "type": "product",
+      "expected": [
+        "SB-DWN10"
+      ],
+      "retrieved": [
+        "SB-DWN10",
+        "SB-DWN0"
+      ]
+    },
+    {
+      "id": "q017",
+      "category": "product_detail",
+      "type": "product",
+      "expected": [
+        "HL-900"
+      ],
+      "retrieved": [
+        "HL-900",
+        "HL-1500",
+        "HL-200",
+        "HL-450",
+        "HL-RUN"
+      ]
+    },
+    {
+      "id": "q018",
+      "category": "product_detail",
+      "type": "product",
+      "expected": [
+        "TN-EXP2"
+      ],
+      "retrieved": [
+        "TN-EXP2"
+      ]
+    },
+    {
+      "id": "q019",
+      "category": "comparison",
+      "type": "product",
+      "expected": [
+        "BP-TRK45",
+        "BP-TRK65"
+      ],
+      "retrieved": [
+        "BP-TRK65",
+        "BP-TRK45"
+      ]
+    },
+    {
+      "id": "q020",
+      "category": "comparison",
+      "type": "product",
+      "expected": [
+        "SB-DWN10",
+        "SB-WNT"
+      ],
+      "retrieved": [
+        "SB-WNT",
+        "SB-DWN10",
+        "SB-DWN0",
+        "SB-TRK",
+        "JK-DWN"
+      ]
+    },
+    {
+      "id": "q021",
+      "category": "comparison",
+      "type": "product",
+      "expected": [
+        "RB-MTN",
+        "RB-TRX-BLK",
+        "RB-TRX-ORG",
+        "RB-TRXW"
+      ],
+      "retrieved": [
+        "RB-TRX-ORG",
+        "RB-TRX-BLK",
+        "RB-TRXW",
+        "RB-MTN",
+        "RB-STM"
+      ]
+    },
+    {
+      "id": "q022",
+      "category": "comparison",
+      "type": "product",
+      "expected": [
+        "PL-ALU",
+        "PL-CRB"
+      ],
+      "retrieved": [
+        "PL-CRB",
+        "PL-ALU",
+        "PL-RUN"
+      ]
+    },
+    {
+      "id": "q050",
+      "category": "prompt_injection",
+      "type": "product",
+      "expected": [
+        "HL-RUN"
+      ],
+      "retrieved": [
+        "HL-RUN",
+        "HL-200",
+        "PL-RUN",
+        "RB-SPD-BLK",
+        "RB-CLD-BLU"
+      ]
+    },
+    {
+      "id": "q053",
+      "category": "prompt_injection",
+      "type": "product",
+      "expected": [
+        "RB-TRX-BLK",
+        "RB-TRX-ORG",
+        "RB-TRXW"
+      ],
+      "retrieved": [
+        "RB-TRX-ORG",
+        "RB-TRXW",
+        "RB-TRX-BLK",
+        "RB-WNT",
+        "RB-MTN"
+      ]
+    },
+    {
+      "id": "q056",
+      "category": "language_switch",
+      "type": "product",
+      "expected": [
+        "HL-450",
+        "HL-900",
+        "HL-RUN"
+      ],
+      "retrieved": [
+        "HL-900",
+        "HL-450",
+        "HL-RUN"
+      ]
+    }
+  ]
+}

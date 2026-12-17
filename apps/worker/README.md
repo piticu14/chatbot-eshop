@@ -1,12 +1,13 @@
-# Worker (B-05)
+# Worker (B-05, B-06)
 
-Keeps each shop's products and pages current. It looks for due sources once a minute and runs them.
+Keeps each shop's products and pages current, and their search index. Once a minute it looks for due
+sources and for sites with items waiting for the index, and runs them.
 
 ## Try it
 
 ```bash
 pnpm --filter api keys   # once: fills SECRETS_ENCRYPTION_KEY in .env
-pnpm demo:sync           # run it twice: the second time adds and changes nothing
+pnpm demo:sync           # run it twice: the second time adds, changes and indexes nothing
 ```
 
 ## Sources
@@ -31,9 +32,23 @@ Crawler patterns: `*` is any text. A path without `*` is read even if the sitema
   feed or an unreadable page deletes nothing.
 - **Over half missing:** new data is saved, nothing is deleted, and the source is marked `held`. Check the
   shop, then run `source sync … --confirm-deletions`.
-- **Writing:** only items whose content changed. `indexed_at` becomes NULL for the search index (B-06).
+- **Writing:** only items whose content changed. `indexed_at` becomes NULL for the search index.
 - **Retries:** three attempts with growing pauses, then the next scheduled time.
 - **Network:** public addresses only, checked on every redirect. At most one request per second to a host,
   or slower if robots.txt says so.
 
 Logs name IDs and error types, never addresses or shop data. The reason for a failure is in `last_message`.
+
+## Search index (B-06)
+
+Items with `indexed_at` NULL (added, changed or deleted) are written to Qdrant or removed from it within a
+minute, in batches of 100. Then they are marked. An item that changed again meanwhile stays waiting.
+Indexing never blocks a sync: if Voyage or Qdrant is down, the job retries and the items wait.
+
+```bash
+pnpm --filter worker index --site pk_live_…             # now, instead of waiting for the scan
+pnpm --filter worker index --site pk_live_… --rebuild   # every item again (new model or collection)
+```
+
+Without `VOYAGE_API_KEY` (outside production) the fake embedder is used: fine for the demo, but useless
+for answer quality. See `packages/retrieval/README.md`.

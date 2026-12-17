@@ -2,6 +2,7 @@ import { Redis } from 'ioredis';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadConfig } from '../src/config.ts';
 import { createHostLimiter } from '../src/host-limiter.ts';
+import type { IndexRequest, IndexSummary } from '../src/indexing.ts';
 import type { SyncRequest, SyncSummary } from '../src/sync.ts';
 import { startWorker } from '../src/worker.ts';
 
@@ -18,15 +19,24 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
+const noIndexing = { indexed: 0, removed: 0, changedMeanwhile: 0 };
 const start = (
   due: { tenantId: string; sourceId: string }[],
   sync: (r: SyncRequest) => Promise<SyncSummary | undefined>,
+  indexing: {
+    waiting?: { tenantId: string; siteId: string }[];
+    index?: (r: IndexRequest) => Promise<IndexSummary>;
+  } = {},
 ) =>
   startWorker({
     redis,
     prefix,
-    database: { listDueSources: async () => due },
+    database: {
+      listDueSources: async () => due,
+      listUnindexedSites: async () => indexing.waiting ?? [],
+    },
     sync,
+    index: indexing.index ?? (async () => noIndexing),
     concurrency: 4,
     shutdown: new AbortController(),
     scanEveryMs: 100,
@@ -47,6 +57,24 @@ describe('startWorker', () => {
     expect(sync).toHaveBeenCalledWith(expect.objectContaining(source));
     finish();
     await vi.waitFor(() => expect(sync).toHaveBeenCalledTimes(2), 5000);
+    finish();
+    await worker.close();
+  });
+
+  it('indexes a waiting site once at a time, however often it is found', async () => {
+    let finish = () => {};
+    const index = vi.fn(
+      (_: IndexRequest) =>
+        new Promise<IndexSummary>((resolve) => (finish = () => resolve(noIndexing))),
+    );
+    const site = { tenantId: 'ten_1', siteId: 'site_1' };
+    const worker = await start([], async () => undefined, { waiting: [site], index });
+    await vi.waitFor(() => expect(index).toHaveBeenCalled(), 5000);
+    await new Promise((r) => setTimeout(r, 500));
+    expect(index).toHaveBeenCalledTimes(1);
+    expect(index).toHaveBeenCalledWith(expect.objectContaining(site));
+    finish();
+    await vi.waitFor(() => expect(index).toHaveBeenCalledTimes(2), 5000);
     finish();
     await worker.close();
   });
@@ -99,8 +127,22 @@ it('refuses private hosts in production', () => {
     DATABASE_URL: 'postgres://x@127.0.0.1/x',
     REDIS_URL: 'redis://127.0.0.1',
     SECRETS_ENCRYPTION_KEY: 'AAAA',
+    QDRANT_URL: 'http://127.0.0.1:16333',
+    VOYAGE_API_KEY: 'voyage-key',
     SYNC_ALLOW_PRIVATE_HOSTS: '127.0.0.1:5173, localhost:1',
   };
   expect(loadConfig(env).SYNC_ALLOW_PRIVATE_HOSTS).toEqual(['127.0.0.1:5173', 'localhost:1']);
   expect(() => loadConfig({ ...env, NODE_ENV: 'production' })).toThrow('SYNC_ALLOW_PRIVATE_HOSTS');
+});
+
+it('needs a Voyage key in production only', () => {
+  const env = {
+    DATABASE_URL: 'postgres://x@127.0.0.1/x',
+    REDIS_URL: 'redis://127.0.0.1',
+    SECRETS_ENCRYPTION_KEY: 'AAAA',
+    QDRANT_URL: 'http://127.0.0.1:16333',
+  };
+  expect(loadConfig(env).VOYAGE_API_KEY).toBeUndefined();
+  expect(() => loadConfig({ ...env, NODE_ENV: 'production' })).toThrow('VOYAGE_API_KEY');
+  expect(() => loadConfig({ ...env, QDRANT_URL: '' })).toThrow('QDRANT_URL');
 });
