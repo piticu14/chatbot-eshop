@@ -12,7 +12,8 @@
     "keys": "node src/cli/generate-keys.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "api-key": "node --env-file=../../.env src/cli/create-api-key.ts"
+    "api-key": "node --env-file=../../.env src/cli/create-api-key.ts",
+    "load-test": "node src/cli/load-test.ts"
   },
   "dependencies": {
     "@eshop-chat/agent": "workspace:*",
