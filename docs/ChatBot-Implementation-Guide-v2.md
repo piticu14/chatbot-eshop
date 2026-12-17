@@ -422,6 +422,16 @@ Repository layout (stack doc §5.3, extended):
 ### B-06 Indexing and retrieval
 - **Tasks:** worker job `index:product|page` on change (by `contentHash`); embeddings Voyage `voyage-4` (`input_type` document/query) behind an `Embedder` interface (BGE-M3 via TEI as the local alternative); Qdrant collection with named vectors `dense` and `sparse` (BGE-M3 sparse or Qdrant BM25 **without** English stemming), payload indexes (`tenant_id` with `is_tenant=true`, `site_id`, `kind`, `availability`, `price_amount`, `category_path`); `retrieval.search({ tenantId, siteId, query, filters })` where `tenantId` is a required parameter and the tenant filter is always added; hybrid prefetch dense 30 + sparse 30 → RRF → top 20 → optional rerank → top 5–8. Sparse/keyword matching matters for SKUs, brands and sizes.
 - **Done when:** a unit test proves `search` cannot run without `tenantId`; `cross_tenant` checks return 0 foreign results; recall@5 on `product_search` is measured and stored.
+- **Implemented (B-06):**
+  - **Where:** `packages/retrieval` (embedder, reranker, chunking, the Qdrant index) and the `index` queue in `apps/worker`. ADR 0007 has the decisions.
+  - **Collection:** one for all shops, named after the model (`eshop_chat__voyage-4-1024`).
+  - **Keyword side:** Qdrant's own BM25 with stemming and stopwords off, and diacritics folded.
+  - **Points:** one per catalogue row. Search groups them by product key, so it returns one hit per product. Pages are split at their headings into chunks of about 1,000 characters.
+  - **Search:** `search` checks `tenantId` and `siteId` before every request, filters on both (also inside each prefetch), and checks the results again.
+  - **Indexing:** the worker's once-a-minute scan (`list_unindexed_sites()`, IDs only) queues sites with `indexed_at` NULL. A row that changed while it was being indexed is indexed again.
+  - **Without `VOYAGE_API_KEY`:** outside production, a fake embedder runs, so the demo needs no paid keys.
+  - **Commands:** `pnpm --filter worker index --site …` (`--rebuild`) and `pnpm --filter evals retrieval`. The latter writes recall@5 to `evals/reports/<date>-b06-retrieval.md`.
+  - **Size:** not a search filter (deviations.md).
 
 ### B-07 Agent, tools and answers
 - **Tasks:** AI SDK 7 `streamText` with `@ai-sdk/anthropic`; tools enabled **by capability** of the site: `search_products({ query, maxPrice?, size?, inStock?, category? })`, `get_product({ externalId })` (current price/stock from Postgres), `search_pages({ query })`; product results sent to the widget as `data-products` parts, pages as sources; prompt caching on system prompt and tool definitions; model routing: Haiku by default, Sonnet on low retrieval confidence, comparisons or long conversations (thresholds from the Track A report); the system-prompt rules from A-04 plus "prices and stock only from tool results"; post-check that every product the answer mentions came from a tool result; history trimmed to a token budget.
@@ -599,13 +609,15 @@ The live documentation and recorded fixtures win. Update **this guide** (in `doc
 | `DATABASE_URL` | api, worker | Restricted app user, not the table owner (RLS applies) |
 | `DATABASE_MIGRATION_URL` | migrations, demo seed | Owner user; never given to the api or worker |
 | `REDIS_URL` | api, worker | |
-| `QDRANT_URL`, `QDRANT_API_KEY`, `QDRANT_COLLECTION` | api, worker | |
+| `QDRANT_URL`, `QDRANT_API_KEY`, `QDRANT_COLLECTION` | api, worker | Collection base name, default `eshop_chat`; the model is appended (B-06) |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `ANTHROPIC_FAST_MODEL` | api | `claude-sonnet-5-5`, `claude-haiku-5-5` |
 | `ANTHROPIC_INFERENCE_GEO` | api | `global` (ADR 0004); stored per answer from `usage.inference_geo` |
-| `VOYAGE_API_KEY`, `EMBEDDING_MODEL` | api, worker | `voyage-4` |
+| `VOYAGE_API_KEY`, `EMBEDDING_MODEL` | api, worker | `voyage-4`. Empty key outside production: fake embedder (B-06) |
+| `RERANK_MODEL`, `RERANK_THRESHOLD` | api, evals | `rerank-2.5-lite`, `0.45`; empty model: no reranking (B-06) |
 | `JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY` | api | EdDSA visitor tokens; base64 DER, created with `pnpm --filter api keys` |
 | `SECRETS_ENCRYPTION_KEY` | worker (api from B-12) | Encrypts source settings and per-tenant platform tokens. 32 bytes, base64. If lost, all sources must be set up again |
 | `SYNC_CONCURRENCY` | worker | Syncs at the same time, default 4 |
+| `INDEX_CONCURRENCY` | worker | Sites indexed at the same time, default 2 (B-06) |
 | `SYNC_ALLOW_PRIVATE_HOSTS` | worker | Private `host:port` values that syncs may reach. Local only; must be empty in production |
 | `RATE_LIMIT_PUSH_PER_SITE`, `RATE_LIMIT_PUSH_PER_IP` | api | Push API requests per minute, 600 each |
 | `TURNSTILE_SECRET_KEY` | api | |

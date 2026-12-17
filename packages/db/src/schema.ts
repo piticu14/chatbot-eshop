@@ -244,8 +244,12 @@ export const products = pgTable(
     sourceReference('products_source_fk', t),
     index('products_source_idx').on(t.tenantId, t.sourceId),
     index('products_group_idx').on(t.tenantId, t.siteId, t.groupId),
+    // Small: only items waiting for the search index (B-06).
+    index('products_unindexed_idx').on(t.tenantId, t.siteId).where(sql`${t.indexedAt} is null`),
     oneOf('products_availability_check', t.availability, AVAILABILITIES),
     tenantIsolation(t.tenantId),
+    // list_unindexed_sites() reads tenant_id, site_id and indexed_at only (column grants).
+    pgPolicy('resolver_read', { for: 'select', to: resolverRole, using: sql`true` }),
   ],
 );
 
@@ -266,8 +270,10 @@ export const pages = pgTable(
     siteReference('pages_site_fk', t),
     sourceReference('pages_source_fk', t),
     index('pages_source_idx').on(t.tenantId, t.sourceId),
+    index('pages_unindexed_idx').on(t.tenantId, t.siteId).where(sql`${t.indexedAt} is null`),
     oneOf('pages_kind_check', t.kind, PAGE_KINDS),
     tenantIsolation(t.tenantId),
+    pgPolicy('resolver_read', { for: 'select', to: resolverRole, using: sql`true` }),
   ],
 );
 

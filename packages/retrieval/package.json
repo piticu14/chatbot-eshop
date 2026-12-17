@@ -2,7 +2,7 @@
   "name": "@eshop-chat/retrieval",
   "version": "0.0.0",
   "private": true,
-  "description": "Chunking, embeddings and tenant-scoped Qdrant queries (B-06)",
+  "description": "Index points, embeddings and tenant-scoped hybrid search in Qdrant (B-06)",
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
@@ -15,5 +15,9 @@
   },
   "exports": {
     ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@eshop-chat/contracts": "workspace:*",
+    "@qdrant/js-client-rest": "1.20.0"
   }
 }

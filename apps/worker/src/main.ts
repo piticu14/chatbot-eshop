@@ -1,8 +1,10 @@
 import { createSafeFetch } from '@eshop-chat/connectors';
 import { connectDatabase, createSecretBox } from '@eshop-chat/db';
+import { retrievalFromEnv } from '@eshop-chat/retrieval';
 import { Redis } from 'ioredis';
 import { loadConfig } from './config.ts';
 import { createHostLimiter } from './host-limiter.ts';
+import { indexSite } from './indexing.ts';
 import { logError } from './log.ts';
 import { syncSource } from './sync.ts';
 import { startWorker } from './worker.ts';
@@ -10,6 +12,11 @@ import { startWorker } from './worker.ts';
 const config = loadConfig(process.env);
 const secrets = createSecretBox(config.SECRETS_ENCRYPTION_KEY);
 const database = await connectDatabase({ url: config.DATABASE_URL });
+const retrieval = retrievalFromEnv(config);
+if (await retrieval.index.ensureCollection()) {
+  console.log(`created search collection ${retrieval.index.collection}`);
+}
+if (retrieval.fake) console.warn('VOYAGE_API_KEY is empty: indexing with the fake embedder');
 // BullMQ waits on blocking commands, so they must not be limited to a number of retries.
 const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: null });
 redis.on('error', (error) => logError('Redis connection', error));
@@ -25,7 +32,9 @@ const worker = await startWorker({
   redis,
   database,
   sync: (request) => syncSource(deps, request),
+  index: (request) => indexSite({ database, index: retrieval.index }, request),
   concurrency: config.SYNC_CONCURRENCY,
+  indexConcurrency: config.INDEX_CONCURRENCY,
   shutdown,
 });
 console.log('worker started');

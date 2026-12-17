@@ -8,6 +8,12 @@ const ConfigSchema = z
     /** 32 bytes in base64. Create with `pnpm --filter api keys`. */
     SECRETS_ENCRYPTION_KEY: z.base64().min(1),
     SYNC_CONCURRENCY: z.coerce.number().int().min(1).max(50).default(4),
+    INDEX_CONCURRENCY: z.coerce.number().int().min(1).max(20).default(2),
+    QDRANT_URL: z.url(),
+    QDRANT_API_KEY: z.string().optional(),
+    QDRANT_COLLECTION: z.string().optional(),
+    VOYAGE_API_KEY: z.string().optional(),
+    EMBEDDING_MODEL: z.string().optional(),
     /** `host:port` values that syncs may reach although they are private. Local development only. */
     SYNC_ALLOW_PRIVATE_HOSTS: z
       .string()
@@ -22,6 +28,10 @@ const ConfigSchema = z
   .refine((c) => c.NODE_ENV !== 'production' || c.SYNC_ALLOW_PRIVATE_HOSTS.length === 0, {
     path: ['SYNC_ALLOW_PRIVATE_HOSTS'],
     message: 'must be empty in production',
+  })
+  .refine((c) => c.NODE_ENV !== 'production' || !!c.VOYAGE_API_KEY, {
+    path: ['VOYAGE_API_KEY'],
+    message: 'is required in production',
   });
 export type Config = z.infer<typeof ConfigSchema>;
 

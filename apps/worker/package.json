@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "node --env-file-if-exists=../../.env --watch src/main.ts",
     "source": "node --env-file=../../.env src/cli/source.ts",
+    "index": "node --env-file=../../.env src/cli/index-site.ts",
     "demo:sync": "node --env-file=../../.env src/cli/demo-sync.ts",
     "build": "tsdown",
     "start": "node dist/main.mjs",
@@ -23,6 +24,7 @@
     "@eshop-chat/connectors": "workspace:*",
     "@eshop-chat/contracts": "workspace:*",
     "@eshop-chat/db": "workspace:*",
+    "@eshop-chat/retrieval": "workspace:*",
     "bullmq": "6.7.14",
     "ioredis": "6.1.1",
     "zod": "4.6.7"

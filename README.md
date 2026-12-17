@@ -37,7 +37,7 @@ git config --global credential.helper "/mnt/c/Program\ Files/Git/mingw64/bin/git
 mkdir -p ~/projects && cd ~/projects
 git clone <repository URL> chatbot-eshop
 cd chatbot-eshop
-git switch feat/b-05-connectors   # the newest work, until it is merged into main
+git switch feat/b-06-indexing-retrieval   # the newest work, until it is merged into main
 ```
 
 ### 3. Configure and start
@@ -51,7 +51,8 @@ pnpm --filter @eshop-chat/db migrate
 pnpm --filter @eshop-chat/db seed
 ```
 
-No paid API keys are needed: answers come from a fake model until step B-07.
+No paid API keys are needed: answers come from a fake model until step B-07, and without `VOYAGE_API_KEY`
+the search index uses a fake embedder (fine for the demo, meaningless for quality).
 
 ### 4. Check that it works
 
@@ -75,7 +76,9 @@ pnpm --filter @eshop-chat/db migrate
 | Command | What it does |
 |---|---|
 | `pnpm demo` | Demo shop with the widget on http://127.0.0.1:5173 |
-| `pnpm demo:sync` | Loads the demo shop's products and pages through the real sync |
+| `pnpm demo:sync` | Loads the demo shop's products and pages through the real sync, then indexes them |
+| `pnpm --filter worker index --site pk_live_demo_local` | Updates a site's search index now (`--rebuild`: every item again) |
+| `pnpm --filter evals retrieval` | Measures search recall@5 on the demo shop (needs `VOYAGE_API_KEY`, about a cent) |
 | `pnpm --filter <app> dev` | Runs one app: `api` (8787), `worker`, `widget` (5173), `dashboard` (5174) |
 | `pnpm turbo build test lint typecheck` | All checks (Docker services must be running) |
 | `pnpm e2e` | Widget browser tests in Docker (the first run downloads a large image) |
@@ -99,6 +102,7 @@ Git does **not** carry over:
 | `Cannot connect to the Docker daemon` | Start Docker Desktop and check its WSL integration |
 | Wrong Node version, or a path under `/mnt/c` | `eval "$(fnm env)"`, then `fnm use` in the project folder |
 | A port is already in use | Free it: 5173, 8787, 15432, 16379 or 16333 |
+| `node: … libatomic.so.1` | `sudo apt-get install -y libatomic1` (Node 26 needs it) |
 | Tests can't connect to Postgres or Redis | `docker compose -f infra/docker-compose.yml up -d --wait` |
 
 ## Track A (Dify), optional

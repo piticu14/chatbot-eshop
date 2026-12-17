@@ -13,6 +13,7 @@ the old one (or update the status line); do not silently rewrite history.
 | [0004](0004-llm-provider-and-data.md) | LLM provider and data sent to it | D-05 | Accepted |
 | [0005](0005-tenancy-model.md) | Tenancy model | §4.3 rules 1–2 | Accepted |
 | [0006](0006-delivery-and-operations-defaults.md) | Delivery and operations defaults | D-09 – D-14 | Accepted with assumptions |
+| [0007](0007-search-index.md) | Search index | B-06 | Accepted |
 
 ## Coverage of guide v2 §2
 

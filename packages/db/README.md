@@ -21,7 +21,7 @@ pnpm --filter @eshop-chat/db seed      # demo shop, local databases only
 |---|---|
 | Owner (`DATABASE_MIGRATION_URL`) | Migrations and the seed. In production: not a superuser, but with `CREATEROLE`. |
 | App user (`DATABASE_URL`) | api and worker. Member of `chat_app`; RLS always applies. |
-| `chat_resolver` | Owns `resolve_site()`. No login. |
+| `chat_resolver` | Owns the cross-tenant lookups that return IDs only: `resolve_site()`, `resolve_api_key()`, `list_due_sources()`, `list_unindexed_sites()`. No login. |
 
 ## Adding a table
 

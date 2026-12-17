@@ -1,8 +1,10 @@
 import { createSafeFetch } from '@eshop-chat/connectors';
 import { connectDatabase, createSecretBox } from '@eshop-chat/db';
+import { retrievalFromEnv } from '@eshop-chat/retrieval';
 import { Redis } from 'ioredis';
 import { loadConfig } from '../config.ts';
 import { createHostLimiter } from '../host-limiter.ts';
+import type { IndexSummary } from '../indexing.ts';
 import type { SyncSummary } from '../sync.ts';
 
 /** What the commands share. They use the same restricted database user as the worker. */
@@ -19,12 +21,20 @@ export async function openTools(extraPrivateHosts: string[] = []) {
       allowPrivateHosts: [...config.SYNC_ALLOW_PRIVATE_HOSTS, ...extraPrivateHosts],
     }),
     waitForHost: createHostLimiter(redis, stop.signal),
+    /** The search index, as the worker builds it. Call `ensureCollection()` before use. */
+    retrieval: () => retrievalFromEnv(config),
     stop,
     async close() {
       redis.disconnect();
       await database.close();
     },
   };
+}
+
+export function describeIndexSummary(s: IndexSummary): string {
+  const parts = [`${s.indexed} indexed`, `${s.removed} removed`];
+  if (s.changedMeanwhile > 0) parts.push(`${s.changedMeanwhile} changed meanwhile (next run)`);
+  return parts.join(', ');
 }
 
 export function describeSummary(s: SyncSummary): string {
