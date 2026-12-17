@@ -3,7 +3,10 @@ import { connectDatabase } from '@eshop-chat/db';
 import { retrievalFromEnv } from '@eshop-chat/retrieval';
 import { serve } from '@hono/node-server';
 import { createApp } from './app.ts';
+import { createGlobalSpend } from './budget.ts';
+import { createTurnstileVerifier } from './challenge.ts';
 import { loadConfig } from './config.ts';
+import { logError } from './errors.ts';
 import { createRateLimiter } from './rate-limit.ts';
 import { connectRedis } from './redis.ts';
 import { createVisitorTokens } from './visitor-token.ts';
@@ -31,10 +34,22 @@ const app = createApp({
         models: { fast: config.ANTHROPIC_FAST_MODEL, strong: config.ANTHROPIC_MODEL },
         effort: config.ANTHROPIC_EFFORT,
         inferenceGeo: config.ANTHROPIC_INFERENCE_GEO,
+        maxCostUsd: config.ANSWER_MAX_COST_USD,
       })
     : createFakeModel({ delayMs: 60, shopUrl: config.FAKE_SHOP_URL }),
   searchIndex: retrieval?.index,
+  challenge:
+    config.TURNSTILE_SITE_KEY && config.TURNSTILE_SECRET_KEY
+      ? {
+          siteKey: config.TURNSTILE_SITE_KEY,
+          verifier: createTurnstileVerifier(config.TURNSTILE_SECRET_KEY),
+        }
+      : undefined,
+  globalSpend: config.GLOBAL_DAILY_COST_LIMIT_USD ? createGlobalSpend(redis) : undefined,
 });
+if (!config.TURNSTILE_SITE_KEY) {
+  console.warn('No Turnstile keys: IPs over the challenge thresholds get 429 instead');
+}
 const server = serve(
   { fetch: app.fetch, hostname: config.API_HOST, port: config.API_PORT },
   (info) =>
@@ -49,7 +64,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     server.close(async (error) => {
       await database.close();
       redis.disconnect();
-      if (error) console.error(error);
+      if (error) logError('Shutdown failed', error);
       process.exit(error ? 1 : 0);
     });
   });

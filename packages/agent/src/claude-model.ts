@@ -1,12 +1,14 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { redact } from '@eshop-chat/contracts';
 import type {
+  Activity,
   AnswerModel,
   AnswerReport,
   AnswerRequest,
   AnswerUsage,
   ToolCallRecord,
 } from './answer.ts';
-import { addUsage, measure } from './cost.ts';
+import { addUsage, measure, nextCallCost } from './cost.ts';
 import { toMessages } from './history.ts';
 import { type PostCheck, postCheck } from './post-check.ts';
 import { languageReminder, RULES, shopBlock } from './prompt.ts';
@@ -18,9 +20,21 @@ import { runTool, type ToolFindings, toolDefinitions } from './tools.ts';
  * Answers with Claude through the official SDK and our own streaming tool loop (guide B-07,
  * deviations.md 2026-12-17): the loop is where routing, the tool limit, logging and cost sit.
  */
-export const MAX_TOOL_ROUNDS = 5;
-const MAX_TOKENS = 4096;
+/** Tool calls per answer (guide B-08), counted across rounds, parallel calls included. */
+export const MAX_TOOL_CALLS = 5;
+/** Output tokens per request. Answers average 375 (B-07 run); a cap stops essay-writing misuse. */
+export const MAX_TOKENS = 1500;
+/** A final step cut short by the cost ceiling still gets this many output tokens. */
+export const FINAL_MIN_TOKENS = 400;
+/** Rough characters per token of JSON tool results, on the safe side (Czech text, JSON keys). */
+const CHARS_PER_TOKEN = 3;
 const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
+
+const ACTIVITY: Record<string, Activity> = {
+  search_products: 'searching_products',
+  get_product: 'checking_product',
+  search_pages: 'searching_pages',
+};
 
 /** The part of the SDK client the loop uses, so tests can pass a scripted fake. */
 export interface ClaudeClient {
@@ -42,6 +56,12 @@ export interface ClaudeModelOptions {
   effort: 'low' | 'medium' | 'high';
   /** `global` (ADR 0004) or `us` (1.1× price). */
   inferenceGeo: string;
+  /**
+   * Cost ceiling per answer in USD (B-08). Before every request after the first, the loop estimates
+   * its cost; when a full step no longer fits, that request must answer without tools and with
+   * fewer output tokens. A cache miss can still push the final step over: that is reported.
+   */
+  maxCostUsd?: number;
 }
 
 /** The real client. Retries 429 and 5xx twice (SDK default). */
@@ -85,27 +105,60 @@ export function createClaudeModel(options: ClaudeModelOptions): AnswerModel {
       const pages: PageInfo[] = [];
       let answer = '';
       let toolRounds = 0;
+      let toolCallsUsed = 0;
+      const limits = new Set<string>();
+      // What the next request will cost: the last request's prompt is cached for the same model.
+      let cachedTokens = 0;
+      let newTokens = 0;
+      let cachedFor: string | undefined;
       let refusalRetried = false;
       let completed = false;
-      let check: PostCheck = { cards: [], pages: [], unverifiedLinks: [], sources: [] };
+      let check: PostCheck = {
+        cards: [],
+        pages: [],
+        unverifiedLinks: [],
+        mismatchedLinks: [],
+        sources: [],
+      };
 
       try {
         while (true) {
           const model = models[tier];
           const strong = tier === 'strong';
+          let maxTokens = MAX_TOKENS;
+          let final = false;
+          if (toolCallsUsed >= MAX_TOOL_CALLS) {
+            final = true;
+            limits.add('tool_calls');
+          }
+          if (options.maxCostUsd !== undefined && cachedFor !== undefined) {
+            const prompt =
+              cachedFor === model
+                ? { cachedTokens, newTokens }
+                : { cachedTokens: 0, newTokens: cachedTokens + newTokens };
+            const next = nextCallCost(model, prompt, options.inferenceGeo);
+            const left = options.maxCostUsd - costUsd - next.inputUsd;
+            if (left < MAX_TOKENS * next.outputUsdPerToken) {
+              // No room for another full step: answer now with what the tools returned.
+              final = true;
+              limits.add('cost_ceiling');
+              maxTokens = Math.min(
+                MAX_TOKENS,
+                Math.max(FINAL_MIN_TOKENS, Math.floor(left / next.outputUsdPerToken)),
+              );
+            }
+          }
           const params: Anthropic.Beta.MessageCreateParamsStreaming = {
             model,
-            max_tokens: MAX_TOKENS,
+            max_tokens: maxTokens,
             stream: true,
             system,
             messages,
             ...(tools.length
               ? {
                   tools,
-                  // After the last allowed round, the model must answer with what it has.
-                  ...(toolRounds >= MAX_TOOL_ROUNDS
-                    ? { tool_choice: { type: 'none' as const } }
-                    : {}),
+                  // After the last allowed call, the model must answer with what it has.
+                  ...(final ? { tool_choice: { type: 'none' as const } } : {}),
                 }
               : {}),
             output_config: { effort: options.effort },
@@ -117,6 +170,12 @@ export function createClaudeModel(options: ClaudeModelOptions): AnswerModel {
           const stream = client.beta.messages.stream(params, { signal });
           let streamedThisRound = false;
           for await (const event of stream) {
+            // The shopper sees what is being looked up as soon as the call starts, not after it.
+            if (event.type === 'content_block_start' && event.content_block.type === 'tool_use') {
+              const activity = ACTIVITY[event.content_block.name];
+              if (activity) yield { type: 'status', activity };
+              continue;
+            }
             if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
               // Text before a tool call and the answer after it are separate paragraphs.
               const text =
@@ -133,6 +192,13 @@ export function createClaudeModel(options: ClaudeModelOptions): AnswerModel {
           inferenceGeo = message.usage.inference_geo ?? inferenceGeo;
           stopReason = message.stop_reason;
           lastModel = message.model;
+          // The automatic breakpoint cached this whole prompt for this model.
+          cachedFor = model;
+          cachedTokens =
+            message.usage.input_tokens +
+            (message.usage.cache_read_input_tokens ?? 0) +
+            (message.usage.cache_creation_input_tokens ?? 0);
+          newTokens = 0;
 
           if (message.stop_reason === 'refusal') {
             // Haiku has no server-side fallback: retry the step once on Sonnet, unless the shopper
@@ -153,8 +219,13 @@ export function createClaudeModel(options: ClaudeModelOptions): AnswerModel {
 
           messages.push({ role: 'assistant', content: message.content });
           toolRounds++;
+          // Calls over the limit are answered without running, so every tool_use has its result.
+          const allowed = calls.slice(0, MAX_TOOL_CALLS - toolCallsUsed);
+          const skipped = calls.slice(allowed.length);
+          toolCallsUsed += allowed.length;
+          if (skipped.length) limits.add('tool_calls');
           const outcomes = await Promise.all(
-            calls.map((call) => runTool(call, context.tools, signal)),
+            allowed.map((call) => runTool(call, context.tools, signal)),
           );
           const findings: ToolFindings[] = [];
           for (const o of outcomes) {
@@ -163,10 +234,23 @@ export function createClaudeModel(options: ClaudeModelOptions): AnswerModel {
             pages.push(...o.findings.pages);
             findings.push(o.findings);
           }
+          const results: Anthropic.Beta.BetaToolResultBlockParam[] = [
+            ...outcomes.map((o) => o.result),
+            ...skipped.map((call) => ({
+              type: 'tool_result' as const,
+              tool_use_id: call.id,
+              content: JSON.stringify({ error: 'tool limit reached, answer with what you have' }),
+              is_error: true,
+            })),
+          ];
           // All results in one user message, so the model keeps making parallel calls.
-          messages.push({ role: 'user', content: outcomes.map((o) => o.result) });
+          messages.push({ role: 'user', content: results });
           // Tool results are often in another language than the shopper's: repeat the rule (q021).
-          messages.push({ role: 'system', content: languageReminder(question) });
+          const reminder = languageReminder(question);
+          messages.push({ role: 'system', content: reminder });
+          newTokens =
+            message.usage.output_tokens +
+            Math.ceil((JSON.stringify(results).length + reminder.length) / CHARS_PER_TOKEN);
 
           if (tier === 'fast') {
             const reason = escalation(findings);
@@ -178,11 +262,23 @@ export function createClaudeModel(options: ClaudeModelOptions): AnswerModel {
         }
         completed = true;
       } finally {
+        if (options.maxCostUsd !== undefined && costUsd > options.maxCostUsd) {
+          limits.add('cost_ceiling_exceeded');
+          console.warn(
+            `Answer cost $${costUsd.toFixed(4)} over the $${options.maxCostUsd} ceiling (${lastModel})`,
+          );
+        }
         check = postCheck(answer, products, pages, { shopUrl: context.shop.url });
+        if (check.mismatchedLinks.length > 0) {
+          console.warn(
+            'Answer links a product name to another product:',
+            redact(check.mismatchedLinks.map((m) => m.url).join(' ')),
+          );
+        }
         if (check.unverifiedLinks.length > 0) {
           console.warn(
             'Answer links to sources no tool returned:',
-            check.unverifiedLinks.join(' '),
+            redact(check.unverifiedLinks.join(' ')),
           );
         }
         request.onReport?.({
@@ -193,8 +289,10 @@ export function createClaudeModel(options: ClaudeModelOptions): AnswerModel {
           inferenceGeo,
           toolCalls,
           toolRounds,
+          limits: [...limits],
           stopReason,
           unverifiedLinks: check.unverifiedLinks,
+          mismatchedLinks: check.mismatchedLinks,
           sources: completed ? check.sources : [],
         });
       }

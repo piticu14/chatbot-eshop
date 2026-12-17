@@ -151,6 +151,7 @@ describe('POST /v1/chat/messages', () => {
     const types = events.map((e) => (typeof e === 'string' ? e : e.type));
     expect(types.filter((t, i) => t !== types[i - 1])).toEqual([
       'start',
+      'data-status',
       'text-start',
       'text-delta',
       'text-end',
@@ -163,6 +164,12 @@ describe('POST /v1/chat/messages', () => {
     for (const event of events.slice(0, -1)) {
       expect(await validate?.(event)).toMatchObject({ success: true });
     }
+    // The status line is transient: the client shows it but never keeps it in the message.
+    expect(events.find((e) => typeof e !== 'string' && e.type === 'data-status')).toEqual({
+      type: 'data-status',
+      data: { activity: 'searching_products' },
+      transient: true,
+    });
     const products = events.find((e) => typeof e !== 'string' && e.type === 'data-products');
     for (const card of (products as { data: unknown[] }).data) ProductCardSchema.parse(card);
   });

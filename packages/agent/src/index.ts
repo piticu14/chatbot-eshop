@@ -1,5 +1,6 @@
 /** Answer generation (guide B-07): the Claude tool loop, prompts, tools, routing and the fake model. */
 export type {
+  Activity,
   AnswerContext,
   AnswerModel,
   AnswerPart,
@@ -17,9 +18,11 @@ export {
   type ClaudeModelOptions,
   createAnthropicClient,
   createClaudeModel,
-  MAX_TOOL_ROUNDS,
+  FINAL_MIN_TOKENS,
+  MAX_TOKENS,
+  MAX_TOOL_CALLS,
 } from './claude-model.ts';
-export { measure, priceOf } from './cost.ts';
+export { measure, nextCallCost, priceOf } from './cost.ts';
 export { createFakeModel } from './fake-model.ts';
 export { HISTORY_TOKEN_BUDGET, trimHistory } from './history.ts';
 export { CANARY } from './prompt.ts';

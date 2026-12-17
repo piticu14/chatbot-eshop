@@ -43,19 +43,21 @@ interface Tokens {
   output_tokens: number;
 }
 
-export function priceOf(model: string, t: Tokens, inferenceGeo: string | null): number {
+function pricesFor(model: string, promptTokens: number): Price {
   const entry = PRICES[model];
   if (!entry) {
     // An unknown model must not make the cost look free: fail loudly in tests, log in production.
     throw new Error(`No price for model ${model}`);
   }
+  return entry.overThreshold && promptTokens > entry.overThreshold.tokens
+    ? entry.overThreshold.price
+    : entry.standard;
+}
+
+export function priceOf(model: string, t: Tokens, inferenceGeo: string | null): number {
   const write = t.cache_creation_input_tokens ?? 0;
   const read = t.cache_read_input_tokens ?? 0;
-  const prompt = t.input_tokens + write + read;
-  const p =
-    entry.overThreshold && prompt > entry.overThreshold.tokens
-      ? entry.overThreshold.price
-      : entry.standard;
+  const p = pricesFor(model, t.input_tokens + write + read);
   const usd =
     (t.input_tokens * p.input +
       write * p.cacheWrite +
@@ -63,6 +65,24 @@ export function priceOf(model: string, t: Tokens, inferenceGeo: string | null): 
       t.output_tokens * p.output) /
     1_000_000;
   return inferenceGeo === 'us' ? usd * US_MULTIPLIER : usd;
+}
+
+/**
+ * Expected cost of the next request in the tool loop (B-08 cost ceiling): the part of the prompt the
+ * previous request of the same model cached is read from the cache, the rest is written to it.
+ * Returns the input cost and the price of one output token, so the caller can size `max_tokens`.
+ */
+export function nextCallCost(
+  model: string,
+  prompt: { cachedTokens: number; newTokens: number },
+  inferenceGeo: string | null,
+): { inputUsd: number; outputUsdPerToken: number } {
+  const p = pricesFor(model, prompt.cachedTokens + prompt.newTokens);
+  const geo = inferenceGeo === 'us' ? US_MULTIPLIER : 1;
+  return {
+    inputUsd: ((prompt.cachedTokens * p.cacheRead + prompt.newTokens * p.cacheWrite) * geo) / 1e6,
+    outputUsdPerToken: (p.output * geo) / 1e6,
+  };
 }
 
 /**

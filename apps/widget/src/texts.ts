@@ -1,4 +1,5 @@
 import type { Availability } from '@eshop-chat/contracts';
+import type { Activity } from './types.ts';
 
 const cs = {
   title: 'AI asistent',
@@ -18,6 +19,14 @@ const cs = {
   stopped: 'Odpověď byla zastavena.',
   failed: 'Odpověď se nepodařilo načíst.',
   busy: 'Teď je tu hodně dotazů. Zkuste to prosím za chvíli.',
+  paused: 'Asistent teď nemůže odpovídat. S dotazem se prosím obraťte přímo na obchod.',
+  timeout: 'Odpověď trvala příliš dlouho.',
+  activity: {
+    searching_products: 'Hledám v katalogu…',
+    checking_product: 'Ověřuji produkt…',
+    searching_pages: 'Hledám v informacích obchodu…',
+  } satisfies Record<Activity, string>,
+  challenge: 'Kvůli ochraně před zneužitím prosím potvrďte, že nejste robot.',
   retry: 'Zkusit znovu',
   connecting: 'Připojuji…',
   connectionFailed: 'Chat se nepodařilo připojit.',
@@ -60,6 +69,14 @@ const en: Texts = {
   stopped: 'The answer was stopped.',
   failed: 'The answer could not be loaded.',
   busy: 'There are many questions right now. Please try again in a moment.',
+  paused: 'The assistant cannot answer right now. Please contact the shop directly.',
+  timeout: 'The answer took too long.',
+  activity: {
+    searching_products: 'Searching the catalogue…',
+    checking_product: 'Checking the product…',
+    searching_pages: "Searching the shop's information…",
+  },
+  challenge: 'To protect the chat from misuse, please confirm you are not a robot.',
   retry: 'Try again',
   connecting: 'Connecting…',
   connectionFailed: 'The chat could not connect.',

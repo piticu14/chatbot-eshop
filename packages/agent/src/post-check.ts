@@ -13,8 +13,30 @@ export interface PostCheck {
   cards: ProductCard[];
   pages: AnswerSource[];
   unverifiedLinks: string[];
+  /**
+   * Links whose text names another returned product than the page they point to (B-08, q037: the
+   * red jacket's name on the black jacket's page). Recorded, not rewritten, like unverified links.
+   */
+  mismatchedLinks: { text: string; url: string; expected: string }[];
   sources: SourceNote[];
 }
+
+const MARKDOWN_LINK = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
+
+/** Lower case, no diacritics, words of two or more letters or digits. */
+const words = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w.length >= 2);
+
+/** Share of the link text's words that are in the product's name. */
+const nameFit = (text: string[], name: string) => {
+  const inName = new Set(words(name));
+  return text.length ? text.filter((w) => inName.has(w)).length / text.length : 0;
+};
 
 const URL_RE = /https?:\/\/[^\s)\]>"'`]+/g;
 
@@ -67,6 +89,7 @@ export function postCheck(
     cards: shown.map(toCard),
     pages: usedPages.map((p) => ({ id: p.id, url: p.url, title: p.title })),
     unverifiedLinks: [...new Set(links.filter((l) => !known.has(pageKey(l))))],
+    mismatchedLinks: mismatchedLinks(answer, products),
     sources: [
       ...shown.map(
         (p): SourceNote => ({
@@ -103,4 +126,27 @@ function uniqueBy<T>(items: T[], key: (item: T) => string): T[] {
     seen.add(k);
     return true;
   });
+}
+
+/**
+ * A link to product P whose text fits another returned product Q's name better than P's. Variants of
+ * one product share a key and never count as a mismatch.
+ */
+function mismatchedLinks(answer: string, products: ProductInfo[]): PostCheck['mismatchedLinks'] {
+  const found: PostCheck['mismatchedLinks'] = [];
+  for (const [, text = '', rawUrl = ''] of answer.matchAll(MARKDOWN_LINK)) {
+    const url = rawUrl.replace(/[.,;:!?]+$/, '');
+    const target = products.find((p) => pageKey(p.url) === pageKey(url));
+    if (!target) continue;
+    const textWords = words(text);
+    const own = nameFit(textWords, target.name);
+    const better = products
+      .filter((p) => p.key !== target.key)
+      .map((p) => ({ p, score: nameFit(textWords, p.name) }))
+      .sort((a, b) => b.score - a.score)[0];
+    if (better && better.score > own) {
+      found.push({ text, url, expected: target.name });
+    }
+  }
+  return found;
 }

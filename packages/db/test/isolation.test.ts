@@ -18,6 +18,7 @@ const TABLES = [
   schema.messages,
   schema.toolCalls,
   schema.usageDaily,
+  schema.budgetAlerts,
 ] as const;
 type Rows = ReturnType<typeof rowsFor>;
 const named = TABLES.map((table) => ({ name: getTableName(table) as keyof Rows, table }));
@@ -163,7 +164,8 @@ describe.each(named)('$name', ({ name, table }) => {
 
 describe('references', () => {
   // Owned by A, so RLS accepts the row; only the composite key stops the link to B's parent.
-  it.each(named.filter((t) => t.name !== 'sites'))(
+  // Tables whose only parent is the tenant itself have no other parent to point to.
+  it.each(named.filter((t) => !['sites', 'budget_alerts'].includes(t.name)))(
     "$name cannot point to another tenant's parent",
     async ({ name, table }) => {
       await expect(

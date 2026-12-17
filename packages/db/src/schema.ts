@@ -338,6 +338,8 @@ export const messages = pgTable(
       foreignColumns: [conversations.tenantId, conversations.id],
     }).onDelete('cascade'),
     index('messages_conversation_idx').on(t.tenantId, t.conversationId, t.createdAt),
+    // The budget check reserves a ceiling for every answer still running (B-08).
+    index('messages_pending_idx').on(t.tenantId, t.createdAt).where(sql`${t.status} = 'pending'`),
     oneOf('messages_role_check', t.role, MESSAGE_ROLES),
     oneOf('messages_status_check', t.status, MESSAGE_STATUSES),
     oneOf('messages_feedback_check', t.feedback, FEEDBACK_VALUES),
@@ -392,6 +394,34 @@ export const usageDaily = pgTable(
   (t) => [
     primaryKey({ name: 'usage_daily_pk', columns: [t.tenantId, t.siteId, t.date] }),
     siteReference('usage_daily_site_fk', t),
+    tenantIsolation(t.tenantId),
+  ],
+);
+
+export const BUDGET_ALERT_LEVELS = [80, 100] as const;
+
+/**
+ * Outbox of budget warnings (B-08): one row per tenant, month and level, written once when the
+ * month's spend first reaches it. Sending the e-mail comes later (B-11/B-12) and sets `sent_at`.
+ */
+export const budgetAlerts = pgTable(
+  'budget_alerts',
+  {
+    tenantId: text('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    /** First day of the month (UTC). */
+    month: date().notNull(),
+    /** Percent of the budget: 80 (warning) or 100 (answers stopped). */
+    level: integer().notNull(),
+    spentUsd: numeric('spent_usd', { precision: 12, scale: 6, mode: 'number' }).notNull(),
+    budgetUsd: numeric('budget_usd', { precision: 10, scale: 2, mode: 'number' }).notNull(),
+    createdAt: createdAt(),
+    sentAt: at('sent_at'),
+  },
+  (t) => [
+    primaryKey({ name: 'budget_alerts_pk', columns: [t.tenantId, t.month, t.level] }),
+    check('budget_alerts_level_check', sql`${t.level} in (80, 100)`),
     tenantIsolation(t.tenantId),
   ],
 );

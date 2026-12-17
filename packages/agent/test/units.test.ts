@@ -123,6 +123,6 @@ describe('redaction', () => {
         query: 'objednávka 2026001234 jan@novak.example +420 777 123 456',
         maxPrice: 2500,
       }),
-    ).toEqual({ query: 'objednávka [number] [email] [number]', maxPrice: 2500 });
+    ).toEqual({ query: 'objednávka [number] [email] [phone]', maxPrice: 2500 });
   });
 });

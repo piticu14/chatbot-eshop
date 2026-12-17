@@ -1,7 +1,12 @@
 import type { ProductCard } from '@eshop-chat/contracts';
 import { describe, expect, it, vi } from 'vitest';
 import type { AnswerContext, AnswerPart, AnswerReport, ChatTurn } from '../src/answer.ts';
-import { createClaudeModel, MAX_TOOL_ROUNDS } from '../src/claude-model.ts';
+import {
+  createClaudeModel,
+  FINAL_MIN_TOKENS,
+  MAX_TOKENS,
+  MAX_TOOL_CALLS,
+} from '../src/claude-model.ts';
 import { CANARY, RULES } from '../src/prompt.ts';
 import { fakeTools, type ScriptedReply, scriptedClient, TRAIL } from '../src/testing.ts';
 
@@ -14,6 +19,7 @@ async function run(
     turns?: ChatTurn[];
     context?: Partial<AnswerContext>;
     signal?: AbortSignal;
+    maxCostUsd?: number;
   } = {},
 ) {
   const { client, requests } = scriptedClient(replies);
@@ -22,6 +28,7 @@ async function run(
     models: MODELS,
     effort: 'low',
     inferenceGeo: 'global',
+    ...(options.maxCostUsd === undefined ? {} : { maxCostUsd: options.maxCostUsd }),
   });
   const tools = fakeTools();
   let report: AnswerReport | undefined;
@@ -97,6 +104,20 @@ describe('tool loop', () => {
     ]);
   });
 
+  it('announces each lookup as soon as the tool call starts, before any answer text', async () => {
+    const r = await run([
+      { tools: [search(), { name: 'search_pages', input: { query: 'doprava' } }] },
+      { tools: [{ name: 'get_product', input: { externalId: 'RB-TRX' } }] },
+      { text: 'Hotovo.' },
+    ]);
+    expect(r.parts.map((p) => (p.type === 'status' ? p.activity : p.type))).toEqual([
+      'searching_products',
+      'searching_pages',
+      'checking_product',
+      'text',
+    ]);
+  });
+
   it('sends the rules with the canary, the shop block and the tools, all cached', async () => {
     const r = await run([{ text: 'Dobrý den.' }]);
     const request = r.requests[0];
@@ -138,13 +159,32 @@ describe('tool loop', () => {
     expect(r.tools.calls).toEqual([]);
   });
 
-  it(`stops offering tools after ${MAX_TOOL_ROUNDS} rounds`, async () => {
-    const loops = Array.from({ length: MAX_TOOL_ROUNDS }, () => ({ tools: [search()] }));
+  it(`stops offering tools after ${MAX_TOOL_CALLS} calls in single rounds`, async () => {
+    const loops = Array.from({ length: MAX_TOOL_CALLS }, () => ({ tools: [search()] }));
     const r = await run([...loops, { text: 'Tady je, co jsem našel.' }]);
-    expect(r.requests).toHaveLength(MAX_TOOL_ROUNDS + 1);
-    expect(r.requests[MAX_TOOL_ROUNDS - 1]?.tool_choice).toBeUndefined();
-    expect(r.requests[MAX_TOOL_ROUNDS]?.tool_choice).toEqual({ type: 'none' });
-    expect(r.report.toolRounds).toBe(MAX_TOOL_ROUNDS);
+    expect(r.requests).toHaveLength(MAX_TOOL_CALLS + 1);
+    expect(r.requests[MAX_TOOL_CALLS - 1]?.tool_choice).toBeUndefined();
+    expect(r.requests[MAX_TOOL_CALLS]?.tool_choice).toEqual({ type: 'none' });
+    expect(r.report.toolRounds).toBe(MAX_TOOL_CALLS);
+    expect(r.report.limits).toEqual(['tool_calls']);
+  });
+
+  it(`runs at most ${MAX_TOOL_CALLS} calls also when they come in parallel`, async () => {
+    const three = { tools: [search(), search(), search()] };
+    const r = await run([three, three, { text: 'Hotovo.' }]);
+    expect(r.tools.calls).toHaveLength(MAX_TOOL_CALLS);
+    expect(r.report.toolCalls).toHaveLength(MAX_TOOL_CALLS);
+    // The call over the limit still gets a result, or the API would reject the conversation.
+    const results = (r.requests[2]?.messages.at(-2)?.content ?? []) as {
+      tool_use_id: string;
+      is_error?: boolean;
+      content: string;
+    }[];
+    expect(results.map((x) => x.tool_use_id)).toEqual(['toolu_2_0', 'toolu_2_1', 'toolu_2_2']);
+    expect(results[2]).toMatchObject({ is_error: true });
+    expect(results[2]?.content).toContain('tool limit reached');
+    expect(r.requests[2]?.tool_choice).toEqual({ type: 'none' });
+    expect(r.report.limits).toEqual(['tool_calls']);
   });
 
   it('never runs a tool call cut off at max_tokens', async () => {
@@ -276,6 +316,58 @@ describe('post-check', () => {
     expect(r.text).toContain('Super boty');
   });
 
+  it('records a product name linked to another product page (q037)', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const red = {
+      ...TRAIL,
+      key: 'JK-RED',
+      externalId: 'JK-RED',
+      name: 'Bunda Storm, červená',
+      url: 'https://shop.example/p/storm-red',
+    };
+    const black = {
+      ...TRAIL,
+      key: 'JK-BLK',
+      externalId: 'JK-BLK',
+      name: 'Bunda Storm, černá',
+      url: 'https://shop.example/p/storm-black',
+    };
+    const { client } = scriptedClient([
+      { tools: [search()] },
+      {
+        text: `Máme [Bunda Storm, červená](${black.url}) a [Bunda Storm, černá](${black.url}?velikost=M).`,
+      },
+    ]);
+    const model = createClaudeModel({
+      client,
+      models: MODELS,
+      effort: 'low',
+      inferenceGeo: 'global',
+    });
+    let report: AnswerReport | undefined;
+    for await (const _ of model.stream({
+      turns: [{ role: 'user', text: 'Bundy?' }],
+      signal: new AbortController().signal,
+      context: {
+        shop: { name: 'D', locale: 'cs', contact: {} },
+        tools: fakeTools({
+          searchProducts: async () => ({ matches: [red, black], alternatives: [] }),
+        }),
+        shopperTurns: 1,
+      },
+      onReport: (r) => {
+        report = r;
+      },
+    })) {
+      // drain
+    }
+    expect(report?.mismatchedLinks).toEqual([
+      { text: 'Bunda Storm, červená', url: black.url, expected: 'Bunda Storm, černá' },
+    ]);
+    expect(report?.unverifiedLinks).toEqual([]);
+    warn.mockRestore();
+  });
+
   it('shows no card for a product the answer does not mention', async () => {
     const r = await run([{ tools: [search()] }, { text: 'Nic takového nemáme.' }]);
     expect(r.cards).toEqual([]);
@@ -339,5 +431,42 @@ describe('history', () => {
     expect(JSON.stringify(messages[1])).toContain('<answer_sources>');
     expect(JSON.stringify(messages[1])).toContain('https://shop.example/platba');
     expect(messages[3]?.content).toBe("Reply in the language of the shopper's latest message.");
+  });
+});
+
+describe('cost ceiling', () => {
+  it(`caps every request at ${MAX_TOKENS} output tokens and leaves a cheap answer alone`, async () => {
+    const r = await run([{ tools: [search()] }, { text: 'Hotovo.' }], { maxCostUsd: 0.05 });
+    expect(r.requests.map((q) => q.max_tokens)).toEqual([MAX_TOKENS, MAX_TOKENS]);
+    expect(r.requests[1]?.tool_choice).toBeUndefined();
+    expect(r.report.limits).toEqual([]);
+  });
+
+  it('makes the next request the final one when a full step would pass the ceiling', async () => {
+    // Sonnet (comparison). The first request costs 1000 × $2 + 100 × $10 per million = $0.003.
+    // A full second step would need about $0.001 of input plus 1,500 × $10 per million = $0.015.
+    const r = await run([{ tools: [search()] }, { text: 'Porovnání.' }], {
+      question: 'Porovnej Trail X a Road 2',
+      maxCostUsd: 0.01,
+    });
+    expect(r.requests[0]?.model).toBe('claude-sonnet-5-5');
+    expect(r.requests[1]?.tool_choice).toEqual({ type: 'none' });
+    const maxTokens = r.requests[1]?.max_tokens ?? 0;
+    expect(maxTokens).toBeGreaterThanOrEqual(FINAL_MIN_TOKENS);
+    expect(maxTokens).toBeLessThan(MAX_TOKENS);
+    expect(r.report.costUsd).toBeLessThanOrEqual(0.01);
+    expect(r.report.limits).toEqual(['cost_ceiling']);
+  });
+
+  it('reports an answer that still went over the ceiling', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const r = await run(
+      [{ tools: [search()] }, { text: 'Porovnání.', usage: { input_tokens: 20_000 } }],
+      { question: 'Porovnej Trail X a Road 2', maxCostUsd: 0.01 },
+    );
+    expect(r.report.costUsd).toBeGreaterThan(0.01);
+    expect(r.report.limits).toEqual(['cost_ceiling', 'cost_ceiling_exceeded']);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('over the $0.01 ceiling'));
+    warn.mockRestore();
   });
 });

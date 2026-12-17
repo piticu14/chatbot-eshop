@@ -83,6 +83,8 @@ export async function createApiTarget(
           },
     effort: 'low',
     inferenceGeo: env.ANTHROPIC_INFERENCE_GEO || 'global',
+    // The production ceiling (apps/api config ANSWER_MAX_COST_USD), because it changes answers.
+    maxCostUsd: 0.05,
   });
 
   let recorded: Recorded = { products: [], pages: [] };
@@ -124,7 +126,13 @@ export async function createApiTarget(
     },
   };
 
-  const noLimits: RateLimiter = { hit: async () => undefined } as unknown as RateLimiter;
+  const noLimits: RateLimiter = {
+    hit: async () => undefined,
+    count: async () => 0,
+    peek: async () => 0,
+    mark: async () => undefined,
+    isMarked: async () => false,
+  };
   const app = createApp({
     config: {
       TRUSTED_PROXY_HOPS: 0,
@@ -134,6 +142,15 @@ export async function createApiTarget(
       RATE_LIMIT_MESSAGES_PER_TENANT: 1e6,
       RATE_LIMIT_PUSH_PER_SITE: 1e6,
       RATE_LIMIT_PUSH_PER_IP: 1e6,
+      // The evaluation must not be stopped by the demo shop's budget; the per-answer ceiling is
+      // the production value, because it changes answers.
+      DEFAULT_TENANT_MONTHLY_BUDGET_USD: 1e6,
+      ANSWER_MAX_COST_USD: 0.05,
+      ANSWER_TIMEOUT_MS: 45_000,
+      RATE_LIMIT_MESSAGES_PER_VISITOR_DAY: 1e6,
+      RATE_LIMIT_MESSAGES_PER_IP_DAY: 1e6,
+      CHALLENGE_SESSIONS_PER_IP_HOUR: 1e6,
+      CHALLENGE_MESSAGES_PER_IP_DAY: 1e6,
     },
     database,
     rateLimiter: noLimits,

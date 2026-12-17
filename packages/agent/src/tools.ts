@@ -1,4 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
+import { redact, redactValues } from '@eshop-chat/contracts';
 import { z } from 'zod';
 import type { ToolCallRecord } from './answer.ts';
 import type {
@@ -171,7 +172,11 @@ export async function runTool(
   } catch (error) {
     if (signal.aborted) throw error;
     // The model sees only that the lookup failed; details go to the log.
-    console.error(`Tool ${block.name} failed:`, error instanceof Error ? error.message : error);
+    // The message can quote the shopper's query (database errors carry parameters).
+    console.error(
+      `Tool ${block.name} failed:`,
+      redact(error instanceof Error ? error.message : String(error)),
+    );
     return finish({ error: 'the lookup failed, try again or answer without it' }, true);
   }
 }
@@ -209,18 +214,7 @@ function productForModel(p: ProductInfo, descriptionChars: number) {
 const clip = (text: string, max: number) =>
   text.length <= max ? text : `${text.slice(0, max).replace(/\s+\S*$/, '')} …`;
 
-const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/g;
-const DIGITS = /\+?\d[\d\s-]{6,}\d/g;
-
 /** Tool arguments are written from shopper text: drop contact details before storing them. */
 export function redactArguments(input: unknown): Record<string, unknown> {
-  if (typeof input !== 'object' || input === null) return {};
-  const out: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(input)) {
-    out[key] =
-      typeof value === 'string'
-        ? value.replace(EMAIL, '[email]').replace(DIGITS, '[number]').slice(0, 300)
-        : value;
-  }
-  return out;
+  return redactValues(input);
 }

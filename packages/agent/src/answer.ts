@@ -26,8 +26,12 @@ export interface AnswerSource {
   title: string;
 }
 
+/** What the assistant is looking up while tools run (B-08 latency plan C). */
+export type Activity = 'searching_products' | 'checking_product' | 'searching_pages';
+
 export type AnswerPart =
   | { type: 'text'; text: string }
+  | { type: 'status'; activity: Activity }
   | { type: 'products'; products: ProductCard[] }
   | { type: 'source'; source: AnswerSource };
 
@@ -80,9 +84,13 @@ export interface AnswerReport {
   inferenceGeo: string | null;
   toolCalls: ToolCallRecord[];
   toolRounds: number;
+  /** Limits that shaped the answer (B-08): `tool_calls`, `cost_ceiling`, `cost_ceiling_exceeded`. */
+  limits: string[];
   stopReason: string | null;
   /** Links in the answer that came from no tool result (post-check). Recorded, not removed. */
   unverifiedLinks: string[];
+  /** Links whose text names another returned product (post-check, B-08). Recorded, not removed. */
+  mismatchedLinks: { text: string; url: string; expected: string }[];
   /** Products shown as cards, with what they cost at answer time (for the history note). */
   sources: SourceNote[];
 }

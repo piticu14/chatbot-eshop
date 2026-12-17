@@ -21,6 +21,8 @@ export interface AssistantMessage {
   products: ProductCard[];
   sources: Source[];
   state: MessageState;
+  /** While streaming and before the first word: what the assistant is looking up (B-08). */
+  activity?: Activity | undefined;
   /** Set with `state: 'failed'`. */
   error?: FailureReason;
   feedback?: 'up' | 'down' | null;
@@ -35,7 +37,13 @@ export interface NoteMessage {
 }
 
 export type Message = UserMessage | AssistantMessage | NoteMessage;
-export type FailureReason = 'busy' | 'failed';
+/**
+ * `paused`: the shop's budget is used up, so retrying does not help; `timeout`: the answer took too
+ * long and was stopped.
+ */
+export type FailureReason = 'busy' | 'failed' | 'paused' | 'timeout';
+/** Sent by the API in transient `data-status` parts while tools run. */
+export type Activity = 'searching_products' | 'checking_product' | 'searching_pages';
 
 export interface Session {
   token: string;

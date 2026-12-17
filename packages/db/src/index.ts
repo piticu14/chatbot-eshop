@@ -3,7 +3,7 @@
  * exposes tenant data through `withTenant()` alone. Migrations and seeding: `src/cli/`.
  */
 /** Query helpers for `withTenant()` callbacks, so callers use this package's Drizzle version. */
-export { and, asc, desc, eq, inArray, isNull, ne, or } from 'drizzle-orm';
+export { and, asc, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 export { createApiKey, hashApiKey, PUSH_CONNECTOR_ID } from './api-keys.ts';
 export {
   deleteItems,
