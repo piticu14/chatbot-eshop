@@ -171,6 +171,8 @@ export const EvalRunRecordSchema = z.strictObject({
   caseId: z.string().regex(/^q\d{3}$/),
   target: z.enum(['dify', 'api']),
   model: z.string().min(1),
+  /** Track B (B-09): fingerprint of the rules and tool definitions (`PROMPT_VERSION`). */
+  promptVersion: z.string().optional(),
   ranAt: z.string(),
   /** Answers to the replayed earlier user turns (history cases), oldest first. */
   earlierTurns: z.array(z.strictObject({ question: z.string(), answer: z.string() })),

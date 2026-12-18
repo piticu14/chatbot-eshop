@@ -5,6 +5,7 @@ import {
   createAnthropicClient,
   createClaudeModel,
   type PageInfo,
+  PROMPT_VERSION,
   type Prefetched,
   type ProductInfo,
 } from '@eshop-chat/agent';
@@ -235,7 +236,12 @@ export async function createApiTarget(
 
   return {
     async runCase(c: EvalCase, shop: Shop, runId: string): Promise<EvalRunRecord> {
-      const base = { caseId: c.id, target: 'api' as const, ranAt: new Date().toISOString() };
+      const base = {
+        caseId: c.id,
+        target: 'api' as const,
+        promptVersion: PROMPT_VERSION,
+        ranAt: new Date().toISOString(),
+      };
       const earlierTurns: EvalRunRecord['earlierTurns'] = [];
       try {
         const siteKey = SITE_KEYS[c.site];

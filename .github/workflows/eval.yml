@@ -1,0 +1,73 @@
+name: Evaluation
+
+# B-09: a 10-case smoke evaluation on pull requests that change the agent (rules, tools, routing),
+# the search or the evaluation itself; the full run on demand. Paid: Claude answers and judge,
+# Voyage embeddings. Uses its own keys with a spending limit (EVAL_ANTHROPIC_API_KEY,
+# EVAL_VOYAGE_API_KEY); without them the job is skipped. Pull requests from forks get no secrets.
+
+on:
+  pull_request:
+    paths:
+      - packages/agent/**
+      - packages/retrieval/**
+      - evals/src/**
+      - evals/dataset.jsonl
+      - .github/workflows/eval.yml
+  workflow_dispatch:
+    inputs:
+      run:
+        description: smoke (10 cases) or full (every case, batch judge)
+        type: choice
+        options: [smoke, full]
+        default: smoke
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eval-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    # The full run waits for the judge batch (most end within an hour).
+    timeout-minutes: ${{ inputs.run == 'full' && 120 || 25 }}
+    env:
+      HAS_KEYS: ${{ secrets.EVAL_ANTHROPIC_API_KEY != '' && secrets.EVAL_VOYAGE_API_KEY != '' }}
+    steps:
+      - if: env.HAS_KEYS != 'true'
+        run: echo "::notice::Evaluation skipped - EVAL_ANTHROPIC_API_KEY and EVAL_VOYAGE_API_KEY are not set"
+      - if: env.HAS_KEYS == 'true'
+        uses: actions/checkout@v7.0.1
+      - if: env.HAS_KEYS == 'true'
+        uses: pnpm/action-setup@v6.1.1
+      - if: env.HAS_KEYS == 'true'
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - if: env.HAS_KEYS == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: env.HAS_KEYS == 'true'
+        run: docker compose -f infra/docker-compose.yml up -d --wait --wait-timeout 120 postgres redis qdrant
+      # Local settings with fresh visitor-token and encryption keys; the paid keys stay in the
+      # environment and are never written to a file.
+      - if: env.HAS_KEYS == 'true'
+        run: cp .env.example .env && pnpm --filter api keys
+      - if: env.HAS_KEYS == 'true'
+        name: Load the demo shop into the search index
+        run: pnpm demo:sync
+        env:
+          VOYAGE_API_KEY: ${{ secrets.EVAL_VOYAGE_API_KEY }}
+      - if: env.HAS_KEYS == 'true'
+        name: Evaluate
+        run: pnpm evals ${{ inputs.run || 'smoke' }}
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.EVAL_ANTHROPIC_API_KEY }}
+          VOYAGE_API_KEY: ${{ secrets.EVAL_VOYAGE_API_KEY }}
+      - if: env.HAS_KEYS == 'true' && failure()
+        run: docker compose -f infra/docker-compose.yml logs --tail 100

@@ -11,8 +11,10 @@ Shared by Track A (Dify, A-06) and Track B (API, B-09). Spec: guide v2 §5.5, §
 | `pnpm --filter evals validate` | Checks the schema (Zod, `@eshop-chat/contracts`), references, staleness and category coverage. Exit code 1 on problems. |
 | `pnpm evals run --target dify --model haiku\|sonnet [--ids q001,…]` | Runs the Track A cases against the Dify app (paid). Writes `runs/<time>-dify-<model>.jsonl` |
 | `pnpm evals run --target api [--model auto\|haiku\|sonnet] [--ids …]` | Runs the cases against the Track B chat API in this process, with the real Claude model and the demo shop of `pnpm demo:sync` (paid). Reads the root `.env`. Skips `order_verified` (B-10) and sites not seeded in Track B (`demo-b`). Writes `runs/<time>-api-<model>.jsonl` |
-| `pnpm evals score runs/<run>.jsonl [--no-judge]` | Deterministic checks + LLM judge (Claude Sonnet 5.5, paid) → `runs/<run>.scores.json` (`.checks.json` without the judge) |
-| `pnpm evals report runs/<a>.scores.json [runs/<b>.scores.json]` | Markdown tables for a report (§10.2 criteria, categories, tokens, failures) |
+| `pnpm evals score runs/<run>.jsonl [--no-judge \| --batch [--resume <id>]] [--out <file>]` | Deterministic checks + LLM judge (Claude Sonnet 5.5, paid) → `runs/<run>.scores.json` (`.checks.json` without the judge). `--batch`: the judge through the Batch API at half price (B-09); an interrupted batch continues on the next call |
+| `pnpm evals report runs/<a>.scores.json [runs/<b>.scores.json …] [--out <file>]` | Markdown tables for a report: what produced each run (models, prompt version, judge and its cost), §10.2 criteria, categories, tokens, the cases all runs share side by side, failures |
+| `pnpm evals smoke` | B-09 smoke evaluation: the 10 cases of `src/smoke.ts` against Track B, one-request judge; exit code 1 on a blocking failure or fewer than 9 passes (paid, about $0.12). CI runs it on pull requests that touch `packages/agent`, `packages/retrieval` or `evals/` |
+| `pnpm evals full [--model …]` | B-09 full run: every runnable case, batch judge, `runs/<run>.report.md` (paid, about $0.30) |
 | `pnpm --filter evals test` | Scorer unit tests (recorded answers, no API calls) |
 
 Edit `questions.ts` or `catalog-data.ts`, never `dataset.jsonl` or the generated fixture files directly.
@@ -100,6 +102,16 @@ Review checklist:
 - [x] The §10.2 targets stay as initial targets until the Track A baseline exists.
 
 Signed off by: the product owner (quality owner, D-10)  Date: 2026-12-14
+
+## Automation (B-09)
+
+ADR 0010. **Keys:** the Track B runner and the judge use the root `.env` (Track B's keys); the environment
+only fills what it leaves empty, which is how CI passes its keys. `evals/.env` is for Track A's Dify runs.
+**Prompt version:** every Track B record has `promptVersion`, a hash of the rules and tool definitions,
+so a report shows which prompt produced a run. **CI:** `.github/workflows/eval.yml` needs the repository
+secrets `EVAL_ANTHROPIC_API_KEY` and `EVAL_VOYAGE_API_KEY` (own keys with a spending limit); without
+them the job is skipped. *Actions → Evaluation → Run workflow* runs the smoke or the full evaluation on
+demand. Compare runs only when the same judge graded them: the report's *Judge* row shows it.
 
 ## Track B runs (B-07)
 

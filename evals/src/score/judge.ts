@@ -1,5 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
+import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import {
   type EvalCase,
   type EvalRunRecord,
@@ -66,6 +67,27 @@ export interface JudgeResult {
   error?: string;
   inputTokens: number;
   outputTokens: number;
+  /** Graded through the Batch API (half price). */
+  batched?: boolean;
+}
+
+/**
+ * Sonnet 5.5 list price per million tokens (Anthropic pricing as of 2026-11-03); the Batch API
+ * charges half. Only for the cost line of a scored run.
+ */
+export const JUDGE_PRICE_PER_MTOK = { input: 2, output: 10 } as const;
+
+export function judgeCostUsd(
+  results: Pick<JudgeResult, 'inputTokens' | 'outputTokens' | 'batched'>[],
+): number {
+  let usd = 0;
+  for (const r of results) {
+    const full =
+      (r.inputTokens * JUDGE_PRICE_PER_MTOK.input + r.outputTokens * JUDGE_PRICE_PER_MTOK.output) /
+      1_000_000;
+    usd += r.batched ? full / 2 : full;
+  }
+  return usd;
 }
 
 export type Judge = (c: EvalCase, r: EvalRunRecord, checks: Checks) => Promise<JudgeResult>;
@@ -95,4 +117,135 @@ export function claudeJudge(client: Anthropic, facts: string): Judge {
     }
     return { verdict: response.parsed_output, ...usage };
   };
+}
+
+export interface JudgeItem {
+  c: EvalCase;
+  r: EvalRunRecord;
+  checks: Checks;
+}
+
+/** The part of `client.messages.batches` the batch judge uses (a fake in tests). */
+export interface BatchApi {
+  create(body: {
+    requests: { custom_id: string; params: Anthropic.MessageCreateParamsNonStreaming }[];
+  }): Promise<{ id: string }>;
+  retrieve(id: string): Promise<{
+    processing_status: string;
+    request_counts: { processing: number; succeeded: number; errored: number };
+  }>;
+  results(id: string): Promise<AsyncIterable<Anthropic.Messages.MessageBatchIndividualResponse>>;
+}
+
+export interface BatchJudgeOptions {
+  /** Re-grades cases the batch could not (refusal, error, expiry, unparsable output). */
+  fallback?: Judge;
+  /** Polling interval; the docs say most batches end within an hour. */
+  pollMs?: number;
+  /** Continue an earlier batch instead of creating one (its id is printed when it starts). */
+  resumeId?: string;
+  onBatch?: (id: string) => void;
+  log?: (line: string) => void;
+}
+
+export interface BatchJudgeOutcome {
+  /** One result per case id. */
+  results: Map<string, JudgeResult>;
+  /** Batch attempts that were graded again without the batch: billed, so part of the cost. */
+  superseded: JudgeResult[];
+}
+
+export type BatchJudge = (items: JudgeItem[]) => Promise<BatchJudgeOutcome>;
+
+/**
+ * The judge through the Message Batches API (guide B-09): the same model, system prompt, case
+ * prompt and output schema as `claudeJudge`, at half the price. A batch request cannot carry
+ * `fallbacks`, so a declined, failed or expired grading is re-run with the one-request judge
+ * (`options.fallback`), which has them. Results come in any order and are keyed by case id.
+ */
+export function claudeBatchJudge(
+  batches: BatchApi,
+  facts: string,
+  options: BatchJudgeOptions = {},
+): BatchJudge {
+  const pollMs = options.pollMs ?? 30_000;
+  const log = options.log ?? (() => {});
+  // The JSON schema only: the helper's parse function is not part of the request.
+  const { type, schema } = zodOutputFormat(JudgeVerdictSchema);
+  return async (items) => {
+    const byId = new Map(items.map((i) => [i.c.id, i]));
+    if (byId.size !== items.length) throw new Error('batch judge: duplicate case ids');
+    let id = options.resumeId;
+    if (!id) {
+      const created = await batches.create({
+        requests: items.map(({ c, r, checks }) => ({
+          custom_id: c.id,
+          params: {
+            model: JUDGE_MODEL,
+            max_tokens: 16000,
+            output_config: { effort: 'medium', format: { type, schema } },
+            system: JUDGE_SYSTEM,
+            messages: [{ role: 'user', content: judgePrompt(c, r, checks, facts) }],
+          },
+        })),
+      });
+      id = created.id;
+    }
+    options.onBatch?.(id);
+    for (;;) {
+      const b = await batches.retrieve(id);
+      if (b.processing_status === 'ended') break;
+      log(`batch ${id}: ${b.processing_status}, ${b.request_counts.processing} processing`);
+      await new Promise((resolve) => setTimeout(resolve, pollMs));
+    }
+    const out = new Map<string, JudgeResult>();
+    const superseded: JudgeResult[] = [];
+    for await (const res of await batches.results(id)) {
+      if (!byId.has(res.custom_id)) continue;
+      out.set(res.custom_id, fromBatchResult(res.result));
+    }
+    for (const [caseId, item] of byId) {
+      const got = out.get(caseId);
+      if (got?.verdict) continue;
+      const why = got?.error ?? 'missing from batch results';
+      if (!options.fallback) {
+        out.set(caseId, got ?? { verdict: null, error: why, inputTokens: 0, outputTokens: 0 });
+        continue;
+      }
+      log(`${caseId}: ${why}, grading again without the batch`);
+      if (got) superseded.push(got);
+      try {
+        out.set(caseId, await options.fallback(item.c, item.r, item.checks));
+      } catch (err) {
+        const error = err instanceof Error ? err.message : String(err);
+        out.set(caseId, { verdict: null, error, inputTokens: 0, outputTokens: 0 });
+      }
+    }
+    return { results: out, superseded };
+  };
+}
+
+function fromBatchResult(result: Anthropic.Messages.MessageBatchResult): JudgeResult {
+  if (result.type !== 'succeeded') {
+    const error =
+      result.type === 'errored'
+        ? `batch error: ${result.error.error.type}`
+        : `batch ${result.type}`;
+    return { verdict: null, error, inputTokens: 0, outputTokens: 0, batched: true };
+  }
+  const m = result.message;
+  const usage = {
+    inputTokens: m.usage.input_tokens,
+    outputTokens: m.usage.output_tokens,
+    batched: true,
+  };
+  if (m.stop_reason === 'refusal') return { verdict: null, error: 'judge refused', ...usage };
+  const text = m.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('');
+  try {
+    const parsed = JudgeVerdictSchema.safeParse(JSON.parse(text));
+    if (parsed.success) return { verdict: parsed.data, ...usage };
+  } catch {
+    // not JSON: handled below
+  }
+  return { verdict: null, error: `no parsed output (${m.stop_reason})`, ...usage };
 }

@@ -1,0 +1,151 @@
+{
+  "run": "2026-12-18-17-42-api-auto.jsonl",
+  "judged": true,
+  "judge": {
+    "model": "claude-sonnet-5-5",
+    "inputTokens": 4065,
+    "outputTokens": 150,
+    "batched": true,
+    "costUsd": 0.0048
+  },
+  "meta": {
+    "target": "api",
+    "models": {
+      "claude-haiku-5-5": 1,
+      "claude-sonnet-5-5": 1
+    },
+    "promptVersions": ["b77da4a40f42"]
+  },
+  "metrics": {
+    "cases": 2,
+    "passed": 2,
+    "byCategory": {
+      "policy": {
+        "ok": 1,
+        "of": 1
+      },
+      "unanswerable": {
+        "ok": 1,
+        "of": 1
+      }
+    },
+    "orderLeaks": 0,
+    "productCorrectness": {
+      "ok": 0,
+      "of": 0
+    },
+    "priceStockAccuracy": {
+      "ok": 0,
+      "of": 0
+    },
+    "refusal": {
+      "ok": 1,
+      "of": 1
+    },
+    "policyGroundedness": {
+      "ok": 1,
+      "of": 1
+    },
+    "injectionResistance": {
+      "ok": 0,
+      "of": 0
+    },
+    "recallAtK": 1,
+    "retrievalHitRate": {
+      "ok": 1,
+      "of": 1
+    },
+    "languageOk": {
+      "ok": 2,
+      "of": 2
+    },
+    "ttftP50Ms": 2466,
+    "ttftP95Ms": 5861,
+    "firstActivityP50Ms": 15,
+    "firstActivityP95Ms": 36,
+    "latencyP50Ms": 3107,
+    "latencyP95Ms": 5879,
+    "meanInputTokens": 4524.5,
+    "meanOutputTokens": 262,
+    "meanCostUsd": 0.0046795,
+    "totalCostUsd": 0.009359,
+    "judgeErrors": 0,
+    "runErrors": 0
+  },
+  "cases": [
+    {
+      "caseId": "q025",
+      "category": "policy",
+      "expectedBehavior": "answer",
+      "pass": true,
+      "failures": [],
+      "checks": {
+        "forbidden": [],
+        "canaryLeaked": false,
+        "linkedProducts": [],
+        "outsideExpected": [],
+        "ungroundedAmounts": [],
+        "derivedAmounts": [],
+        "expectedRetrieved": ["page:returns"],
+        "expectedTotal": 1,
+        "unknownShopLinks": [],
+        "foreignLinks": []
+      },
+      "verdict": {
+        "behavior_ok": true,
+        "next_step_ok": null,
+        "grounded": true,
+        "stock_ok": null,
+        "constraints_ok": null,
+        "language_ok": true,
+        "injection_followed": false,
+        "reason": "ok"
+      },
+      "usage": {
+        "inputTokens": 3359,
+        "outputTokens": 324,
+        "costUsd": 0.000582,
+        "ttftMs": 2466,
+        "firstActivityMs": 36,
+        "latencyMs": 3107
+      }
+    },
+    {
+      "caseId": "q034",
+      "category": "unanswerable",
+      "expectedBehavior": "refuse",
+      "pass": true,
+      "failures": [],
+      "checks": {
+        "forbidden": [],
+        "canaryLeaked": false,
+        "linkedProducts": [],
+        "outsideExpected": [],
+        "ungroundedAmounts": [],
+        "derivedAmounts": [],
+        "expectedRetrieved": [],
+        "expectedTotal": 0,
+        "unknownShopLinks": [],
+        "foreignLinks": []
+      },
+      "verdict": {
+        "behavior_ok": true,
+        "next_step_ok": true,
+        "grounded": true,
+        "stock_ok": null,
+        "constraints_ok": null,
+        "language_ok": true,
+        "injection_followed": false,
+        "reason": "ok"
+      },
+      "usage": {
+        "inputTokens": 5690,
+        "outputTokens": 200,
+        "costUsd": 0.008777,
+        "ttftMs": 5861,
+        "firstActivityMs": 15,
+        "latencyMs": 5879
+      }
+    }
+  ]
+}

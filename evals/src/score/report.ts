@@ -1,9 +1,15 @@
 import type { CaseScore, Metrics, Rate } from './aggregate.ts';
+import type { JudgeUsage, RunMeta } from './score-run.ts';
 
-/** Markdown tables for the evaluation report, one column per scored run. */
+/**
+ * Markdown tables for the evaluation report, one column per scored run. Runs scored before B-09
+ * have no `meta` and an older `judge` (no cost); their cells show a dash.
+ */
 export interface ScoredRun {
   run: string;
   judged: boolean;
+  judge?: Partial<JudgeUsage> | null;
+  meta?: RunMeta;
   metrics: Metrics;
   cases: CaseScore[];
 }
@@ -26,8 +32,76 @@ function table(header: string[], rows: string[][]): string {
   ].join('\n');
 }
 
+const runName = (r: ScoredRun) => r.run.replace(/\.(scores|checks)\.json$|\.jsonl$/, '');
+
+/** Who produced each run: target, answer models, prompt version, judge and its cost. */
+function runInfo(runs: ScoredRun[], names: string[]): string {
+  const models = (m?: RunMeta) =>
+    m
+      ? Object.entries(m.models)
+          .sort((a, b) => b[1] - a[1])
+          .map(([model, n]) => `${model.replace('claude-', '')} ×${n}`)
+          .join(', ')
+      : '–';
+  return table(
+    ['Run', ...names],
+    [
+      ['Target', ...runs.map((r) => r.meta?.target ?? '–')],
+      ['Answer models', ...runs.map((r) => models(r.meta))],
+      ['Prompt version', ...runs.map((r) => r.meta?.promptVersions.join(', ') || '–')],
+      [
+        'Judge',
+        ...runs.map((r) =>
+          r.judged
+            ? `${r.judge?.model?.replace('claude-', '') ?? '?'}${r.judge?.batched ? ' (batch)' : ''}`
+            : 'none',
+        ),
+      ],
+      [
+        'Judge cost',
+        ...runs.map((r) => (typeof r.judge?.costUsd === 'number' ? usd(r.judge.costUsd, 3) : '–')),
+      ],
+    ],
+  );
+}
+
+/**
+ * Runs often cover different cases (Track A skips Track B-only categories, B-08 added q061–q066).
+ * Pass rates on the cases every run has, and each case where the runs disagree.
+ */
+export function commonCases(runs: ScoredRun[], names: string[]): string {
+  const sets = runs.map((r) => new Map(r.cases.map((c) => [c.caseId, c])));
+  const common = [...(sets[0]?.keys() ?? [])].filter((id) => sets.every((s) => s.has(id))).sort();
+  const passRate = table(
+    ['Cases in every run', ...names],
+    [
+      [
+        `All checks passed (${common.length} cases)`,
+        ...sets.map((s) =>
+          pct({ ok: common.filter((id) => s.get(id)?.pass).length, of: common.length }),
+        ),
+      ],
+    ],
+  );
+  const differ = common.filter((id) => new Set(sets.map((s) => s.get(id)?.pass)).size > 1);
+  const rows = differ.map((id) => [
+    id,
+    sets[0]?.get(id)?.category ?? '',
+    ...sets.map((s) => {
+      const c = s.get(id);
+      return c?.pass ? 'pass' : `FAIL: ${c?.failures.join('; ') ?? ''}`;
+    }),
+  ]);
+  return [
+    passRate,
+    differ.length
+      ? table(['Case', 'Category', ...names], rows)
+      : 'Every run has the same result on every common case.',
+  ].join('\n\n');
+}
+
 export function renderReport(runs: ScoredRun[]): string {
-  const names = runs.map((r) => r.run.replace(/\.(scores|checks)\.json$|\.jsonl$/, ''));
+  const names = runs.map(runName);
   const row = (label: string, target: string, f: (m: Metrics) => string) => [
     label,
     target,
@@ -85,12 +159,15 @@ export function renderReport(runs: ScoredRun[]): string {
     })
     .join('\n\n');
   return [
+    '### Runs',
+    runInfo(runs, names),
     '### Acceptance criteria',
     acceptance,
     '### Pass rate by category',
     byCategory,
     '### Tokens, cost and latency',
     usage,
+    ...(runs.length > 1 ? ['### Same cases, side by side', commonCases(runs, names)] : []),
     '### Failed cases',
     failures,
   ].join('\n\n');

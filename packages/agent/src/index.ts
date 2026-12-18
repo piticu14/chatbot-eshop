@@ -33,6 +33,7 @@ export {
   startPrefetch,
 } from './prefetch.ts';
 export { CANARY } from './prompt.ts';
+export { PROMPT_VERSION } from './prompt-version.ts';
 export { LONG_CONVERSATION_TURNS, LOW_CONFIDENCE } from './routing.ts';
 export {
   CAPABILITIES,

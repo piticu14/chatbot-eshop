@@ -61,7 +61,7 @@ sending real data to external services, changing infrastructure, deleting files.
 - `pnpm --filter api load-test [--minutes 15] [--rate 10]`: budget load test with a stand-in model (own test database, free)
 - `docker compose -f infra/docker-compose.yml up -d --wait` (also needed by the `packages/db`, `packages/retrieval`, `api` and `worker` tests)
 - Database: `pnpm --filter @eshop-chat/db migrate` · `… seed` (demo shop) · `… generate --name=<change>` (after a schema change)
-- Track A: `pnpm --filter prototype-dify ingest` · `… chatflow` (DSL for import) · `… tune-retrieval` · `… smoke` · `… demo-shop` (embed page) · evaluation: `pnpm evals run --target dify|api` · `pnpm evals score <run>` · `pnpm evals report <scores…>`
+- Track A: `pnpm --filter prototype-dify ingest` · `… chatflow` (DSL for import) · `… tune-retrieval` · `… smoke` · `… demo-shop` (embed page) · evaluation: `pnpm evals run --target dify|api` · `pnpm evals score <run> [--batch]` · `pnpm evals report <scores…>` · `pnpm evals smoke` (CI, 10 cases) · `pnpm evals full`
 
 ## What the owner provides (and when)
 - Now (S-02): demo shop catalogue feed and policy pages, or approval to generate a synthetic demo catalogue; 40–60 real shopper questions if available.
