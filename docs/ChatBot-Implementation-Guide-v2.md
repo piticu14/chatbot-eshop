@@ -466,6 +466,12 @@ Repository layout (stack doc §5.3, extended):
 ### B-09 Evaluation automation
 - **Tasks:** `evals/runners/api.ts` runs the dataset against the API (per site/tenant), using the same scorer as Track A; LLM-as-judge (Haiku or Sonnet through the Batch API) for correctness and groundedness, deterministic checks for products, constraints, sources, refusals and leaks; Evalite or promptfoo for reports and model/prompt comparison.
 - **Done when:** CI runs a 10-question smoke evaluation on PRs that touch `packages/agent`, `packages/retrieval` or prompts; the full run works on demand; `evals/reports/<date>-track-b.md` compares B with A.
+- **Built 2026-12-18** (ADR 0010):
+  - **Runner:** `evals/src/runners/api.ts` (B-07); every record carries `promptVersion`, a hash of the rules and tool definitions. Keys come from the root `.env`, the environment only fills empty ones (CI).
+  - **Judge:** Sonnet 5.5 through the Batch API (`pnpm evals score <run> --batch`, half price); gradings the batch cannot finish are graded again without the batch, which keeps the refusal fallback. Deterministic checks as in A-06.
+  - **Reports and comparison:** `pnpm evals report` (own renderer, no Evalite or promptfoo: owner decision): run info (models, prompt version, judge, cost), §10.2 table, the common cases side by side.
+  - **CI:** `.github/workflows/eval.yml`, 10 smoke cases (`evals/src/smoke.ts`), fails on a blocking criterion or fewer than 9 passes; $0.12 per run; needs the secrets `EVAL_ANTHROPIC_API_KEY` and `EVAL_VOYAGE_API_KEY`. **Full run:** `pnpm evals full` or the workflow's manual trigger.
+  - **Report** (`evals/reports/2026-12-18-track-b.md`): Track B 63/63; on the 56 common cases B 56/56, A Sonnet 54/56, A Haiku 51/56 (same batch judge). TTFT p95 5.7 s still misses 2.5 s (the Sonnet route).
 
 ### B-10 Orders and customer identity
 - **Tasks:** HMAC customer verification in `init()`; the order-lookup webhook contract (`POST {merchant_url}/…/order-lookup`, signed by us, fixed JSON response = `CanonicalOrder`); order-number + e-mail verification flow; `get_order_status` tool offered only with the `orders` capability; publish `docs/integration-guide/` with OpenAPI (REST/SSE, push API), JSON Schema (feeds, webhook) and examples in PHP, JavaScript and Python.
