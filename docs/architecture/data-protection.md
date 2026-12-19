@@ -38,7 +38,7 @@
 | Open chat in the browser (messages, visitor token) | Widget | The shopper's browser, `sessionStorage` of the shop's page | – | Chat continues on the next page | Until the tab closes. The shop's own scripts can read it. |
 | IP address | HTTP request | **Redis only** (rate-limit keys, "passed a challenge" mark) | Cloudflare (Turnstile, only when a challenge is shown) | Abuse and cost protection | ≤ 24 h; never in Postgres or logs (B-08: `redact()` also removes it from log text) |
 | Verified customer reference | Shop's HMAC-signed `init()` | Postgres `conversations.customer_ref`, **hashed** | – | Order lookup authorisation | With the conversation |
-| Order status | Shop's order-lookup webhook, live | **Not stored** | Anthropic: only `CanonicalOrder` fields (no prices, no addresses) | Order answers | Not stored; redacted tool-call log 30 days |
+| Order status | Shop's order-lookup webhook, live | **Not stored** (the answer text that mentions it is stored with the conversation) | Anthropic: only `CanonicalOrder` fields (no prices, no addresses) | Order answers | Not stored; redacted tool-call log 30 days |
 | Order number + e-mail (verification) | Shopper message | In the message text | Shop's webhook | Verification | With the message; redacted in logs |
 | Tool calls | Agent | Postgres `tool_calls`, arguments redacted | – | Audit (rule 8, B-10) | 30 days |
 | Feedback (thumbs) | Widget | Postgres `messages.feedback` | – | Quality | With the message |
@@ -124,7 +124,7 @@ Backups follow the same periods: a deleted row disappears from backups when the 
 ## 6. Minimisation and redaction rules (for implementation)
 
 1. **Order data:** the agent receives only `CanonicalOrder`, a strict schema with no prices, addresses or customer data. It's enforced by code (S-03 tests), and extra fields are rejected.
-2. **Customer identity:** we store `customer_ref` only as a keyed hash. The raw customer ID from the shop never goes to the model.
+2. **Customer identity:** we store `customer_ref` only as a keyed hash (HMAC-SHA256 with a key derived from `SECRETS_ENCRYPTION_KEY`, over tenant and customer ID, B-10). The raw customer ID from the shop never goes to the model; it is in the visitor token only, which the shopper's browser holds. Order lookups are in `tool_calls` with the order number and e-mail redacted.
 3. **Logs and traces:** e-mail addresses, phone numbers, order numbers and IP addresses are redacted by one shared function before writing (`redact()` in `packages/contracts`, B-08). This is unit-tested in B-08 and B-11.
 4. **Traces:** prompt and answer bodies are stored only for a sample of requests, and redacted. Metrics (tokens, cost, latency) are always stored.
 5. **Embeddings:** only the question text goes to the embedder, never the conversation history.

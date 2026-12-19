@@ -14,7 +14,9 @@
       "!.claude",
       "!**/*.md",
       "!evals/fixtures",
-      "!apps/widget/e2e/pages"
+      "!apps/widget/e2e/pages",
+      "!docs/integration-guide/openapi.json",
+      "!docs/integration-guide/schemas"
     ]
   },
   "formatter": {
@@ -36,6 +38,10 @@
     }
   },
   "overrides": [
+    {
+      "includes": ["docs/integration-guide/examples/**"],
+      "linter": { "rules": { "suspicious": { "noUndeclaredEnvVars": "off" } } }
+    },
     {
       "includes": ["apps/**", "packages/**", "evals/**"],
       "linter": {

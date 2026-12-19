@@ -351,6 +351,9 @@ importers:
       '@eshop-chat/agent':
         specifier: workspace:*
         version: link:../packages/agent
+      '@eshop-chat/connectors':
+        specifier: workspace:*
+        version: link:../packages/connectors
       '@eshop-chat/contracts':
         specifier: workspace:*
         version: link:../packages/contracts

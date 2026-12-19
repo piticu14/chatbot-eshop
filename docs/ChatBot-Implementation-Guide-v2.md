@@ -476,6 +476,13 @@ Repository layout (stack doc §5.3, extended):
 ### B-10 Orders and customer identity
 - **Tasks:** HMAC customer verification in `init()`; the order-lookup webhook contract (`POST {merchant_url}/…/order-lookup`, signed by us, fixed JSON response = `CanonicalOrder`); order-number + e-mail verification flow; `get_order_status` tool offered only with the `orders` capability; publish `docs/integration-guide/` with OpenAPI (REST/SSE, push API), JSON Schema (feeds, webhook) and examples in PHP, JavaScript and Python.
 - **Done when:** tests prove no order data without verification, a forged signature is rejected, and every lookup is in `tool_calls`.
+- **Implemented (B-10, 2026-12-19):** ADR 0011 has the decisions.
+  - **Contract:** one site secret per site (`ssk_…`, encrypted in `sites.site_secret_encrypted`). Customer: `hex(HMAC-SHA256(secret, id + "." + issuedAt))`, valid 24 h. Webhook: `x-eshopchat-signature: t=…,v1=hex(HMAC-SHA256(secret, t + "." + body))`, 5 min. The shop gives any HTTPS URL (`settings.orderLookupUrl`) and answers exactly `{ "order": CanonicalOrder | null }`; extra fields fail the lookup. Schemas in `packages/contracts/src/orders.ts`, code in `packages/connectors/src/orders/`.
+  - **API:** `customer` in `POST /v1/chat/sessions`, checked once and kept in the visitor token; any failure is 403 `customer_not_verified`. `get_order_status` only with the `orders` capability, a URL and a secret; proof = the e-mail the shopper wrote or the signed customer, never the number alone; 5 lookups per visitor and 50 per site per hour (ASSUMPTION). Lookups are in `tool_calls` with redacted arguments; `customer_ref` is a keyed hash.
+  - **Widget:** `customer` in `init()` or `data-customer-*`; falls back to an anonymous session on 403; a saved chat belongs to one sign-in.
+  - **Demo:** the seed gives the demo shop a fixed local secret and `http://127.0.0.1:5173/demo/order-lookup`; the demo shop's header signs you in as Jana or Petr (fixture orders in `evals/fixtures/demo-shop/orders.json`).
+  - **Integration guide:** `docs/integration-guide/` with README, `openapi.json` and JSON Schemas generated from the Zod contracts (drift test), test vectors, and examples in PHP, JavaScript and Python whose self-tests run in the API tests.
+  - **Evaluation:** `order_verified` cases (q048, q049) now run in Track B; the runner signs the case's customer.
 
 ### B-11 Observability
 - **Tasks:** structured JSON logs with request ID; OpenTelemetry traces (retrieval, LLM, tools) to Langfuse (Cloud Hobby/Core for the pilot); prompt bodies redacted unless sampled; metrics per tenant: answers, cost, TTFT p50/p95, error rate, cache hit rate, budget usage.
@@ -644,13 +651,15 @@ The live documentation and recorded fixtures win. Update **this guide** (in `doc
 | `VOYAGE_API_KEY`, `EMBEDDING_MODEL` | api, worker | `voyage-4`. Empty key outside production: fake embedder (B-06) |
 | `RERANK_MODEL`, `RERANK_THRESHOLD` | api, evals | `rerank-2.5-lite`, `0.45`; empty model: no reranking (B-06) |
 | `JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY` | api | EdDSA visitor tokens; base64 DER, created with `pnpm --filter api keys` |
-| `SECRETS_ENCRYPTION_KEY` | worker (api from B-12) | Encrypts source settings and per-tenant platform tokens. 32 bytes, base64. If lost, all sources must be set up again |
+| `SECRETS_ENCRYPTION_KEY` | worker, api (from B-10) | Encrypts source settings, site secrets and per-tenant platform tokens; keys the `customer_ref` hash. 32 bytes, base64. If lost, all sources and site secrets must be set up again |
 | `SYNC_CONCURRENCY` | worker | Syncs at the same time, default 4 |
 | `INDEX_CONCURRENCY` | worker | Sites indexed at the same time, default 2 (B-06) |
 | `SYNC_ALLOW_PRIVATE_HOSTS` | worker | Private `host:port` values that syncs may reach. Local only; must be empty in production |
 | `RATE_LIMIT_PUSH_PER_SITE`, `RATE_LIMIT_PUSH_PER_IP` | api | Push API requests per minute, 600 each |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | api | Both or neither. Without them, an IP over the challenge thresholds gets 429 (B-08) |
 | `CHALLENGE_SESSIONS_PER_IP_HOUR`, `CHALLENGE_MESSAGES_PER_IP_DAY` | api | Turnstile thresholds, 10 and 30 (B-08) |
+| `RATE_LIMIT_ORDER_LOOKUPS_PER_VISITOR_HOUR`, `RATE_LIMIT_ORDER_LOOKUPS_PER_SITE_HOUR` | api | Order lookups, 5 and 50 per hour (B-10, ASSUMPTION) |
+| `ORDER_LOOKUP_ALLOW_PRIVATE_HOSTS` | api | `host:port` order-lookup webhooks allowed on private addresses (the local demo shop). Empty in production (B-10) |
 | `RATE_LIMIT_MESSAGES_PER_VISITOR_DAY`, `RATE_LIMIT_MESSAGES_PER_IP_DAY` | api | Daily limits, 50 and 300 (B-08) |
 | `ANSWER_TIMEOUT_MS` | api | Whole answer, default 45,000 (B-08) |
 | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | dashboard, api | |

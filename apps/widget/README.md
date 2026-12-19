@@ -23,6 +23,7 @@ First time only: `cp -n .env.example .env && pnpm --filter api keys`. Answers ar
 | `data-api-url` | Chat API address. Default: where `widget.js` comes from |
 | `data-locale` | `cs` or `en`. Default: the shop's language |
 | `data-accent` | Main colour, `#rrggbb`. Text on it stays readable |
+| `data-customer-id`, `data-customer-issued-at`, `data-customer-signature` | A customer signed in on the shop, signed on the shop's server (B-10, `docs/integration-guide/`) |
 
 Or from JavaScript, after a script tag without `data-site-key`:
 
@@ -32,6 +33,11 @@ EshopChat.open();
 EshopChat.close();
 const stop = EshopChat.on('add_to_cart', ({ externalId, quantity, product }) => myCart.add(externalId, quantity));
 ```
+
+With a signed-in customer: `EshopChat.init({ …, customer: { id, issuedAt, signature } })`. Then the assistant can
+show this customer's orders by number alone. If the API refuses the signature, the chat starts without the
+sign-in and warns in the console. A saved chat belongs to one sign-in: after a log-out or another log-in it is
+dropped. In `pnpm demo`, the links in the shop's header sign you in as one of the two demo customers.
 
 Events: `open`, `close`, `message` (`{ role, text }`), `add_to_cart`. "Add to cart" is shown only while the page
 listens to `add_to_cart`. The widget never changes the cart itself.

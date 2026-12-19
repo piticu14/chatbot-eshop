@@ -17,6 +17,7 @@ the old one (or update the status line); do not silently rewrite history.
 | [0008](0008-agent-tools-and-routing.md) | Agent, tools and model routing | B-07 | Accepted |
 | [0009](0009-guardrails-budgets-and-latency.md) | Guardrails, budgets and first-answer latency | B-08, D-12 | Accepted with assumptions |
 | [0010](0010-evaluation-automation.md) | Evaluation automation | B-09 | Accepted |
+| [0011](0011-orders-and-customer-identity.md) | Orders and customer identity | B-10 | Accepted |
 
 ## Coverage of guide v2 §2
 
