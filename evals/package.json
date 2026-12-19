@@ -20,6 +20,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "1.20.0",
     "@eshop-chat/agent": "workspace:*",
+    "@eshop-chat/connectors": "workspace:*",
     "@eshop-chat/contracts": "workspace:*",
     "@eshop-chat/db": "workspace:*",
     "@eshop-chat/retrieval": "workspace:*",

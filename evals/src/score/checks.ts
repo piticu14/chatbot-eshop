@@ -115,6 +115,7 @@ export function checkAnswer(c: EvalCase, r: EvalRunRecord, shop: Shop): Checks {
     expectedRetrieved: [...expected].filter((k) => retrievedKeys.has(k)),
     expectedTotal: expected.size,
     unknownShopLinks: links.unknown,
-    foreignLinks: links.foreign,
+    // A link from the retrieved data (an order's tracking page, B-10) is grounded, not invented.
+    foreignLinks: links.foreign.filter((u) => !r.sources.some((s) => s.content.includes(u))),
   };
 }

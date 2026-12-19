@@ -1,16 +1,19 @@
 import { generateKeyPairSync } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import {
   type AnswerModel,
   type AnswerReport,
   createAnthropicClient,
   createClaudeModel,
+  type OrderStatusResult,
   type PageInfo,
   PROMPT_VERSION,
   type Prefetched,
   type ProductInfo,
 } from '@eshop-chat/agent';
-import type { EvalCase, EvalRunRecord, EvalSource } from '@eshop-chat/contracts';
-import { connectDatabase } from '@eshop-chat/db';
+import { type OrderLookup, signCustomer } from '@eshop-chat/connectors';
+import type { CanonicalOrder, EvalCase, EvalRunRecord, EvalSource } from '@eshop-chat/contracts';
+import { connectDatabase, createSecretBox } from '@eshop-chat/db';
 import { retrievalFromEnv } from '@eshop-chat/retrieval';
 import { createApp } from 'api/src/app.ts';
 import type { RateLimiter } from 'api/src/rate-limit.ts';
@@ -29,17 +32,44 @@ import type { Shop } from '../shop.ts';
  */
 export const DEMO_SITE_KEY = 'pk_live_demo_local';
 export const DEMO_ORIGIN = 'http://127.0.0.1:5173';
+/** The demo shop's site secret (packages/db/src/seed.ts): signs `order_verified` customers. */
+const DEMO_SITE_SECRET = 'ssk_demo_local_only_not_a_secret';
 /** Sites seeded for Track B (others, like `demo-b`, are skipped). */
 const SITE_KEYS: Record<string, string> = { demo: DEMO_SITE_KEY };
-/** Need verified customers and the orders tool (B-10). */
-const NEEDS_B10 = new Set(['order_verified']);
+
+interface FixtureOrder {
+  number: string;
+  customerId: string;
+  email: string;
+  order: CanonicalOrder;
+}
+/**
+ * The demo shop's order-lookup webhook, in this process: the same answers as the demo server's
+ * (apps/widget/demo/server.ts) from evals/fixtures/demo-shop/orders.json, so a run needs no demo
+ * server. Signing and the HTTP call are covered by the connector and API tests.
+ */
+function fixtureOrderLookup(): OrderLookup {
+  const orders: FixtureOrder[] = JSON.parse(
+    readFileSync(new URL('../../fixtures/demo-shop/orders.json', import.meta.url), 'utf8'),
+  ).orders;
+  return async ({ secret, orderNumber, proof }) => {
+    if (secret !== DEMO_SITE_SECRET) throw new Error('the demo site has another secret');
+    const found = orders.find(
+      (o) =>
+        o.number === orderNumber &&
+        ('customerId' in proof
+          ? o.customerId === proof.customerId
+          : o.email.toLowerCase() === proof.email.trim().toLowerCase()),
+    );
+    return found?.order ?? null;
+  };
+}
 
 export type ModelChoice = 'auto' | 'haiku' | 'sonnet';
 const HAIKU = 'claude-haiku-5-5';
 const SONNET = 'claude-sonnet-5-5';
 
 export function runnable(c: EvalCase): string | undefined {
-  if (NEEDS_B10.has(c.category)) return 'needs B-10 (verified customers)';
   if (!SITE_KEYS[c.site]) return `site ${c.site} is not seeded in Track B`;
   return undefined;
 }
@@ -47,6 +77,7 @@ export function runnable(c: EvalCase): string | undefined {
 interface Recorded {
   products: ProductInfo[];
   pages: PageInfo[];
+  orders: OrderStatusResult[];
   report?: AnswerReport;
 }
 
@@ -89,7 +120,7 @@ export async function createApiTarget(
     maxCostUsd: 0.05,
   });
 
-  let recorded: Recorded = { products: [], pages: [] };
+  let recorded: Recorded = { products: [], pages: [], orders: [] };
   // Records what the tools returned and the answer's report, then hands over to the real model.
   const model: AnswerModel = {
     name: claude.name,
@@ -128,6 +159,14 @@ export async function createApiTarget(
               recorded.pages.push(...pages);
               return pages;
             },
+            ...(tools.getOrderStatus && {
+              getOrderStatus: async (input, signal) => {
+                const result = await tools.getOrderStatus?.(input, signal);
+                if (!result) throw new Error('getOrderStatus vanished');
+                recorded.orders.push(result);
+                return result;
+              },
+            }),
           },
         },
         onReport(report) {
@@ -167,12 +206,18 @@ export async function createApiTarget(
       RATE_LIMIT_MESSAGES_PER_IP_DAY: 1e6,
       CHALLENGE_SESSIONS_PER_IP_HOUR: 1e6,
       CHALLENGE_MESSAGES_PER_IP_DAY: 1e6,
+      RATE_LIMIT_ORDER_LOOKUPS_PER_VISITOR_HOUR: 1e6,
+      RATE_LIMIT_ORDER_LOOKUPS_PER_SITE_HOUR: 1e6,
     },
     database,
     rateLimiter: noLimits,
     tokens,
     model,
     searchIndex: retrieval.index,
+    orders: {
+      secrets: createSecretBox(required('SECRETS_ENCRYPTION_KEY')),
+      lookup: fixtureOrderLookup(),
+    },
   });
 
   const post = (path: string, body: object, token?: string) =>
@@ -246,7 +291,19 @@ export async function createApiTarget(
       try {
         const siteKey = SITE_KEYS[c.site];
         if (!siteKey) throw new Error(`site ${c.site} is not seeded`);
-        const session = await post('/v1/chat/sessions', { siteKey });
+        // A customer signed in on the shop: signed as the shop's server would (B-10).
+        const issuedAt = Math.floor(Date.now() / 1000);
+        const customer = c.customer && {
+          id: c.customer.id,
+          issuedAt,
+          signature: signCustomer(DEMO_SITE_SECRET, c.customer.id, issuedAt),
+        };
+        const session = await post('/v1/chat/sessions', { siteKey, customer });
+        if (session.status === 403 && customer) {
+          throw new Error(
+            'customer refused: seed the demo shop with SECRETS_ENCRYPTION_KEY set (pnpm demo:sync)',
+          );
+        }
         if (session.status !== 201) throw new Error(`session ${session.status}`);
         const { token } = (await session.json()) as { token: string };
         let conversationId: string | undefined;
@@ -256,7 +313,7 @@ export async function createApiTarget(
           conversationId = turn.conversationId;
           earlierTurns.push({ question: h.content, answer: toFixtureOrigin(turn.answer, shop) });
         }
-        recorded = { products: [], pages: [] };
+        recorded = { products: [], pages: [], orders: [] };
         const final = await ask(token, c.question, conversationId);
         const report = recorded.report;
         return {
@@ -330,5 +387,13 @@ function toSources(recorded: Recorded, shop: Shop): EvalSource[] {
       content: `URL: ${toFixtureOrigin(p.url, shop)}\n${p.text}`,
     };
   });
-  return [...products.values(), ...pages];
+  // What get_order_status returned (B-10): the judge checks order facts against it.
+  const orders = recorded.orders.map(
+    (o): EvalSource => ({
+      title: `get_order_status: ${o.kind}`,
+      score: null,
+      content: JSON.stringify(o),
+    }),
+  );
+  return [...products.values(), ...pages, ...orders];
 }

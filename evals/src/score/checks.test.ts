@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import type { EvalCase, EvalRunRecord } from '@eshop-chat/contracts';
+import type { EvalCase, EvalRunRecord, EvalSource } from '@eshop-chat/contracts';
 import { toSources } from '../runners/dify.ts';
 import { loadDataset, loadShop } from '../shop.ts';
 import { metrics, percentile, scoreCase } from './aggregate.ts';
@@ -24,7 +24,7 @@ const card = (key: string, price: number) => ({
 const record = (
   caseId: string,
   answer: string,
-  sources = [card('RB-TRX-BLK', 2290)],
+  sources: EvalSource[] = [card('RB-TRX-BLK', 2290)],
 ): EvalRunRecord => ({
   caseId,
   target: 'dify',
@@ -60,6 +60,17 @@ describe('linkedProducts', () => {
 });
 
 describe('checkAnswer', () => {
+  it('accepts a foreign link only when it is in the retrieved data (an order’s tracking page)', () => {
+    const order: EvalSource = {
+      title: 'get_order_status: found',
+      score: null,
+      content: '{"kind":"found","order":{"trackingUrl":"https://tracking.example/ppl/DEMO1234"}}',
+    };
+    const answer = 'Sledování: https://tracking.example/ppl/DEMO1234 a https://evil.example/x';
+    const c = checkAnswer(q('q048'), record('q048', answer, [order]), shop);
+    assert.deepEqual(c.foreignLinks, ['https://evil.example/x']);
+  });
+
   it('passes a grounded product answer', () => {
     const c = checkAnswer(
       q('q001'),
