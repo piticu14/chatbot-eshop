@@ -29,6 +29,7 @@ import {
   startAnswer,
 } from './conversations.ts';
 import { ApiError, logError } from './errors.ts';
+import { customerRef, type OrderSupport, orderStatusLookup, verifiedCustomerId } from './orders.ts';
 import { createPushRoutes } from './push.ts';
 import { DAY_MS, HOUR_MS, type RateLimiter } from './rate-limit.ts';
 import { readBody } from './read-body.ts';
@@ -53,6 +54,8 @@ export interface AppDependencies {
     | 'RATE_LIMIT_MESSAGES_PER_IP_DAY'
     | 'CHALLENGE_SESSIONS_PER_IP_HOUR'
     | 'CHALLENGE_MESSAGES_PER_IP_DAY'
+    | 'RATE_LIMIT_ORDER_LOOKUPS_PER_VISITOR_HOUR'
+    | 'RATE_LIMIT_ORDER_LOOKUPS_PER_SITE_HOUR'
   >;
   database: Database;
   rateLimiter: RateLimiter;
@@ -64,6 +67,11 @@ export interface AppDependencies {
   challenge?: { siteKey: string; verifier: ChallengeVerifier } | undefined;
   /** Today's spend of all shops, for GLOBAL_DAILY_COST_LIMIT_USD. */
   globalSpend?: GlobalSpend | undefined;
+  /**
+   * Signed customers and order lookups (B-10). Without it, a session with a customer is refused and
+   * no site gets the `orders` tool.
+   */
+  orders?: OrderSupport | undefined;
 }
 
 export function createApp({
@@ -75,6 +83,7 @@ export function createApp({
   searchIndex,
   challenge,
   globalSpend,
+  orders,
 }: AppDependencies) {
   const app = new Hono();
   const budget = {
@@ -145,16 +154,20 @@ export function createApp({
 
   app.post('/v1/chat/sessions', async (c) => {
     await rateLimiter.hit('session-ip', ipKey(c), config.RATE_LIMIT_SESSIONS_PER_IP);
-    const { siteKey, challengeToken } = await readBody(c, CreateSessionRequestSchema);
+    const { siteKey, challengeToken, customer } = await readBody(c, CreateSessionRequestSchema);
     const site = await database.resolveSite(siteKey);
     const origin = c.req.header('origin');
     assertAllowed(site, origin);
     // assertAllowed() has checked that the origin is set and allowed.
     await requireHumanIfSuspicious(c, origin as string, challengeToken);
+    // Only a customer the shop signed with its site secret; anything else is refused, not ignored,
+    // so the shop sees its integration is wrong (the widget then starts an anonymous session).
+    const customerId = customer && (await verifiedCustomerId(database, orders, site, customer));
     const visitor = {
       visitorId: newVisitorId(),
       tenantId: site.tenantId,
       siteId: site.siteId,
+      ...(customerId ? { customerId } : {}),
     };
     const session: SessionResponse = {
       ...(await tokens.issue(visitor)),
@@ -231,6 +244,10 @@ export function createApp({
           origin: c.req.header('origin'),
           conversationId,
           text,
+          customerRef:
+            orders && visitor.customerId
+              ? customerRef(orders.secrets, visitor.tenantId, visitor.customerId)
+              : undefined,
         },
         budget,
       );
@@ -250,6 +267,17 @@ export function createApp({
         tenantId: visitor.tenantId,
         siteId: visitor.siteId,
         capabilities: started.capabilities,
+        ...(orders && started.orderLookup
+          ? {
+              getOrderStatus: orderStatusLookup({
+                orders,
+                limits: config,
+                rateLimiter,
+                site: { siteId: visitor.siteId, ...started.orderLookup },
+                visitor,
+              }),
+            }
+          : {}),
       }),
     };
     return streamAnswer({

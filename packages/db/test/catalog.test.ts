@@ -195,4 +195,18 @@ describe('createSecretBox', () => {
     expect(() => box.decrypt('v1.AAAA', 'src_1')).toThrow('Unknown secret format');
     expect(() => createSecretBox('c2hvcnQ=')).toThrow('32 bytes');
   });
+
+  it('hashes the same value the same way, per key and purpose, without the value in it', () => {
+    const ref = box.hash('tenant_1:cust-1001', 'customer-ref');
+    expect(ref).toMatch(/^[0-9a-f]{64}$/);
+    expect(box.hash('tenant_1:cust-1001', 'customer-ref')).toBe(ref);
+    expect(box.hash('tenant_2:cust-1001', 'customer-ref')).not.toBe(ref);
+    expect(box.hash('tenant_1:cust-1001', 'other')).not.toBe(ref);
+    expect(
+      createSecretBox(Buffer.alloc(32, 2).toString('base64')).hash(
+        'tenant_1:cust-1001',
+        'customer-ref',
+      ),
+    ).not.toBe(ref);
+  });
 });

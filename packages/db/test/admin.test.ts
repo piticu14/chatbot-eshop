@@ -2,7 +2,15 @@ import { count } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { migrateDatabase, withOwner } from '../src/admin.ts';
 import { connectDatabase, schema } from '../src/index.ts';
-import { DEMO_SITE_ID, DEMO_SITE_KEY, DEMO_TENANT_ID, seedDemo } from '../src/seed.ts';
+import { createSecretBox } from '../src/secrets.ts';
+import {
+  DEMO_ORDER_LOOKUP_URL,
+  DEMO_SITE_ID,
+  DEMO_SITE_KEY,
+  DEMO_SITE_SECRET,
+  DEMO_TENANT_ID,
+  seedDemo,
+} from '../src/seed.ts';
 import { APP_URL, OWNER_URL } from './urls.ts';
 
 describe('migrations and seed', () => {
@@ -29,6 +37,27 @@ describe('migrations and seed', () => {
         tenantId: DEMO_TENANT_ID,
         siteId: DEMO_SITE_ID,
       });
+    } finally {
+      await database.close();
+    }
+  });
+
+  it('gives the demo shop its site secret and order lookups only with the secret box', async () => {
+    const secrets = createSecretBox(Buffer.alloc(32, 7).toString('base64'));
+    const database = await connectDatabase({ url: APP_URL });
+    const site = () =>
+      database.withTenant(DEMO_TENANT_ID, async (tx) => (await tx.select().from(schema.sites))[0]);
+    try {
+      await withOwner(OWNER_URL, (db) => seedDemo(db, { secrets }));
+      const on = await site();
+      expect(on?.capabilities).toContain('orders');
+      expect(on?.settings).toMatchObject({ orderLookupUrl: DEMO_ORDER_LOOKUP_URL });
+      expect(secrets.decrypt(on?.siteSecretEncrypted ?? '', DEMO_SITE_ID)).toBe(DEMO_SITE_SECRET);
+      await withOwner(OWNER_URL, (db) => seedDemo(db));
+      const off = await site();
+      expect(off?.capabilities).not.toContain('orders');
+      expect(off?.siteSecretEncrypted).toBeNull();
+      expect(off?.settings).not.toHaveProperty('orderLookupUrl');
     } finally {
       await database.close();
     }

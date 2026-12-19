@@ -9,5 +9,22 @@ export {
   type SyncResult,
 } from './connector.ts';
 export * from './feed/index.ts';
+export {
+  createOrderLookup,
+  ORDER_LOOKUP_MAX_BYTES,
+  ORDER_LOOKUP_TIMEOUT_MS,
+  type OrderLookup,
+  type OrderLookupCall,
+  OrderLookupError,
+  type OrderProof,
+} from './orders/lookup.ts';
+export {
+  type CustomerCheck,
+  newSiteSecret,
+  signCustomer,
+  signWebhook,
+  verifyCustomer,
+  verifyWebhook,
+} from './orders/signing.ts';
 export { connectorIds, getConnector } from './registry.ts';
 export { createSafeFetch, FetchError, type SafeFetch } from './safe-fetch.ts';

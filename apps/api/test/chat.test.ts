@@ -94,17 +94,25 @@ describe('POST /v1/chat/sessions', () => {
     expect(await errorCode(response)).toBe('chat_unavailable');
   });
 
-  it('ignores a tenant, site or customer in the body', async () => {
+  it('ignores a tenant, site or customer ID in the body', async () => {
     const response = await api.post('/v1/chat/sessions', {
       siteKey: shop.siteKey,
       tenantId: other.tenantId,
       siteId: other.siteId,
-      customer: { ref: 'vip', verified: true },
+      customer_id: 'vip',
     });
     const { token } = (await response.json()) as { token: string };
     const claims = JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString());
     expect(claims).toMatchObject({ tenant_id: shop.tenantId, site_id: shop.siteId });
-    expect(claims).not.toHaveProperty('customer');
+    expect(claims).not.toHaveProperty('customer_id');
+  });
+
+  it('refuses an unsigned customer (B-10: only a signed one, test/orders.test.ts)', async () => {
+    const response = await api.post('/v1/chat/sessions', {
+      siteKey: shop.siteKey,
+      customer: { ref: 'vip', verified: true },
+    });
+    expect(response.status).toBe(400);
   });
 
   it('answers the CORS preflight for the widget', async () => {

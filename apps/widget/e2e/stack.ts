@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { generateKeyPairSync } from 'node:crypto';
+import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
@@ -34,6 +34,7 @@ const api = spawn(process.execPath, ['src/main.ts'], {
     REDIS_URL: 'redis://127.0.0.1:16379/1',
     JWT_PRIVATE_KEY: keys.privateKey.toString('base64'),
     JWT_PUBLIC_KEY: keys.publicKey.toString('base64'),
+    SECRETS_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
     ANSWER_MODEL: 'fake',
     FAKE_SHOP_URL: PAGES,
     RATE_LIMIT_SESSIONS_PER_IP: '100000',

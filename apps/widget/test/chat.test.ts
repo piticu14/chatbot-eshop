@@ -37,10 +37,15 @@ function memoryStorage() {
   return {
     getItem: (k: string) => data.get(k) ?? null,
     setItem: (k: string, v: string) => void data.set(k, v),
+    removeItem: (k: string) => void data.delete(k),
+    key: (i: number) => [...data.keys()][i] ?? null,
+    get length() {
+      return data.size;
+    },
   };
 }
 
-function setup(api: Partial<ChatApi> = {}, storage = memoryStorage()) {
+function setup(api: Partial<ChatApi> = {}, storage = memoryStorage(), identity = '') {
   let n = 0;
   const full = {
     createSession: vi.fn(async () => session()),
@@ -50,7 +55,7 @@ function setup(api: Partial<ChatApi> = {}, storage = memoryStorage()) {
     ...api,
   } as { [K in keyof ChatApi]: ReturnType<typeof vi.fn> & ChatApi[K] };
   const emit = vi.fn();
-  const chat = new Chat({ api: full, siteKey: 'k', storage, emit });
+  const chat = new Chat({ api: full, siteKey: 'k', storage, emit, identity });
   return { chat, api: full, emit, storage };
 }
 const last = (chat: Chat) => chat.state.messages.at(-1) as AssistantMessage;
@@ -158,12 +163,34 @@ describe('Chat', () => {
     expect(next.api.sendMessage.mock.calls[0]?.[1]).toMatchObject({ conversationId: 'conv_1' });
   });
 
+  it('drops the saved chat after a log-in, log-out or another customer (B-10)', async () => {
+    const storage = memoryStorage();
+    const anonymous = setup({}, storage);
+    await anonymous.chat.send('Q1');
+    // Signed in now: the anonymous chat and its token are not reused, and are removed.
+    const jana = setup({}, storage, 'cust-1001.1766000000');
+    expect(jana.chat.state.messages).toEqual([]);
+    expect(storage.getItem('eshop-chat:k')).toBeNull();
+    await jana.chat.send('Q2');
+    expect(jana.api.createSession).toHaveBeenCalledTimes(1);
+    // The same sign-in on the next page keeps its chat.
+    expect(setup({}, storage, 'cust-1001.1766000000').chat.state.messages).toHaveLength(2);
+    // Logged out, or another customer: a fresh chat, the old one removed.
+    expect(setup({}, storage, '').chat.state.messages).toEqual([]);
+    expect(storage.length).toBe(0);
+  });
+
   it('works when storage is blocked or damaged', async () => {
     const blocked = {
       getItem: () => '{broken',
       setItem: () => {
         throw new Error('QuotaExceeded');
       },
+      removeItem: () => {
+        throw new Error('SecurityError');
+      },
+      key: () => null,
+      length: 0,
     };
     const { chat } = setup({}, blocked);
     await chat.send('Q');

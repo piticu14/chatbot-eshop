@@ -12,6 +12,7 @@ describe('loadConfig', () => {
     REDIS_URL: 'redis://localhost',
     JWT_PRIVATE_KEY: 'QUJD',
     JWT_PUBLIC_KEY: 'QUJD',
+    SECRETS_ENCRYPTION_KEY: 'QUJD',
     ANSWER_MODEL: 'fake',
   };
 
@@ -24,7 +25,18 @@ describe('loadConfig', () => {
       RATE_LIMIT_MESSAGES_PER_VISITOR: 10,
       RATE_LIMIT_MESSAGES_PER_IP: 30,
       RATE_LIMIT_MESSAGES_PER_TENANT: 300,
+      RATE_LIMIT_ORDER_LOOKUPS_PER_VISITOR_HOUR: 5,
+      RATE_LIMIT_ORDER_LOOKUPS_PER_SITE_HOUR: 50,
+      ORDER_LOOKUP_ALLOW_PRIVATE_HOSTS: [],
     });
+  });
+
+  it('never lets production order lookups reach private addresses', () => {
+    const local = { ...env, ORDER_LOOKUP_ALLOW_PRIVATE_HOSTS: '127.0.0.1:5173' };
+    expect(loadConfig(local).ORDER_LOOKUP_ALLOW_PRIVATE_HOSTS).toEqual(['127.0.0.1:5173']);
+    expect(() => loadConfig({ ...local, NODE_ENV: 'production' })).toThrow(
+      'ORDER_LOOKUP_ALLOW_PRIVATE_HOSTS',
+    );
   });
 
   it('never serves the fake model unless asked to', () => {

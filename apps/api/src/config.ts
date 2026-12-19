@@ -60,10 +60,30 @@ const ConfigSchema = z
     RATE_LIMIT_MESSAGES_PER_TENANT: perMinute(300),
     RATE_LIMIT_PUSH_PER_SITE: perMinute(600),
     RATE_LIMIT_PUSH_PER_IP: perMinute(600),
+    /** Site secrets and the customer hash (B-10); the worker uses the same key. */
+    SECRETS_ENCRYPTION_KEY: z.base64().min(1),
+    /** ASSUMPTION (ADR 0011): order lookups per visitor and per site, per hour. */
+    RATE_LIMIT_ORDER_LOOKUPS_PER_VISITOR_HOUR: count(5),
+    RATE_LIMIT_ORDER_LOOKUPS_PER_SITE_HOUR: count(50),
+    /** `host:port` values an order-lookup URL may use although private. Local demo only. */
+    ORDER_LOOKUP_ALLOW_PRIVATE_HOSTS: z
+      .string()
+      .default('')
+      .transform((v) =>
+        v
+          .split(',')
+          .map((h) => h.trim())
+          .filter(Boolean),
+      ),
+    NODE_ENV: z.string().optional(),
   })
   .refine((c) => c.ANSWER_MODEL !== 'claude' || !!c.ANTHROPIC_API_KEY, {
     path: ['ANTHROPIC_API_KEY'],
     message: 'required with ANSWER_MODEL=claude',
+  })
+  .refine((c) => c.NODE_ENV !== 'production' || c.ORDER_LOOKUP_ALLOW_PRIVATE_HOSTS.length === 0, {
+    path: ['ORDER_LOOKUP_ALLOW_PRIVATE_HOSTS'],
+    message: 'must be empty in production',
   })
   .refine((c) => !c.TURNSTILE_SITE_KEY === !c.TURNSTILE_SECRET_KEY, {
     path: ['TURNSTILE_SECRET_KEY'],

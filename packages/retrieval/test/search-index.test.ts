@@ -73,7 +73,8 @@ beforeAll(async () => {
       { cause },
     );
   }
-});
+  // Creating a collection takes over 10 s when every package's tests use Qdrant at once.
+}, 30_000);
 afterAll(() => index?.dropCollection());
 
 describe('tenant scope', () => {

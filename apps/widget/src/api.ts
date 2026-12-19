@@ -2,6 +2,7 @@ import type {
   ApiErrorCode,
   Challenge,
   CreateSessionRequest,
+  CustomerIdentity,
   FeedbackRequest,
   SendMessageRequest,
 } from '@eshop-chat/contracts';
@@ -33,7 +34,8 @@ export interface ChatApi {
   sendFeedback(token: string, messageId: string, body: FeedbackRequest): Promise<void>;
 }
 
-export function createApi(apiUrl: string, siteKey: string): ChatApi {
+export function createApi(apiUrl: string, siteKey: string, customer?: CustomerIdentity): ChatApi {
+  let signedIn = customer;
   const post = async (path: string, body: unknown, token?: string, signal?: AbortSignal) => {
     const response = await fetch(new URL(path, apiUrl), {
       method: 'POST',
@@ -50,13 +52,22 @@ export function createApi(apiUrl: string, siteKey: string): ChatApi {
     throw new RequestError(response.status, error?.error?.code, error?.error?.challenge);
   };
   return {
-    createSession: async (challengeToken) =>
-      (
-        await post('/v1/chat/sessions', {
-          siteKey,
-          ...(challengeToken ? { challengeToken } : {}),
-        } satisfies CreateSessionRequest)
-      ).json(),
+    async createSession(challengeToken) {
+      const body = (who: CustomerIdentity | undefined): CreateSessionRequest => ({
+        siteKey,
+        ...(challengeToken ? { challengeToken } : {}),
+        ...(who ? { customer: who } : {}),
+      });
+      try {
+        return await (await post('/v1/chat/sessions', body(signedIn))).json();
+      } catch (error) {
+        // The shop's signature is wrong or expired: chat without the sign-in rather than not at all.
+        if (!(error instanceof RequestError && error.code === 'customer_not_verified')) throw error;
+        console.warn('EshopChat: the customer signature was refused; chatting without sign-in');
+        signedIn = undefined;
+        return (await post('/v1/chat/sessions', body(undefined))).json();
+      }
+    },
     refreshSession: async (token) => (await post('/v1/chat/sessions/refresh', {}, token)).json(),
     async sendMessage(token, message, signal) {
       const { body } = await post('/v1/chat/messages', message, token, signal);

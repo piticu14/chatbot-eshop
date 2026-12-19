@@ -1,3 +1,4 @@
+import type { CustomerIdentity } from '@eshop-chat/contracts';
 import { render } from 'preact';
 import { readAccent } from './accent.ts';
 import { createApi } from './api.ts';
@@ -18,6 +19,11 @@ export interface InitOptions {
   locale?: string;
   /** Main colour as `#rrggbb`. */
   accent?: string;
+  /**
+   * A customer signed in on the shop, signed on the shop's server with the site secret (B-10, see
+   * docs/integration-guide). Lets the assistant show this customer's orders.
+   */
+  customer?: CustomerIdentity;
 }
 
 const emitter = new Emitter();
@@ -32,8 +38,9 @@ export function init(options: InitOptions): void {
     throw new Error('EshopChat: siteKey and apiUrl are required');
   const root = createRoot();
   chat = new Chat({
-    api: createApi(options.apiUrl, options.siteKey),
+    api: createApi(options.apiUrl, options.siteKey, options.customer),
     siteKey: options.siteKey,
+    identity: options.customer ? `${options.customer.id}.${options.customer.issuedAt}` : '',
     storage: tabStorage(),
     emit: (event, data) => emitter.emit(event, data),
     solveChallenge: createChallengeSolver(root.host as HTMLElement),
@@ -114,13 +121,18 @@ function tabStorage(): Storage | undefined {
 /** `<script src="…/widget.js" data-site-key="pk_live_…" async></script>` */
 const script = document.currentScript;
 if (script instanceof HTMLScriptElement && script.dataset.siteKey) {
-  const { siteKey, apiUrl, locale, accent } = script.dataset;
+  const { siteKey, apiUrl, locale, accent, customerId, customerIssuedAt, customerSignature } =
+    script.dataset;
+  const issuedAt = Number(customerIssuedAt);
   const start = () =>
     init({
       siteKey,
       apiUrl: apiUrl ?? new URL(script.src).origin,
       ...(locale ? { locale } : {}),
       ...(accent ? { accent } : {}),
+      ...(customerId && customerSignature && Number.isInteger(issuedAt)
+        ? { customer: { id: customerId, issuedAt, signature: customerSignature } }
+        : {}),
     });
   if (document.body) start();
   else document.addEventListener('DOMContentLoaded', start, { once: true });

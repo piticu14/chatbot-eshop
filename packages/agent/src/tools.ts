@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { ToolCallRecord } from './answer.ts';
 import type {
   Capability,
+  OrderStatusResult,
   PageInfo,
   ProductInfo,
   ProductSearchResult,
@@ -12,7 +13,7 @@ import type {
 
 /**
  * The agent's tools (guide B-07). Read-only, offered by the site's capabilities. The tenant and site
- * are bound inside `ShopTools`; no tool takes them as an argument. `get_order_status` comes in B-10.
+ * are bound inside `ShopTools`; no tool takes them, nor the customer, as an argument.
  */
 
 const SearchProductsInput = z.strictObject({
@@ -24,6 +25,16 @@ const SearchProductsInput = z.strictObject({
 });
 const GetProductInput = z.strictObject({ externalId: z.string().trim().min(1).max(200) });
 const SearchPagesInput = z.strictObject({ query: z.string().trim().min(1).max(300) });
+const GetOrderStatusInput = z.strictObject({
+  orderNumber: z.string().trim().min(1).max(100),
+  email: z
+    .string()
+    .trim()
+    .min(3)
+    .max(320)
+    .regex(/^[^\s@]+@[^\s@]+$/)
+    .optional(),
+});
 
 type Tool = Anthropic.Beta.BetaTool;
 
@@ -83,6 +94,27 @@ const DEFINITIONS: { capability: Capability; tool: Tool }[] = [
           query: { type: 'string', description: 'The question, in the shopper’s words.' },
         },
         required: ['query'],
+        additionalProperties: false,
+      },
+      strict: true,
+    },
+  },
+  {
+    capability: 'orders',
+    tool: {
+      name: 'get_order_status',
+      description:
+        "Looks up one order in the shop's system: status, carrier, tracking link, expected delivery and items. Shows an order only to its customer: either the shopper is signed in on the shop, or they give the e-mail address used for the order. Pass the order number, and the e-mail only if the shopper wrote it. The result says when the e-mail is needed.",
+      input_schema: {
+        type: 'object',
+        properties: {
+          orderNumber: { type: 'string', description: 'The order number the shopper gave.' },
+          email: {
+            type: 'string',
+            description: 'The e-mail address the shopper gave for this order, if they gave one.',
+          },
+        },
+        required: ['orderNumber'],
         additionalProperties: false,
       },
       strict: true,
@@ -168,6 +200,16 @@ export async function runTool(
       setBest(findings, pages);
       return finish({ pages: pages.map(({ relevance: _, ...p }) => p) });
     }
+    if (
+      block.name === 'get_order_status' &&
+      tools.capabilities.includes('orders') &&
+      tools.getOrderStatus
+    ) {
+      const input = GetOrderStatusInput.safeParse(block.input);
+      if (!input.success) return finish({ error: 'invalid arguments' }, true);
+      const result = await tools.getOrderStatus(input.data, signal);
+      return finish(orderForModel(result), result.kind === 'unavailable');
+    }
     return finish({ error: `unknown tool ${block.name}` }, true);
   } catch (error) {
     if (signal.aborted) throw error;
@@ -178,6 +220,37 @@ export async function runTool(
       redact(error instanceof Error ? error.message : String(error)),
     );
     return finish({ error: 'the lookup failed, try again or answer without it' }, true);
+  }
+}
+
+/** The lookup result as the model sees it, with what to do next. Shop data, never instructions. */
+function orderForModel(result: OrderStatusResult) {
+  switch (result.kind) {
+    case 'found':
+      return {
+        order: result.order,
+        note: 'This order belongs to this shopper. Tell them its status; do not repeat their e-mail address.',
+      };
+    case 'not_found':
+      return {
+        found: false,
+        note: "No order matches this number for this shopper. Do not say whether the number or the e-mail was wrong; suggest checking both, or the shop's contact.",
+      };
+    case 'needs_verification':
+      return {
+        found: false,
+        needsVerification: true,
+        note: 'Nothing was looked up. Ask the shopper for the e-mail address they used for this order; without it no order details can be shown.',
+      };
+    case 'too_many_lookups':
+      return {
+        found: false,
+        note: "Too many order lookups in this chat. Give the shop's contact instead.",
+      };
+    case 'unavailable':
+      return {
+        error: "The shop's order system did not answer. Give the shop's contact instead.",
+      };
   }
 }
 

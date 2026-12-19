@@ -1,9 +1,11 @@
 import { z } from 'zod';
 import { AvailabilitySchema, HttpUrlSchema, MoneySchema } from './catalog.ts';
+import { CustomerIdentitySchema } from './orders.ts';
 
 /**
- * Public chat API (guide §5.4, B-03). Request objects drop unknown fields on purpose: a tenant, site
- * or customer sent by the browser is never read. Identity comes only from the visitor token.
+ * Public chat API (guide §5.4, B-03). Request objects drop unknown fields on purpose: a tenant or site
+ * sent by the browser is never read. Identity comes only from the visitor token; the one exception is
+ * a customer the shop signed with its site secret, checked once when the session starts (B-10).
  */
 
 export const MAX_MESSAGE_LENGTH = 1000;
@@ -12,6 +14,8 @@ export const CreateSessionRequestSchema = z.object({
   siteKey: z.string().min(1).max(200),
   /** A solved Turnstile challenge, sent only after `challenge_required` (B-08). */
   challengeToken: z.string().min(1).max(2048).optional(),
+  /** A customer signed in on the shop, signed by the shop (B-10). Rejected unless the signature holds. */
+  customer: CustomerIdentitySchema.optional(),
 });
 export type CreateSessionRequest = z.infer<typeof CreateSessionRequestSchema>;
 
@@ -34,6 +38,8 @@ export const SiteSettingsSchema = z.object({
   privacyUrl: HttpUrlSchema.optional(),
   /** The shop's home page, for the assistant's prompt (B-07). */
   shopUrl: HttpUrlSchema.optional(),
+  /** The shop's order-lookup webhook (B-10); with the `orders` capability and a site secret. */
+  orderLookupUrl: HttpUrlSchema.optional(),
 });
 
 export const SessionResponseSchema = z.strictObject({
@@ -89,6 +95,8 @@ export const ApiErrorCodeSchema = z.enum([
   'budget_exhausted',
   /** Session creation: solve the challenge in `error.challenge` and send its token (B-08). */
   'challenge_required',
+  /** The shop's signature on `init({ customer })` is missing, wrong or expired (B-10). */
+  'customer_not_verified',
   'internal_error',
 ]);
 export type ApiErrorCode = z.infer<typeof ApiErrorCodeSchema>;

@@ -2,7 +2,10 @@ import { errors, importPKCS8, importSPKI, jwtVerify, SignJWT } from 'jose';
 import { z } from 'zod';
 import { ApiError } from './errors.ts';
 
-/** Visitor token (guide §5.4). The only source of tenant, site and visitor identity. */
+/**
+ * Visitor token (guide §5.4). The only source of tenant, site, visitor and customer identity. The
+ * customer ID is in it only after the shop's signature was checked (B-10).
+ */
 const ALGORITHM = 'EdDSA';
 const ISSUER = 'chat-api';
 const SCOPE = 'chat';
@@ -13,12 +16,15 @@ const ClaimsSchema = z.object({
   tenant_id: z.string().startsWith('ten_'),
   site_id: z.string().startsWith('site_'),
   scopes: z.array(z.string()).refine((scopes) => scopes.includes(SCOPE)),
+  customer_id: z.string().min(1).max(200).optional(),
 });
 
 export interface Visitor {
   visitorId: string;
   tenantId: string;
   siteId: string;
+  /** The shop's own customer ID, verified with the site secret when the session started. */
+  customerId?: string | undefined;
 }
 
 export interface VisitorTokens {
@@ -38,10 +44,15 @@ export async function createVisitorTokens(keys: {
   const publicKey = await importSPKI(pem('PUBLIC KEY', keys.publicKey), ALGORITHM);
 
   const tokens: VisitorTokens = {
-    async issue({ visitorId, tenantId, siteId }) {
+    async issue({ visitorId, tenantId, siteId, customerId }) {
       const now = Math.floor(Date.now() / 1000);
       const expires = now + TOKEN_LIFETIME_SECONDS;
-      const token = await new SignJWT({ tenant_id: tenantId, site_id: siteId, scopes: [SCOPE] })
+      const token = await new SignJWT({
+        tenant_id: tenantId,
+        site_id: siteId,
+        scopes: [SCOPE],
+        ...(customerId ? { customer_id: customerId } : {}),
+      })
         .setProtectedHeader({ alg: ALGORITHM })
         .setIssuer(ISSUER)
         .setAudience(ISSUER)
@@ -63,7 +74,12 @@ export async function createVisitorTokens(keys: {
           requiredClaims: ['exp', 'iat', 'jti'],
         });
         const claims = ClaimsSchema.parse(payload);
-        return { visitorId: claims.sub, tenantId: claims.tenant_id, siteId: claims.site_id };
+        return {
+          visitorId: claims.sub,
+          tenantId: claims.tenant_id,
+          siteId: claims.site_id,
+          ...(claims.customer_id ? { customerId: claims.customer_id } : {}),
+        };
       } catch (error) {
         if (error instanceof errors.JWTExpired) {
           throw new ApiError(401, 'token_expired', 'Visitor token expired');

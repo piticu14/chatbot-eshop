@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes } from 'node:crypto';
 
 /**
  * Encrypts per-tenant secrets at rest (ADR 0005): AES-256-GCM with SECRETS_ENCRYPTION_KEY. The owner
@@ -7,6 +7,11 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 export interface SecretBox {
   encrypt(value: unknown, ownerId: string): string;
   decrypt(text: string, ownerId: string): unknown;
+  /**
+   * A keyed hash (HMAC-SHA256, hex) for values that must be compared but never stored, such as the
+   * shop's customer ID (`conversations.customer_ref`, data-protection §6). `purpose` separates uses.
+   */
+  hash(value: string, purpose: string): string;
 }
 
 const VERSION = 'v1';
@@ -17,6 +22,10 @@ export function createSecretBox(keyBase64: string): SecretBox {
   const key = Buffer.from(keyBase64, 'base64');
   if (key.length !== 32) throw new Error('SECRETS_ENCRYPTION_KEY must be 32 bytes in base64');
   return {
+    hash(value, purpose) {
+      const subkey = Buffer.from(hkdfSync('sha256', key, Buffer.alloc(0), `hash:${purpose}`, 32));
+      return createHmac('sha256', subkey).update(value, 'utf8').digest('hex');
+    },
     encrypt(value, ownerId) {
       const iv = randomBytes(IV_BYTES);
       const cipher = createCipheriv('aes-256-gcm', key, iv).setAAD(Buffer.from(ownerId));

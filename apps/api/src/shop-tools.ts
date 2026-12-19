@@ -30,6 +30,8 @@ export function createShopTools(options: {
   tenantId: string;
   siteId: string;
   capabilities: readonly Capability[];
+  /** `get_order_status`, already bound to this site, visitor and verified customer (B-10). */
+  getOrderStatus?: ShopTools['getOrderStatus'];
 }): ShopTools {
   const { database, index, tenantId, siteId } = options;
   const scope = { tenantId, siteId };
@@ -53,6 +55,7 @@ export function createShopTools(options: {
 
   return {
     capabilities: options.capabilities,
+    ...(options.getOrderStatus ? { getOrderStatus: options.getOrderStatus } : {}),
 
     async searchProducts(input, signal): Promise<ProductSearchResult> {
       const search = (category: string | undefined) =>

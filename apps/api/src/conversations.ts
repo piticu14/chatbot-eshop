@@ -48,6 +48,7 @@ export async function requireSiteAccess(
       capabilities: sites.capabilities,
       defaultLocale: sites.defaultLocale,
       settings: sites.settings,
+      siteSecretEncrypted: sites.siteSecretEncrypted,
       tenantName: tenants.name,
       tenantStatus: tenants.status,
       monthlyBudgetUsd: tenants.monthlyBudgetUsd,
@@ -99,6 +100,8 @@ export interface StartedAnswer {
   shopperTurns: number;
   shop: ShopProfile;
   capabilities: Capability[];
+  /** With the `orders` capability: where and with which secret to look orders up (B-10). */
+  orderLookup?: { url: string; secretEncrypted: string } | undefined;
   /** The tenant's monthly budget in USD (its own, or the default). */
   budgetUsd: number;
   newConversation: boolean;
@@ -118,7 +121,13 @@ export interface BudgetSettings {
 export async function startAnswer(
   database: Database,
   visitor: Visitor,
-  input: { origin: string | undefined; conversationId: string | undefined; text: string },
+  input: {
+    origin: string | undefined;
+    conversationId: string | undefined;
+    text: string;
+    /** Keyed hash of the verified customer, stored with a new conversation (B-10). */
+    customerRef?: string | undefined;
+  },
   budget: BudgetSettings,
 ): Promise<StartedAnswer> {
   const { tenantId, siteId, visitorId } = visitor;
@@ -151,9 +160,14 @@ export async function startAnswer(
         history = await loadHistory(tx, conversationId);
       } else {
         conversationId = newId('conversation');
-        await tx
-          .insert(conversations)
-          .values({ id: conversationId, tenantId, siteId, visitorId, locale: site.defaultLocale });
+        await tx.insert(conversations).values({
+          id: conversationId,
+          tenantId,
+          siteId,
+          visitorId,
+          locale: site.defaultLocale,
+          ...(input.customerRef ? { customerRef: input.customerRef } : {}),
+        });
       }
 
       // Both rows get the same timestamp; the monotonic IDs keep the question before the answer.
@@ -179,6 +193,11 @@ export async function startAnswer(
       ]);
       // Wrong settings must not take the chat down; the prompt then has no contact details.
       const settings = SiteSettingsSchema.safeParse(site.settings).data;
+      // Orders need all three: the capability, the shop's webhook and a site secret to sign with.
+      const orderLookup =
+        site.capabilities.includes('orders') && settings?.orderLookupUrl && site.siteSecretEncrypted
+          ? { url: settings.orderLookupUrl, secretEncrypted: site.siteSecretEncrypted }
+          : undefined;
       return {
         conversationId,
         messageId,
@@ -190,7 +209,10 @@ export async function startAnswer(
           locale: site.defaultLocale,
           contact: settings?.handover ?? {},
         },
-        capabilities: CAPABILITIES.filter((c) => site.capabilities.includes(c)),
+        capabilities: CAPABILITIES.filter(
+          (c) => site.capabilities.includes(c) && (c !== 'orders' || orderLookup),
+        ),
+        orderLookup,
         budgetUsd,
         newConversation: !input.conversationId,
       };

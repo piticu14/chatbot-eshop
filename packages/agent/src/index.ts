@@ -38,6 +38,8 @@ export { LONG_CONVERSATION_TURNS, LOW_CONFIDENCE } from './routing.ts';
 export {
   CAPABILITIES,
   type Capability,
+  type OrderStatusInput,
+  type OrderStatusResult,
   type PageInfo,
   type ProductInfo,
   type ProductSearchResult,

@@ -1,0 +1,21 @@
+{
+  "_comment": "Fixed inputs and the signatures they must give (guide B-10, ADR 0011). The key is the UTF-8 bytes of the whole site secret. Every example and our own code is tested against this file.",
+  "siteSecret": "ssk_test_7Q2rN0vXz4kLmP9sT1uYbC3dE5fG6hJ8",
+  "customer": {
+    "id": "cust-1001",
+    "issuedAt": 1766000000,
+    "signedString": "cust-1001.1766000000",
+    "signature": "cda2da1964d330aeb5f466e0c376e96722cf6d8452493a812cb01ec614fe5c12"
+  },
+  "webhook": {
+    "timestamp": 1766000100,
+    "body": "{\"type\":\"order_lookup\",\"requestId\":\"0b7f6c2e-3d1a-4e8b-9c5f-2a6d8e1f4b30\",\"orderNumber\":\"2026001234\",\"email\":\"jana.novakova@example.com\"}",
+    "signedString": "1766000100.{\"type\":\"order_lookup\",\"requestId\":\"0b7f6c2e-3d1a-4e8b-9c5f-2a6d8e1f4b30\",\"orderNumber\":\"2026001234\",\"email\":\"jana.novakova@example.com\"}",
+    "header": "t=1766000100,v1=c2d34dfecc87f19d1cde5e99c7e92f8f49dc815b04fa7ed72bc9c8b2fa4a7d11"
+  },
+  "nonAscii": {
+    "id": "zákazník-č.42",
+    "issuedAt": 1766000000,
+    "signature": "9166ad696045baebf4bb65703b4ab518c6fee187e6f2a81910e82e78bc96c574"
+  }
+}

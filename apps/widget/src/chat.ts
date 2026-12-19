@@ -30,6 +30,9 @@ export interface ChatState {
 interface Storage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+  key(index: number): string | null;
+  readonly length: number;
 }
 
 type Emit = <K extends keyof ChatEvents>(event: K, data: ChatEvents[K]) => void;
@@ -54,11 +57,18 @@ export class Chat {
     emit: Emit;
     /** Shows the bot check and resolves with its token. Without it, a challenge is a failure. */
     solveChallenge?: (siteKey: string) => Promise<string>;
+    /**
+     * Who is signed in on the shop ('' for nobody, B-10). A saved chat belongs to one sign-in: after a
+     * log-out or another log-in it is dropped, so its token never carries the wrong customer.
+     */
+    identity?: string;
   }) {
     this.#api = options.api;
     this.#solveChallenge = options.solveChallenge;
     this.#storage = options.storage;
-    this.#storageKey = `eshop-chat:${options.siteKey}`;
+    const base = `eshop-chat:${options.siteKey}`;
+    this.#storageKey = options.identity ? `${base}:${options.identity}` : base;
+    this.#forgetOtherSignIns(base);
     this.#emit = options.emit;
     this.#restore();
   }
@@ -314,6 +324,23 @@ export class Chat {
       );
     } catch {
       // Full or blocked storage: the chat works, but does not survive a page change.
+    }
+  }
+
+  #forgetOtherSignIns(base: string): void {
+    try {
+      const storage = this.#storage;
+      if (!storage) return;
+      const stale: string[] = [];
+      for (let i = 0; i < storage.length; i++) {
+        const key = storage.key(i);
+        if (key && (key === base || key.startsWith(`${base}:`)) && key !== this.#storageKey) {
+          stale.push(key);
+        }
+      }
+      for (const key of stale) storage.removeItem(key);
+    } catch {
+      // Blocked storage: nothing was saved either.
     }
   }
 

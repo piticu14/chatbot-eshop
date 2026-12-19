@@ -13,7 +13,10 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "api-key": "node --env-file=../../.env src/cli/create-api-key.ts",
-    "load-test": "node src/cli/load-test.ts"
+    "site-secret": "node --env-file=../../.env src/cli/site-secret.ts",
+    "order-lookup": "node --env-file=../../.env src/cli/order-lookup.ts",
+    "load-test": "node src/cli/load-test.ts",
+    "integration-guide": "node src/cli/integration-guide.ts"
   },
   "dependencies": {
     "@eshop-chat/agent": "workspace:*",

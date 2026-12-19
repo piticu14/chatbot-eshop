@@ -29,7 +29,7 @@ export type Api = Awaited<ReturnType<typeof startApi>>;
 /** Runs the real server on a free port, with the real Postgres and Redis and a replaceable model. */
 export async function startApi(
   limits: Partial<AppDependencies['config']> = {},
-  extra: Pick<AppDependencies, 'searchIndex' | 'challenge' | 'globalSpend'> = {},
+  extra: Pick<AppDependencies, 'searchIndex' | 'challenge' | 'globalSpend' | 'orders'> = {},
 ) {
   const keys = newKeys();
   const database = await connectDatabase({ url: urls.app });
@@ -54,6 +54,8 @@ export async function startApi(
       RATE_LIMIT_MESSAGES_PER_IP_DAY: 1000,
       CHALLENGE_SESSIONS_PER_IP_HOUR: 1000,
       CHALLENGE_MESSAGES_PER_IP_DAY: 1000,
+      RATE_LIMIT_ORDER_LOOKUPS_PER_VISITOR_HOUR: 1000,
+      RATE_LIMIT_ORDER_LOOKUPS_PER_SITE_HOUR: 1000,
       ...limits,
     },
     database,

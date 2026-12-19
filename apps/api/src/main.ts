@@ -1,5 +1,6 @@
 import { createAnthropicClient, createClaudeModel, createFakeModel } from '@eshop-chat/agent';
-import { connectDatabase } from '@eshop-chat/db';
+import { createOrderLookup, createSafeFetch } from '@eshop-chat/connectors';
+import { connectDatabase, createSecretBox } from '@eshop-chat/db';
 import { retrievalFromEnv } from '@eshop-chat/retrieval';
 import { serve } from '@hono/node-server';
 import { createApp } from './app.ts';
@@ -46,6 +47,12 @@ const app = createApp({
         }
       : undefined,
   globalSpend: config.GLOBAL_DAILY_COST_LIMIT_USD ? createGlobalSpend(redis) : undefined,
+  orders: {
+    secrets: createSecretBox(config.SECRETS_ENCRYPTION_KEY),
+    lookup: createOrderLookup({
+      fetch: createSafeFetch({ allowPrivateHosts: config.ORDER_LOOKUP_ALLOW_PRIVATE_HOSTS }),
+    }),
+  },
 });
 if (!config.TURNSTILE_SITE_KEY) {
   console.warn('No Turnstile keys: IPs over the challenge thresholds get 429 instead');

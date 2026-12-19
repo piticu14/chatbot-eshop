@@ -14,6 +14,12 @@ export const USER_AGENT = 'EshopChatBot/1.0';
 
 export interface FetchRequest {
   headers?: Record<string, string>;
+  /**
+   * POST sends `body` and never follows a redirect: a signed request must reach only the address that
+   * was configured (the 3xx response is returned as it is). Default GET.
+   */
+  method?: 'GET' | 'POST';
+  body?: string;
   /** Limit for the decompressed body. */
   maxBytes: number;
   timeoutMs: number;
@@ -122,14 +128,17 @@ export function createSafeFetch(
     signal.throwIfAborted();
     return new Promise<http.IncomingMessage>((done, fail) => {
       const client = url.protocol === 'https:' ? https : http;
-      const req = client.get(
+      const body = request.method === 'POST' ? Buffer.from(request.body ?? '', 'utf8') : undefined;
+      const req = client.request(
         url,
         {
+          method: request.method ?? 'GET',
           agent: false,
           signal,
           headers: {
             'user-agent': USER_AGENT,
             'accept-encoding': 'gzip, br, deflate',
+            ...(body ? { 'content-length': String(body.length) } : {}),
             ...request.headers,
           },
           // Connects to the checked address. TLS still verifies the host name.
@@ -141,6 +150,7 @@ export function createSafeFetch(
         done,
       );
       req.on('error', fail);
+      req.end(body);
     });
   }
 
@@ -171,7 +181,7 @@ export function createSafeFetch(
       }
       const status = response.statusCode ?? 0;
       const location = response.headers.location;
-      if ([301, 302, 303, 307, 308].includes(status) && location) {
+      if (request.method !== 'POST' && [301, 302, 303, 307, 308].includes(status) && location) {
         response.destroy();
         try {
           url = new URL(location, url);
