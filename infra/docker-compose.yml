@@ -77,6 +77,8 @@ services:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-local-dev-only}
       GF_USERS_ALLOW_SIGN_UP: "false"
+      # Links in Slack messages point here.
+      GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-http://127.0.0.1:13000}
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
       GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
@@ -88,7 +90,7 @@ services:
       METRICS_DB_USER: ${METRICS_DB_USER:-eshop_metrics}
       METRICS_DB_PASSWORD: ${METRICS_DB_PASSWORD:-local-dev-only}
       METRICS_DB_SSLMODE: disable
-      # Where alerts are sent (Slack-compatible webhook or any HTTPS endpoint). The default goes
+      # A Slack incoming-webhook URL (from the root .env through `pnpm ops`). The default goes
       # nowhere: alerts still show as firing in Grafana.
       ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-http://127.0.0.1:9/no-webhook-configured}
     ports: ["127.0.0.1:13000:3000"]

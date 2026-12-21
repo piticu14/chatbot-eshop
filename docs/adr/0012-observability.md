@@ -76,8 +76,9 @@ budgets, and that `@langfuse/otel` 6.2.0 needs OpenTelemetry exporter packages b
      `DEFAULT_TENANT_MONTHLY_BUDGET_USD`), so Grafana does not need to know the default.
    - `ASSUMPTION:` the two rate alerts need at least 10 answers in the window, so one failure in a quiet
      shop does not page anyone.
-   - Notifications go to one webhook (`ALERT_WEBHOOK_URL`, e.g. a Slack incoming webhook), grouped by
-     alert and tenant, repeated every 4 hours while firing.
+   - Notifications go to Slack through an incoming webhook (`ALERT_WEBHOOK_URL`, Grafana's `slack`
+     contact point: Slack rejects the generic webhook's JSON), grouped by alert and tenant, repeated every
+     4 hours while firing, with a message when resolved.
 
 ## Alternatives considered
 

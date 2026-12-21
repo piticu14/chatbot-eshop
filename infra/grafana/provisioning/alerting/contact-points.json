@@ -6,11 +6,12 @@
       "name": "operator",
       "receivers": [
         {
-          "uid": "operator-webhook",
-          "type": "webhook",
+          "uid": "operator-slack",
+          "type": "slack",
           "settings": {
             "url": "$ALERT_WEBHOOK_URL",
-            "httpMethod": "POST"
+            "title": "{{ len .Alerts.Firing }} firing, {{ len .Alerts.Resolved }} resolved: {{ .CommonLabels.alertname }}",
+            "text": "{{ range .Alerts }}{{ if eq .Status \"firing\" }}:red_circle:{{ else }}:large_green_circle:{{ end }} {{ .Annotations.summary }} (tenant {{ .Labels.tenant_id }})\n{{ .Annotations.description }}\n{{ end }}"
           },
           "disableResolveMessage": false
         }
@@ -25,6 +26,12 @@
       "group_wait": "30s",
       "group_interval": "5m",
       "repeat_interval": "4h"
+    }
+  ],
+  "deleteContactPoints": [
+    {
+      "orgId": 1,
+      "uid": "operator-webhook"
     }
   ]
 }
