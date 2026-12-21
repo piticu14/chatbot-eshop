@@ -113,7 +113,7 @@ Pilot defaults. A merchant can choose **shorter** periods (B-12). Longer periods
 | Conversations and messages | **180 days** after the last message | Daily deletion job (B-08/B-11) |
 | Tool-call logs (arguments already redacted) | **30 days** | Daily deletion job |
 | Application logs | **14 days** | Log rotation |
-| Traces (Langfuse) | **30 days** | Langfuse project retention setting |
+| Traces (Langfuse) | **30 days** | Langfuse project retention setting (Pro and above; Hobby shows 30 days of data, B-11: confirm deletion with Langfuse before B-13) |
 | Rate-limit keys (contain IP) | **≤ 24 hours** | Redis TTL |
 | Usage and cost totals | Kept | No personal data |
 | Catalogue and pages | While the tenant is active | Deleted within 30 days after the tenant leaves |
@@ -125,11 +125,12 @@ Backups follow the same periods: a deleted row disappears from backups when the 
 
 1. **Order data:** the agent receives only `CanonicalOrder`, a strict schema with no prices, addresses or customer data. It's enforced by code (S-03 tests), and extra fields are rejected.
 2. **Customer identity:** we store `customer_ref` only as a keyed hash (HMAC-SHA256 with a key derived from `SECRETS_ENCRYPTION_KEY`, over tenant and customer ID, B-10). The raw customer ID from the shop never goes to the model; it is in the visitor token only, which the shopper's browser holds. Order lookups are in `tool_calls` with the order number and e-mail redacted.
-3. **Logs and traces:** e-mail addresses, phone numbers, order numbers and IP addresses are redacted by one shared function before writing (`redact()` in `packages/contracts`, B-08). This is unit-tested in B-08 and B-11.
-4. **Traces:** prompt and answer bodies are stored only for a sample of requests, and redacted. Metrics (tokens, cost, latency) are always stored.
+3. **Logs and traces:** e-mail addresses, phone numbers, order numbers and IP addresses are redacted by one shared function before writing (`redact()` in `packages/contracts`, B-08). This is unit-tested in B-08 and B-11. Since B-11 every log line is JSON and every string in it, nested ones too, is redacted by the shared logger (`packages/observability`); errors are logged by type and code only.
+4. **Traces:** prompt and answer bodies are stored only for a sample of requests, and redacted. Metrics (tokens, cost, latency) are always stored. Implemented in B-11 (ADR 0012): `TRACE_BODY_SAMPLE_RATE` (default 10 %) of traces carry the shopper's question, the answer, tool arguments and search queries, redacted; generations never carry prompts or output; tool results (shop data, order status) and visitor or customer IDs are never traced. Without Langfuse keys nothing is sent.
 5. **Embeddings:** only the question text goes to the embedder, never the conversation history.
 6. **Model input:** the system prompt, retrieved shop content, trimmed history and the question. No IP address, no visitor ID.
 7. **Payment data:** never requested or processed. The bot refuses and points to the shop's checkout.
+8. **Operator dashboard (B-11):** Grafana runs on our own infrastructure and reads only the `metrics_*` views (tenant IDs and names, times, statuses, durations, error codes, token counts, costs, budgets), never message text. It is not a sub-processor. Alerts carry the tenant ID and a number.
 
 ## 7. Data subject requests
 

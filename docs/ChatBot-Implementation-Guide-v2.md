@@ -487,6 +487,12 @@ Repository layout (stack doc §5.3, extended):
 ### B-11 Observability
 - **Tasks:** structured JSON logs with request ID; OpenTelemetry traces (retrieval, LLM, tools) to Langfuse (Cloud Hobby/Core for the pilot); prompt bodies redacted unless sampled; metrics per tenant: answers, cost, TTFT p50/p95, error rate, cache hit rate, budget usage.
 - **Done when:** a dashboard shows these, and alerts fire on error rate > 5%, p95 TTFT > 4 s, or a tenant at 80% budget.
+- **Implemented (B-11, 2026-12-21):** ADR 0012 has the decisions.
+  - **Logs:** `packages/observability`: one JSON line per event with `service`, request ID, tenant and site; every string through `redact()`, errors by type and code only. `x-request-id` on every response; worker jobs log their `jobId` and tenant. `LOG_LEVEL`.
+  - **Traces:** plain OpenTelemetry spans with Langfuse attribute names, exported by `@langfuse/otel` only when `LANGFUSE_PUBLIC_KEY`/`LANGFUSE_SECRET_KEY` are set (EU region by default). One `chat.answer` trace per answer with `search`, `claude.messages` (model, usage buckets, cost, first token) and `tool.<name>` children, tagged by tenant, with the conversation as session. Question, answer, tool arguments and search queries only in sampled traces (`TRACE_BODY_SAMPLE_RATE`, `ASSUMPTION:` 10 %), redacted; never prompts, tool results, visitor or customer IDs.
+  - **Metrics and dashboard:** from Postgres, not Langfuse (complete, no sampling). Grafana 13.4.0 (`pnpm ops`, http://127.0.0.1:13000) reads three views (`metrics_answers`, `metrics_usage_daily`, `metrics_budget`) through a login user that can read nothing else; the views' owner sees number, status and time columns only. Dashboard "E-shop chat: operations": answers, cost, error rate, TTFT p50/p95, cache hit rate, per-shop table with budget use.
+  - **Alerts** (Grafana, per tenant, to `ALERT_WEBHOOK_URL`): error rate > 5 % and p95 TTFT > 4 s over 15 minutes (at least 10 answers, `ASSUMPTION:`), held 5 minutes; a tenant at 80 % of its budget (the API's `budget_alerts` record). This is the operator notice; the merchant's budget e-mail stays with B-12.
+  - **Tests:** redaction and context in logs, sampling, span tree and attributes (in-memory exporters, also through `LangfuseSpanProcessor`), the metrics user's rights, every alert and dashboard query against synthetic data. Checked live with Grafana: data source, dashboard panels, alert states and a webhook delivery.
 
 ### B-12 Merchant dashboard (MVP)
 - **Tasks:** Better Auth with organisations; onboarding (create site → allowed origins → copy script tag and CSP lines → connect feed/crawler); settings (tone, language, topics, handover e-mail, opening hours); conversation list with feedback; usage and budget view.
@@ -664,7 +670,12 @@ The live documentation and recorded fixtures win. Update **this guide** (in `doc
 | `ANSWER_TIMEOUT_MS` | api | Whole answer, default 45,000 (B-08) |
 | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | dashboard, api | |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | api | B-14 |
-| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST` | api, worker | Optional |
+| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | api | Optional, both or neither: traces to Langfuse (B-11) |
+| `LANGFUSE_BASE_URL`, `LANGFUSE_ENVIRONMENT` | api | Default `https://cloud.langfuse.com` (EU) and `development` (B-11) |
+| `TRACE_BODY_SAMPLE_RATE` | api | Share of traces with redacted question, answer and tool arguments, default 0.1 (B-11, ASSUMPTION) |
+| `LOG_LEVEL` | api, worker | `debug`, `info` (default), `warn`, `error` (B-11) |
+| `METRICS_DATABASE_URL` | db migrate | Grafana's read-only user, created by `migrate` when set (B-11) |
+| `GRAFANA_ADMIN_PASSWORD`, `ALERT_WEBHOOK_URL`, `METRICS_DB_*` | infra (Grafana) | Admin password, where alerts go, the metrics user for Grafana (B-11) |
 | `DEFAULT_TENANT_MONTHLY_BUDGET_USD`, `ANSWER_MAX_COST_USD`, `GLOBAL_DAILY_COST_LIMIT_USD` | api | Budgets (B-08): $10 a month per tenant without its own, $0.05 per answer; empty platform cap = none |
 | `DIFY_API_URL`, `DIFY_DATASET_API_KEY`, `DIFY_APP_API_KEY` | prototype-dify | Track A only |
 
