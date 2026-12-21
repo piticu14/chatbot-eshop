@@ -1,5 +1,5 @@
 import { createTestShop, type TestShop } from '@eshop-chat/db/testing';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type Api, errorCode, ORIGIN, startApi, urls } from './harness.ts';
 
 let shop: TestShop;
@@ -86,7 +86,6 @@ describe('rate limits', () => {
   });
 
   it('refuses with 503 when Redis is down', async () => {
-    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     const broken = await startApi();
     broken.redis.disconnect();
     const response = await broken.post('/v1/chat/sessions', { siteKey: shop.siteKey });
@@ -94,6 +93,5 @@ describe('rate limits', () => {
     expect(await errorCode(response)).toBe('temporarily_unavailable');
     expect((await fetch(`${broken.base}/healthz`)).status).toBe(200);
     await broken.close();
-    log.mockRestore();
   });
 });

@@ -20,6 +20,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "1.22.0",
     "@eshop-chat/contracts": "workspace:*",
+    "@eshop-chat/observability": "workspace:*",
     "zod": "4.6.7"
   }
 }

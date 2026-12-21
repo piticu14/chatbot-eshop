@@ -12,10 +12,23 @@ import {
   type SessionResponse,
 } from '@eshop-chat/contracts';
 import { type Database, newVisitorId } from '@eshop-chat/db';
+import {
+  ATTR,
+  addLogContext,
+  errorChain,
+  failObservation,
+  log,
+  sampleBodies,
+  startTrace,
+  type TraceScope,
+  withLogContext,
+  withTraceContext,
+} from '@eshop-chat/observability';
 import type { SearchIndex } from '@eshop-chat/retrieval';
 import { type Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
+import { type RequestIdVariables, requestId } from 'hono/request-id';
 import { streamAnswer } from './answer-stream.ts';
 import type { GlobalSpend } from './budget.ts';
 import type { ChallengeVerifier } from './challenge.ts';
@@ -56,7 +69,8 @@ export interface AppDependencies {
     | 'CHALLENGE_MESSAGES_PER_IP_DAY'
     | 'RATE_LIMIT_ORDER_LOOKUPS_PER_VISITOR_HOUR'
     | 'RATE_LIMIT_ORDER_LOOKUPS_PER_SITE_HOUR'
-  >;
+  > &
+    Partial<Pick<Config, 'TRACE_BODY_SAMPLE_RATE'>>;
   database: Database;
   rateLimiter: RateLimiter;
   tokens: VisitorTokens;
@@ -85,7 +99,7 @@ export function createApp({
   globalSpend,
   orders,
 }: AppDependencies) {
-  const app = new Hono();
+  const app = new Hono<{ Variables: RequestIdVariables }>();
   const budget = {
     defaultMonthlyUsd: config.DEFAULT_TENANT_MONTHLY_BUDGET_USD,
     answerCeilingUsd: config.ANSWER_MAX_COST_USD,
@@ -122,6 +136,23 @@ export function createApp({
     throw error;
   }
 
+  // Request ID (B-11): from a proxy in front of us if it sends a short one, else ours. Every log line
+  // of the request carries it, and the response returns it for support.
+  app.use('*', requestId({ limitLength: 64 }), async (c, next) => {
+    const started = performance.now();
+    await withLogContext({ requestId: c.get('requestId') }, async () => {
+      await next();
+      if (c.req.path === '/healthz') return;
+      // For a streamed answer: when the stream starts, not when it ends (the trace has that).
+      log.info('request', {
+        method: c.req.method,
+        path: c.req.path,
+        status: c.res.status,
+        durationMs: Math.round(performance.now() - started),
+      });
+    });
+  });
+
   app.onError((error, c) => {
     if (error instanceof ApiError) return c.json(error.toBody(), error.status, error.headers);
     logError(`${c.req.method} ${c.req.path}`, error);
@@ -141,7 +172,7 @@ export function createApp({
       origin: '*',
       allowMethods: ['POST'],
       allowHeaders: ['authorization', 'content-type'],
-      exposeHeaders: ['retry-after', 'x-vercel-ai-ui-message-stream'],
+      exposeHeaders: ['retry-after', 'x-request-id', 'x-vercel-ai-ui-message-stream'],
       maxAge: 600,
     }),
     bodyLimit({
@@ -156,6 +187,7 @@ export function createApp({
     await rateLimiter.hit('session-ip', ipKey(c), config.RATE_LIMIT_SESSIONS_PER_IP);
     const { siteKey, challengeToken, customer } = await readBody(c, CreateSessionRequestSchema);
     const site = await database.resolveSite(siteKey);
+    if (site) addLogContext({ tenantId: site.tenantId, siteId: site.siteId });
     const origin = c.req.header('origin');
     assertAllowed(site, origin);
     // assertAllowed() has checked that the origin is set and allowed.
@@ -179,6 +211,7 @@ export function createApp({
   app.post('/v1/chat/sessions/refresh', async (c) => {
     await rateLimiter.hit('session-ip', ipKey(c), config.RATE_LIMIT_SESSIONS_PER_IP);
     const visitor = await tokens.verify(c.req.header('authorization'));
+    addLogContext({ tenantId: visitor.tenantId, siteId: visitor.siteId });
     const site = await loadPublicSite(database, visitor, c.req.header('origin'));
     const session: SessionResponse = { ...(await tokens.issue(visitor)), site };
     return c.json(session);
@@ -187,6 +220,7 @@ export function createApp({
   app.post('/v1/chat/messages', async (c) => {
     await rateLimiter.hit('message-ip', ipKey(c), config.RATE_LIMIT_MESSAGES_PER_IP);
     const visitor = await tokens.verify(c.req.header('authorization'));
+    addLogContext({ tenantId: visitor.tenantId, siteId: visitor.siteId });
     // The visitor first: a blocked visitor must not use up the shop's shared allowance.
     await rateLimiter.hit(
       'message-visitor',
@@ -214,92 +248,117 @@ export function createApp({
     const { conversationId, text } = await readBody(c, SendMessageRequestSchema);
     const globalLimit = config.GLOBAL_DAILY_COST_LIMIT_USD;
     if (globalSpend && globalLimit !== undefined && (await globalSpend.today()) >= globalLimit) {
-      console.warn(`Global daily cost limit of $${globalLimit} reached: answers paused`);
+      log.warn('Global daily cost limit reached: answers paused', { limitUsd: globalLimit });
       throw new ApiError(503, 'budget_exhausted', 'The assistant is not available at the moment');
     }
-    // Latency plan A1 (B-08): search the question while the session is checked and the question is
-    // stored. Same tenant and site as the token; capabilities are checked once the site is loaded.
-    const prefetchStop = new AbortController();
-    const prefetch =
-      searchIndex &&
-      startPrefetch(
-        createShopTools({
-          database,
-          index: searchIndex,
-          tenantId: visitor.tenantId,
-          siteId: visitor.siteId,
-          capabilities: CAPABILITIES,
-        }),
-        text,
-        AbortSignal.any([prefetchStop.signal, c.req.raw.signal]),
-      );
-    // A refused request must not leave a search running, nor an unhandled rejection.
-    prefetch?.result.catch(() => undefined);
-    let started: Awaited<ReturnType<typeof startAnswer>>;
+    // One trace per answer (B-11): search, model requests and tools are its children. Started after
+    // the cheap refusals above, so rate-limited requests leave no trace.
+    const scope: TraceScope = {
+      tenantId: visitor.tenantId,
+      siteId: visitor.siteId,
+      requestId: c.get('requestId'),
+      sampled: sampleBodies(config.TRACE_BODY_SAMPLE_RATE ?? 0),
+    };
+    const answerTrace = startTrace('chat.answer', scope);
     try {
-      started = await startAnswer(
-        database,
-        visitor,
-        {
-          origin: c.req.header('origin'),
-          conversationId,
-          text,
-          customerRef:
-            orders && visitor.customerId
-              ? customerRef(orders.secrets, visitor.tenantId, visitor.customerId)
-              : undefined,
-        },
-        budget,
-      );
+      return await withTraceContext(answerTrace.context, async () => {
+        // Latency plan A1 (B-08): search the question while the session is checked and the question is
+        // stored. Same tenant and site as the token; capabilities are checked once the site is loaded.
+        const prefetchStop = new AbortController();
+        const prefetch =
+          searchIndex &&
+          startPrefetch(
+            createShopTools({
+              database,
+              index: searchIndex,
+              tenantId: visitor.tenantId,
+              siteId: visitor.siteId,
+              capabilities: CAPABILITIES,
+            }),
+            text,
+            AbortSignal.any([prefetchStop.signal, c.req.raw.signal]),
+          );
+        // A refused request must not leave a search running, nor an unhandled rejection.
+        prefetch?.result.catch(() => undefined);
+        let started: Awaited<ReturnType<typeof startAnswer>>;
+        try {
+          started = await startAnswer(
+            database,
+            visitor,
+            {
+              origin: c.req.header('origin'),
+              conversationId,
+              text,
+              customerRef:
+                orders && visitor.customerId
+                  ? customerRef(orders.secrets, visitor.tenantId, visitor.customerId)
+                  : undefined,
+            },
+            budget,
+          );
+        } catch (error) {
+          prefetchStop.abort();
+          throw error;
+        }
+        scope.sessionId = started.conversationId;
+        answerTrace.span.setAttribute(ATTR.session, started.conversationId);
+        // Tools are bound to the tenant and site of the verified token, never to anything in the body.
+        const allowedPrefetch =
+          prefetch && keepAllowed(prefetch, started.capabilities, prefetchStop);
+        const context = searchIndex && {
+          shop: started.shop,
+          shopperTurns: started.shopperTurns,
+          prefetch: allowedPrefetch,
+          tools: createShopTools({
+            database,
+            index: searchIndex,
+            tenantId: visitor.tenantId,
+            siteId: visitor.siteId,
+            capabilities: started.capabilities,
+            ...(orders && started.orderLookup
+              ? {
+                  getOrderStatus: orderStatusLookup({
+                    orders,
+                    limits: config,
+                    rateLimiter,
+                    site: { siteId: visitor.siteId, ...started.orderLookup },
+                    visitor,
+                  }),
+                }
+              : {}),
+          }),
+        };
+        return streamAnswer({
+          model,
+          started,
+          context,
+          signal: c.req.raw.signal,
+          timeoutMs: config.ANSWER_TIMEOUT_MS,
+          trace: answerTrace.span,
+          save: async (answer) => {
+            await finishAnswer(database, visitor, started, answer);
+            // After the answer is stored; a failure here must not lose it.
+            await globalSpend?.add(answer.report?.costUsd ?? 0).catch((error: unknown) => {
+              logError('Global spend not counted', error);
+            });
+          },
+        });
+      });
     } catch (error) {
-      prefetchStop.abort();
+      // Refused before the stream started (budget, inactive shop, bad conversation): the stream
+      // ends the trace otherwise.
+      if (error instanceof ApiError) failObservation(answerTrace.span, error.code, 'WARNING');
+      else failObservation(answerTrace.span, errorChain(error));
+      answerTrace.span.end();
       throw error;
     }
-    // Tools are bound to the tenant and site of the verified token, never to anything in the body.
-    const allowedPrefetch = prefetch && keepAllowed(prefetch, started.capabilities, prefetchStop);
-    const context = searchIndex && {
-      shop: started.shop,
-      shopperTurns: started.shopperTurns,
-      prefetch: allowedPrefetch,
-      tools: createShopTools({
-        database,
-        index: searchIndex,
-        tenantId: visitor.tenantId,
-        siteId: visitor.siteId,
-        capabilities: started.capabilities,
-        ...(orders && started.orderLookup
-          ? {
-              getOrderStatus: orderStatusLookup({
-                orders,
-                limits: config,
-                rateLimiter,
-                site: { siteId: visitor.siteId, ...started.orderLookup },
-                visitor,
-              }),
-            }
-          : {}),
-      }),
-    };
-    return streamAnswer({
-      model,
-      started,
-      context,
-      signal: c.req.raw.signal,
-      timeoutMs: config.ANSWER_TIMEOUT_MS,
-      save: async (answer) => {
-        await finishAnswer(database, visitor, started, answer);
-        // After the answer is stored; a failure here must not lose it.
-        await globalSpend?.add(answer.report?.costUsd ?? 0).catch((error: unknown) => {
-          logError('Global spend not counted', error);
-        });
-      },
-    });
   });
 
   app.post('/v1/chat/messages/:id/feedback', async (c) => {
     // Own counters, so ratings never use up a shopper's questions.
     await rateLimiter.hit('feedback-ip', ipKey(c), config.RATE_LIMIT_MESSAGES_PER_IP);
     const visitor = await tokens.verify(c.req.header('authorization'));
+    addLogContext({ tenantId: visitor.tenantId, siteId: visitor.siteId });
     const { feedback } = await readBody(c, FeedbackRequestSchema);
     await setFeedback(database, visitor, c.req.param('id'), {
       origin: c.req.header('origin'),

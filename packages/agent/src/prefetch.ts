@@ -1,4 +1,5 @@
 import { redact } from '@eshop-chat/contracts';
+import { errorChain, log } from '@eshop-chat/observability';
 import type { Activity, ToolCallRecord } from './answer.ts';
 import { hasSearchCondition, LOW_CONFIDENCE } from './routing.ts';
 import type { PageInfo, ProductInfo, ShopTools } from './shop-tools.ts';
@@ -49,10 +50,11 @@ export function startPrefetch(
       return result;
     } catch (error) {
       if (!signal.aborted) {
-        console.error(
-          `Prefetch ${tool} failed:`,
-          redact(error instanceof Error ? error.message : String(error)),
-        );
+        log.error('Prefetch failed', {
+          tool,
+          error: errorChain(error),
+          message: error instanceof Error ? error.message : String(error),
+        });
       }
       records.push({
         tool,

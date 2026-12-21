@@ -1,0 +1,31 @@
+{
+  "name": "@eshop-chat/observability",
+  "version": "0.0.0",
+  "private": true,
+  "description": "JSON logs with request IDs, and OpenTelemetry traces exported to Langfuse (B-11)",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./setup": "./src/setup.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "dependencies": {
+    "@eshop-chat/contracts": "workspace:*",
+    "@langfuse/otel": "6.2.0",
+    "@opentelemetry/api": "1.9.1",
+    "@opentelemetry/core": "2.12.2",
+    "@opentelemetry/exporter-trace-otlp-http": "0.223.3",
+    "@opentelemetry/otlp-exporter-base": "0.223.3",
+    "@opentelemetry/sdk-trace-base": "2.12.2",
+    "@opentelemetry/sdk-trace-node": "2.12.2"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,4 +1,5 @@
 import type { ProductCard } from '@eshop-chat/contracts';
+import { captureLogs } from '@eshop-chat/observability/testing';
 import { describe, expect, it, vi } from 'vitest';
 import type { AnswerContext, AnswerPart, AnswerReport, ChatTurn } from '../src/answer.ts';
 import {
@@ -10,6 +11,8 @@ import {
 import { PREFETCH_WAIT_MS, type Prefetched } from '../src/prefetch.ts';
 import { CANARY, RULES } from '../src/prompt.ts';
 import { fakeTools, type ScriptedReply, scriptedClient, TRAIL } from '../src/testing.ts';
+
+const logs = captureLogs();
 
 const MODELS = { fast: 'claude-haiku-5-5', strong: 'claude-sonnet-5-5' };
 
@@ -460,15 +463,20 @@ describe('cost ceiling', () => {
   });
 
   it('reports an answer that still went over the ceiling', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    logs.reset();
     const r = await run(
       [{ tools: [search()] }, { text: 'Porovnání.', usage: { input_tokens: 20_000 } }],
       { question: 'Porovnej Trail X a Road 2', maxCostUsd: 0.01 },
     );
     expect(r.report.costUsd).toBeGreaterThan(0.01);
     expect(r.report.limits).toEqual(['cost_ceiling', 'cost_ceiling_exceeded']);
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('over the $0.01 ceiling'));
-    warn.mockRestore();
+    expect(logs.entries).toContainEqual(
+      expect.objectContaining({
+        level: 'warn',
+        msg: 'Answer cost over the ceiling',
+        ceilingUsd: 0.01,
+      }),
+    );
   });
 });
 

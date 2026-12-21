@@ -75,6 +75,18 @@ const ConfigSchema = z
           .map((h) => h.trim())
           .filter(Boolean),
       ),
+    /** Langfuse traces (B-11, ADR 0012). Both keys or neither; without them nothing is traced. */
+    LANGFUSE_PUBLIC_KEY: optionalText,
+    LANGFUSE_SECRET_KEY: optionalText,
+    /** The EU region (data-protection.md §2). */
+    LANGFUSE_BASE_URL: z.preprocess(unsetIfEmpty, z.url().default('https://cloud.langfuse.com')),
+    /** Shown in Langfuse; separates local runs from the pilot. */
+    LANGFUSE_ENVIRONMENT: z.preprocess(unsetIfEmpty, z.string().default('development')),
+    /** Share of traces that carry the redacted question, answer and tool arguments (ASSUMPTION). */
+    TRACE_BODY_SAMPLE_RATE: z.preprocess(
+      unsetIfEmpty,
+      z.coerce.number().min(0).max(1).default(0.1),
+    ),
     NODE_ENV: z.string().optional(),
   })
   .refine((c) => c.ANSWER_MODEL !== 'claude' || !!c.ANTHROPIC_API_KEY, {
@@ -84,6 +96,10 @@ const ConfigSchema = z
   .refine((c) => c.NODE_ENV !== 'production' || c.ORDER_LOOKUP_ALLOW_PRIVATE_HOSTS.length === 0, {
     path: ['ORDER_LOOKUP_ALLOW_PRIVATE_HOSTS'],
     message: 'must be empty in production',
+  })
+  .refine((c) => !c.LANGFUSE_PUBLIC_KEY === !c.LANGFUSE_SECRET_KEY, {
+    path: ['LANGFUSE_SECRET_KEY'],
+    message: 'set both LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY, or neither',
   })
   .refine((c) => !c.TURNSTILE_SITE_KEY === !c.TURNSTILE_SECRET_KEY, {
     path: ['TURNSTILE_SECRET_KEY'],

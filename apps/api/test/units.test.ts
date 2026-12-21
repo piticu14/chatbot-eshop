@@ -1,10 +1,10 @@
 import type { Context } from 'hono';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { clientIp, rateLimitKey } from '../src/client-ip.ts';
 import { loadConfig } from '../src/config.ts';
 import { logError } from '../src/errors.ts';
 import { createVisitorTokens } from '../src/visitor-token.ts';
-import { newKeys } from './harness.ts';
+import { logs, newKeys } from './harness.ts';
 
 describe('loadConfig', () => {
   const env = {
@@ -96,10 +96,12 @@ describe('rateLimitKey', () => {
 
 describe('logError', () => {
   it('logs error types and codes, never messages', () => {
-    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    logs.reset();
     const cause = Object.assign(new Error('params: jan@example.cz'), { code: '23505' });
     logError('POST /x', new Error('Failed query … jan@example.cz', { cause }));
-    expect(log).toHaveBeenCalledWith('POST /x: Error < Error(23505)');
-    log.mockRestore();
+    expect(logs.entries).toEqual([
+      expect.objectContaining({ level: 'error', msg: 'POST /x', error: 'Error < Error(23505)' }),
+    ]);
+    expect(JSON.stringify(logs.entries)).not.toContain('jan@');
   });
 });

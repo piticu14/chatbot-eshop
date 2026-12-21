@@ -30,14 +30,5 @@ export class ApiError extends Error {
   }
 }
 
-/**
- * Logs what failed without the error message: database errors carry the query parameters, which
- * include what the shopper wrote.
- */
-export function logError(context: string, error: unknown): void {
-  const codes: string[] = [];
-  for (let e = error; e instanceof Error && codes.length < 5; e = e.cause) {
-    codes.push('code' in e ? `${e.name}(${String(e.code)})` : e.name);
-  }
-  console.error(`${context}: ${codes.join(' < ') || 'unknown error'}`);
-}
+/** Logs what failed by error type and code, never the message (now in the shared logger, B-11). */
+export { logError } from '@eshop-chat/observability';

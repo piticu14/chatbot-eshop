@@ -1,8 +1,9 @@
 import type { Database } from '@eshop-chat/db';
+import { withLogContext } from '@eshop-chat/observability';
 import { type Job, Queue, Worker } from 'bullmq';
 import type { Redis } from 'ioredis';
 import type { IndexRequest, IndexSummary } from './indexing.ts';
-import { logError } from './log.ts';
+import { log, logError } from './log.ts';
 import type { SyncRequest, SyncSummary } from './sync.ts';
 
 /**
@@ -73,20 +74,24 @@ export async function startWorker(options: WorkerOptions) {
       })),
     );
   };
-  const runSync = async (job: Job<SyncJob>) => {
-    const summary = await sync({
-      ...job.data,
-      signal: shutdown.signal,
-      isLastAttempt: job.attemptsMade + 1 >= (job.opts.attempts ?? 1),
+  // Every line a job logs carries its job ID and tenant (B-11).
+  const runSync = (job: Job<SyncJob>) =>
+    withLogContext({ jobId: `sync:${job.id}`, tenantId: job.data.tenantId }, async () => {
+      const summary = await sync({
+        ...job.data,
+        signal: shutdown.signal,
+        isLastAttempt: job.attemptsMade + 1 >= (job.opts.attempts ?? 1),
+      });
+      if (summary) log.info('sync finished', { sourceId: job.data.sourceId, ...summary });
     });
-    if (summary) console.log(`sync ${job.data.sourceId}: ${JSON.stringify(summary)}`);
-  };
-  const runIndex = async (job: Job<IndexJob>) => {
-    const summary = await index({ ...job.data, signal: shutdown.signal });
-    if (summary.indexed + summary.removed > 0) {
-      console.log(`index ${job.data.siteId}: ${JSON.stringify(summary)}`);
-    }
-  };
+  const runIndex = (job: Job<IndexJob>) =>
+    withLogContext(
+      { jobId: `index:${job.id}`, tenantId: job.data.tenantId, siteId: job.data.siteId },
+      async () => {
+        const summary = await index({ ...job.data, signal: shutdown.signal });
+        if (summary.indexed + summary.removed > 0) log.info('index finished', { ...summary });
+      },
+    );
 
   const workers = [
     new Worker('scan', scan, common),

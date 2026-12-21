@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { Availability, CanonicalPage } from '@eshop-chat/contracts';
+import { inObservation, setBodies, setMetadata } from '@eshop-chat/observability';
 import { QdrantClient } from '@qdrant/js-client-rest';
 import type { IndexItem, PagePayload, ProductPayload } from './documents.ts';
 import type { Embedder } from './embedder.ts';
@@ -162,8 +163,26 @@ export function createSearchIndex(options: SearchIndexOptions): SearchIndex {
     });
   const threshold = options.rerankThreshold ?? DEFAULT_RERANK_THRESHOLD;
 
+  /** One `retriever` observation per search (B-11); the query only in sampled traces, redacted. */
   async function search(request: SearchRequest): Promise<SearchHit[]> {
     assertScope(request);
+    return inObservation('search', 'retriever', async (span) => {
+      const hits = await runSearch(request);
+      setMetadata(span, {
+        type: request.type,
+        results: hits.length,
+        reranked: !!reranker,
+        filtered: Object.keys(request.filters ?? {}).length > 0,
+      });
+      setBodies(span, {
+        input: { query: request.query, filters: request.filters ?? {} },
+        output: hits.map((h) => (h.type === 'product' ? h.productKey : h.url)),
+      });
+      return hits;
+    });
+  }
+
+  async function runSearch(request: SearchRequest): Promise<SearchHit[]> {
     const limit = Math.max(1, Math.min(request.limit ?? 5, MAX_RESULTS));
     const query = request.query.trim().slice(0, 2000);
     if (!query) return [];

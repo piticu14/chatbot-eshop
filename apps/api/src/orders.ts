@@ -1,7 +1,8 @@
 import type { OrderStatusResult, ShopTools } from '@eshop-chat/agent';
 import { type OrderLookup, OrderLookupError, verifyCustomer } from '@eshop-chat/connectors';
-import { type CustomerIdentity, redact } from '@eshop-chat/contracts';
+import type { CustomerIdentity } from '@eshop-chat/contracts';
 import { type Database, eq, type SecretBox, schema } from '@eshop-chat/db';
+import { log } from '@eshop-chat/observability';
 import { ApiError } from './errors.ts';
 import { HOUR_MS, type RateLimiter } from './rate-limit.ts';
 
@@ -48,13 +49,13 @@ export async function verifiedCustomerId(
 ): Promise<string> {
   const secret = orders && (await siteSecret(database, orders.secrets, site));
   if (!secret) {
-    console.warn(`Customer sign-in for site ${site.siteId} without a site secret`);
+    log.warn('Customer sign-in without a site secret', { siteId: site.siteId });
     throw notVerified();
   }
   const check = verifyCustomer(secret, customer, Math.floor(Date.now() / 1000));
   if (check !== 'ok') {
     // The reason helps the merchant; the customer ID stays out of the log.
-    console.warn(`Customer sign-in refused for site ${site.siteId}: ${check}`);
+    log.warn('Customer sign-in refused', { siteId: site.siteId, reason: check });
     throw notVerified();
   }
   return customer.id;
@@ -109,8 +110,8 @@ export function orderStatusLookup(options: {
       return order ? { kind: 'found', order } : { kind: 'not_found' };
     } catch (error) {
       if (signal.aborted) throw error;
-      const message = error instanceof OrderLookupError ? error.message : redact(String(error));
-      console.error(`Order lookup failed for site ${site.siteId}: ${message}`);
+      const message = error instanceof OrderLookupError ? error.message : String(error);
+      log.error('Order lookup failed', { siteId: site.siteId, message });
       return { kind: 'unavailable' };
     }
   };

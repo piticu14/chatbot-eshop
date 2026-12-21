@@ -1,5 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import { redact, redactValues } from '@eshop-chat/contracts';
+import { redactValues } from '@eshop-chat/contracts';
+import { errorChain, log } from '@eshop-chat/observability';
 import { z } from 'zod';
 import type { ToolCallRecord } from './answer.ts';
 import type {
@@ -215,10 +216,11 @@ export async function runTool(
     if (signal.aborted) throw error;
     // The model sees only that the lookup failed; details go to the log.
     // The message can quote the shopper's query (database errors carry parameters).
-    console.error(
-      `Tool ${block.name} failed:`,
-      redact(error instanceof Error ? error.message : String(error)),
-    );
+    log.error('Tool failed', {
+      tool: block.name,
+      error: errorChain(error),
+      message: error instanceof Error ? error.message : String(error),
+    });
     return finish({ error: 'the lookup failed, try again or answer without it' }, true);
   }
 }

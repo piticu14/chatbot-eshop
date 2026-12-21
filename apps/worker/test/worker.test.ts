@@ -1,3 +1,4 @@
+import { captureLogs } from '@eshop-chat/observability/testing';
 import { Redis } from 'ioredis';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadConfig } from '../src/config.ts';
@@ -5,6 +6,9 @@ import { createHostLimiter } from '../src/host-limiter.ts';
 import type { IndexRequest, IndexSummary } from '../src/indexing.ts';
 import type { SyncRequest, SyncSummary } from '../src/sync.ts';
 import { startWorker } from '../src/worker.ts';
+
+// Job failures log errors on purpose here; keep them out of the test output.
+captureLogs();
 
 let redis: Redis;
 let prefix: string;
@@ -80,7 +84,6 @@ describe('startWorker', () => {
   });
 
   it('retries twice and says which attempt is the last', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
     const due = [{ tenantId: 'ten_1', sourceId: 'src_1' }];
     const last: (boolean | undefined)[] = [];
     const worker = await start(due, async (request) => {
@@ -93,7 +96,6 @@ describe('startWorker', () => {
   });
 
   it('stops a running sync on shutdown', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
     let running: AbortSignal | undefined;
     const worker = await start([{ tenantId: 'ten_1', sourceId: 'src_1' }], async ({ signal }) => {
       running = signal;

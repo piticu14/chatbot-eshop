@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@eshop-chat/contracts": "workspace:*",
+    "@eshop-chat/observability": "workspace:*",
     "@qdrant/js-client-rest": "1.20.0"
   }
 }

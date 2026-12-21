@@ -6,7 +6,16 @@ import { createTestShop, setTenantStatus, type TestShop } from '@eshop-chat/db/t
 import { uiMessageChunkSchema } from 'ai';
 import { importPKCS8, SignJWT } from 'jose';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type Api, errorCode, newKeys, ORIGIN, readEvents, startApi, urls } from './harness.ts';
+import {
+  type Api,
+  errorCode,
+  logs,
+  newKeys,
+  ORIGIN,
+  readEvents,
+  startApi,
+  urls,
+} from './harness.ts';
 
 let api: Api;
 let shop: TestShop;
@@ -368,7 +377,7 @@ describe('POST /v1/chat/messages', () => {
   });
 
   it('reports a model failure without details and stores it', async () => {
-    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    logs.reset();
     const target = await createTestShop(urls.owner, { allowedOrigins: [ORIGIN] });
     api.useModel({
       name: 'broken',
@@ -384,8 +393,8 @@ describe('POST /v1/chat/messages', () => {
       status: 'error',
       errorCode: 'model_error',
     });
-    expect(JSON.stringify(log.mock.calls)).not.toContain('secret provider detail');
-    log.mockRestore();
+    expect(logs.messages('error')).toContain('Answer failed');
+    expect(JSON.stringify(logs.entries)).not.toContain('secret provider detail');
   });
 });
 

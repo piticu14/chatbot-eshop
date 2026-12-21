@@ -216,7 +216,6 @@ describe('global daily cost limit', () => {
     const redis = await connectRedis('redis://127.0.0.1:16379');
     const globalSpend = createGlobalSpend(redis, `spend-test-${crypto.randomUUID()}`);
     const api = await startApi({ GLOBAL_DAILY_COST_LIMIT_USD: 1 }, { globalSpend });
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
       const token = await api.session(shop.siteKey);
       expect((await send(api, token, '192.0.2.60')).status).toBe(200);
@@ -227,7 +226,6 @@ describe('global daily cost limit', () => {
       expect(paused.status).toBe(503);
       expect(await errorCode(paused)).toBe('budget_exhausted');
     } finally {
-      warn.mockRestore();
       await api.close();
       redis.disconnect();
     }
@@ -256,7 +254,6 @@ describe('Turnstile siteverify client', () => {
   });
 
   it('rejects a token solved on another website, a failed check and a network error', async () => {
-    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const other = answer({ success: true, hostname: 'evil.example' });
     expect(await createTurnstileVerifier('s', other as typeof fetch).verify('t', input)).toBe(
       false,
@@ -273,7 +270,6 @@ describe('Turnstile siteverify client', () => {
     expect(await createTurnstileVerifier('s', broken as typeof fetch).verify('t', input)).toBe(
       false,
     );
-    log.mockRestore();
   });
 
   it("accepts Cloudflare's test secret, whose answers always name example.com", async () => {

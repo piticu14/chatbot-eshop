@@ -1,5 +1,15 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { redact } from '@eshop-chat/contracts';
+import {
+  ATTR,
+  errorChain,
+  failObservation,
+  inObservation,
+  log,
+  setBodies,
+  setGenerationUsage,
+  setMetadata,
+  startObservation,
+} from '@eshop-chat/observability';
 import type {
   Activity,
   AnswerModel,
@@ -187,26 +197,70 @@ export function createClaudeModel(options: ClaudeModelOptions): AnswerModel {
             // Sonnet 5.5 can hand a refused request to the model the API picks; Haiku 5.5 cannot.
             ...(strong ? { betas: [FALLBACK_BETA], fallbacks: 'default' as const } : {}),
           };
-          const stream = client.beta.messages.stream(params, { signal });
+          // One generation per request (B-11): model, usage, cost and the first token, never text.
+          const generation = startObservation('claude.messages', 'generation', {
+            [ATTR.model]: model,
+            [ATTR.modelParameters]: JSON.stringify({
+              max_tokens: maxTokens,
+              effort: options.effort,
+              tools: final ? 'none' : tools.length,
+            }),
+          });
           let streamedThisRound = false;
-          for await (const event of stream) {
-            // The shopper sees what is being looked up as soon as the call starts, not after it.
-            if (event.type === 'content_block_start' && event.content_block.type === 'tool_use') {
-              const activity = ACTIVITY[event.content_block.name];
-              if (activity) yield { type: 'status', activity };
-              continue;
+          let message: Anthropic.Beta.BetaMessage;
+          let measured: ReturnType<typeof measure>;
+          try {
+            const stream = client.beta.messages.stream(params, { signal });
+            let firstOutput = true;
+            for await (const event of stream) {
+              if (
+                firstOutput &&
+                (event.type === 'content_block_start' || event.type === 'content_block_delta')
+              ) {
+                firstOutput = false;
+                generation.setAttribute(ATTR.completionStart, new Date().toISOString());
+              }
+              // The shopper sees what is being looked up as soon as the call starts, not after it.
+              if (event.type === 'content_block_start' && event.content_block.type === 'tool_use') {
+                const activity = ACTIVITY[event.content_block.name];
+                if (activity) yield { type: 'status', activity };
+                continue;
+              }
+              if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
+                // Text before a tool call and the answer after it are separate paragraphs.
+                const text =
+                  !streamedThisRound && answer ? `\n\n${event.delta.text}` : event.delta.text;
+                streamedThisRound = true;
+                answer += text;
+                yield { type: 'text', text };
+              }
             }
-            if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
-              // Text before a tool call and the answer after it are separate paragraphs.
-              const text =
-                !streamedThisRound && answer ? `\n\n${event.delta.text}` : event.delta.text;
-              streamedThisRound = true;
-              answer += text;
-              yield { type: 'text', text };
-            }
+            message = await stream.finalMessage();
+            measured = measure(message);
+            setGenerationUsage(
+              generation,
+              {
+                input: message.usage.input_tokens,
+                cacheRead: message.usage.cache_read_input_tokens ?? 0,
+                cacheWrite: message.usage.cache_creation_input_tokens ?? 0,
+                output: message.usage.output_tokens,
+              },
+              measured.costUsd,
+            );
+            setMetadata(generation, {
+              tier,
+              stop_reason: message.stop_reason ?? 'none',
+              response_model: message.model,
+            });
+            if (message.stop_reason === 'refusal')
+              failObservation(generation, 'refusal', 'WARNING');
+          } catch (error) {
+            if (signal.aborted) setMetadata(generation, { cancelled: true });
+            else failObservation(generation, errorChain(error));
+            throw error;
+          } finally {
+            generation.end();
           }
-          const message = await stream.finalMessage();
-          const measured = measure(message);
           usage = addUsage(usage, measured.usage);
           costUsd += measured.costUsd;
           inferenceGeo = message.usage.inference_geo ?? inferenceGeo;
@@ -245,7 +299,20 @@ export function createClaudeModel(options: ClaudeModelOptions): AnswerModel {
           toolCallsUsed += allowed.length;
           if (skipped.length) limits.add('tool_calls');
           const outcomes = await Promise.all(
-            allowed.map((call) => runTool(call, context.tools, signal)),
+            allowed.map((call) =>
+              inObservation(`tool.${call.name}`, 'tool', async (span) => {
+                const outcome = await runTool(call, context.tools, signal);
+                // Arguments are redacted (order numbers, e-mails); results are never traced.
+                setBodies(span, { input: outcome.record.arguments });
+                setMetadata(span, {
+                  status: outcome.record.status,
+                  duration_ms: outcome.record.durationMs,
+                });
+                if (outcome.record.status === 'error')
+                  failObservation(span, 'tool_error', 'WARNING');
+                return outcome;
+              }),
+            ),
           );
           const findings: ToolFindings[] = [];
           for (const o of outcomes) {
@@ -284,22 +351,20 @@ export function createClaudeModel(options: ClaudeModelOptions): AnswerModel {
       } finally {
         if (options.maxCostUsd !== undefined && costUsd > options.maxCostUsd) {
           limits.add('cost_ceiling_exceeded');
-          console.warn(
-            `Answer cost $${costUsd.toFixed(4)} over the $${options.maxCostUsd} ceiling (${lastModel})`,
-          );
+          log.warn('Answer cost over the ceiling', {
+            costUsd: Number(costUsd.toFixed(4)),
+            ceilingUsd: options.maxCostUsd,
+            model: lastModel,
+          });
         }
         check = postCheck(answer, products, pages, { shopUrl: context.shop.url });
         if (check.mismatchedLinks.length > 0) {
-          console.warn(
-            'Answer links a product name to another product:',
-            redact(check.mismatchedLinks.map((m) => m.url).join(' ')),
-          );
+          log.warn('Answer links a product name to another product', {
+            urls: check.mismatchedLinks.map((m) => m.url),
+          });
         }
         if (check.unverifiedLinks.length > 0) {
-          console.warn(
-            'Answer links to sources no tool returned:',
-            redact(check.unverifiedLinks.join(' ')),
-          );
+          log.warn('Answer links to sources no tool returned', { urls: check.unverifiedLinks });
         }
         request.onReport?.({
           model: lastModel,

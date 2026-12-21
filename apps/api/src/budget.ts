@@ -1,5 +1,6 @@
 import type { AnswerReport } from '@eshop-chat/agent';
 import { schema, sql, type TenantTx } from '@eshop-chat/db';
+import { log } from '@eshop-chat/observability';
 import type { Redis } from 'ioredis';
 
 /**
@@ -129,9 +130,12 @@ async function recordAlert(
     .onConflictDoNothing()
     .returning({ level: budgetAlerts.level });
   if (inserted.length > 0) {
-    console.warn(
-      `Budget ${level} % reached: tenant ${tenantId}, $${spentUsd.toFixed(2)} of $${budgetUsd.toFixed(2)}`,
-    );
+    log.warn('Budget level reached', {
+      tenantId,
+      level,
+      spentUsd: Number(spentUsd.toFixed(2)),
+      budgetUsd: Number(budgetUsd.toFixed(2)),
+    });
   }
 }
 

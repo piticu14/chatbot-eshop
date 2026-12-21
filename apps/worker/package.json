@@ -24,6 +24,7 @@
     "@eshop-chat/connectors": "workspace:*",
     "@eshop-chat/contracts": "workspace:*",
     "@eshop-chat/db": "workspace:*",
+    "@eshop-chat/observability": "workspace:*",
     "@eshop-chat/retrieval": "workspace:*",
     "bullmq": "6.7.14",
     "ioredis": "6.1.1",

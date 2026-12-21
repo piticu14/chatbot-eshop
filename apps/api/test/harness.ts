@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { type AnswerModel, createFakeModel } from '@eshop-chat/agent';
 import { connectDatabase } from '@eshop-chat/db';
 import { testDatabaseUrls } from '@eshop-chat/db/testing';
+import { captureLogs } from '@eshop-chat/observability/testing';
 import { serve } from '@hono/node-server';
 import type { Redis } from 'ioredis';
 import { type AppDependencies, createApp } from '../src/app.ts';
@@ -11,6 +12,8 @@ import { connectRedis } from '../src/redis.ts';
 import { createVisitorTokens } from '../src/visitor-token.ts';
 
 export const urls = testDatabaseUrls('api');
+/** Log lines go here instead of the console (B-11), so tests can check them. */
+export const logs = captureLogs();
 export const ORIGIN = 'https://shop.example';
 
 export function newKeys() {
