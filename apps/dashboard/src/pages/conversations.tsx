@@ -1,9 +1,10 @@
 import type { ConversationSummary } from '@eshop-chat/contracts';
-import { useQuery } from '@tanstack/react-query';
-import { Link, useParams } from '@tanstack/react-router';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { ThumbsDown, ThumbsUp } from 'lucide-react';
 import { useState } from 'react';
-import { Page } from '@/components/form.tsx';
+import { api } from '@/api.ts';
+import { ErrorNote, Page } from '@/components/form.tsx';
 import { Choice } from '@/components/site-parts.tsx';
 import { Badge } from '@/components/ui/badge.tsx';
 import { Button } from '@/components/ui/button.tsx';
@@ -16,7 +17,13 @@ import {
   TableRow,
 } from '@/components/ui/table.tsx';
 import { formatDate, useI18n } from '@/i18n.tsx';
-import { conversationQuery, conversationsQuery, sitesQuery } from '@/queries.ts';
+import {
+  conversationQuery,
+  conversationsQuery,
+  meQuery,
+  queryClient,
+  sitesQuery,
+} from '@/queries.ts';
 
 const FILTERS = ['all', 'any', 'up', 'down'] as const;
 
@@ -131,11 +138,40 @@ export function ConversationPage() {
   const { t, locale } = useI18n();
   const { id } = useParams({ strict: false }) as { id: string };
   const { data } = useQuery(conversationQuery(id));
+  const { data: me } = useQuery(meQuery);
+  const navigate = useNavigate();
+  const [confirming, setConfirming] = useState(false);
+  const remove = useMutation({
+    mutationFn: () => api(`/conversations/${id}`, null, { method: 'DELETE' }),
+    onSuccess: async () => {
+      queryClient.removeQueries({ queryKey: conversationQuery(id).queryKey });
+      await queryClient.invalidateQueries({ queryKey: ['conversations'] });
+      await navigate({ to: '/conversations' });
+    },
+  });
+  const canEdit = me?.organization?.role !== 'member';
   return (
     <Page title={t.conversations.title}>
-      <Link to="/conversations" className="text-sm underline">
-        {t.back}
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link to="/conversations" className="text-sm underline">
+          {t.back}
+        </Link>
+        {canEdit && data && (
+          <div className="flex items-center gap-2">
+            {confirming && <span className="text-sm">{t.conversations.deleteConfirm}</span>}
+            <Button
+              variant={confirming ? 'destructive' : 'outline'}
+              size="sm"
+              title={t.conversations.deleteHint}
+              disabled={remove.isPending}
+              onClick={() => (confirming ? remove.mutate() : setConfirming(true))}
+            >
+              {t.conversations.delete}
+            </Button>
+          </div>
+        )}
+      </div>
+      <ErrorNote error={remove.error} />
       {!data ? (
         <p>{t.loading}</p>
       ) : (

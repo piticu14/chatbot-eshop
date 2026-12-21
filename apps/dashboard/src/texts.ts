@@ -20,6 +20,7 @@ const cs = {
     conversations: 'Konverzace',
     usage: 'Využití',
     team: 'Tým',
+    settings: 'Nastavení',
     signOut: 'Odhlásit',
   },
   auth: {
@@ -158,6 +159,26 @@ const cs = {
     assistant: 'Asistent',
     verified: 'Přihlášený zákazník',
     notFinished: 'Odpověď nedokončena',
+    delete: 'Smazat konverzaci',
+    deleteConfirm: 'Opravdu smazat? Nejde to vrátit.',
+    deleteHint: 'Když zákazník požádá o smazání svých údajů.',
+  },
+  settings: {
+    title: 'Nastavení obchodu',
+    retentionTitle: 'Jak dlouho uchovávat konverzace',
+    retentionIntro:
+      'Konverzace se smažou automaticky po zvolené době od poslední zprávy. Záznamy nástrojů se mažou po 30 dnech.',
+    days: (n: number) => `${n} dní`,
+    deleteTitle: 'Smazat obchod',
+    deleteIntro: (days: number) =>
+      `Chat na vašem webu se hned vypne. Po ${days} dnech smažeme všechna data obchodu: weby, katalog, konverzace a účty týmu, které nepatří k jinému obchodu. Do té doby můžete smazání zrušit.`,
+    deleteType: (name: string) => `Pro potvrzení napište název obchodu: ${name}`,
+    deleteButton: 'Smazat obchod',
+    ownerOnly: 'Obchod může smazat jen vlastník.',
+    closedTitle: 'Obchod bude smazán',
+    closedIntro: (date: string) => `Chat je vypnutý. Všechna data obchodu smažeme ${date}.`,
+    cancel: 'Zrušit smazání',
+    closedOther: 'Obchod je uzavřený. Kontaktujte vlastníka obchodu.',
   },
   usage: {
     title: 'Využití',
@@ -219,6 +240,7 @@ const en: Texts = {
     conversations: 'Conversations',
     usage: 'Usage',
     team: 'Team',
+    settings: 'Settings',
     signOut: 'Sign out',
   },
   auth: {
@@ -356,6 +378,27 @@ const en: Texts = {
     assistant: 'Assistant',
     verified: 'Signed-in customer',
     notFinished: 'Answer not finished',
+    delete: 'Delete conversation',
+    deleteConfirm: 'Really delete? This cannot be undone.',
+    deleteHint: 'When a shopper asks you to delete their data.',
+  },
+  settings: {
+    title: 'Shop settings',
+    retentionTitle: 'How long to keep conversations',
+    retentionIntro:
+      'Conversations are deleted automatically this long after their last message. Tool logs are deleted after 30 days.',
+    days: (n: number) => `${n} days`,
+    deleteTitle: 'Delete shop',
+    deleteIntro: (days: number) =>
+      `The chat on your website stops at once. After ${days} days we delete all of the shop's data: websites, catalogue, conversations and team accounts that belong to no other shop. Until then you can cancel.`,
+    deleteType: (name: string) => `To confirm, type the shop name: ${name}`,
+    deleteButton: 'Delete shop',
+    ownerOnly: 'Only the owner can delete the shop.',
+    closedTitle: 'The shop will be deleted',
+    closedIntro: (date: string) =>
+      `The chat is off. All of the shop's data will be deleted on ${date}.`,
+    cancel: 'Cancel deletion',
+    closedOther: 'The shop is closed. Please contact the shop owner.',
   },
   usage: {
     title: 'Usage',

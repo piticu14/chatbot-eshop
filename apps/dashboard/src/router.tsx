@@ -17,6 +17,7 @@ import { ConversationPage, ConversationsPage } from '@/pages/conversations.tsx';
 import { CreateShopPage } from '@/pages/create-shop.tsx';
 import { OnboardingPage } from '@/pages/onboarding.tsx';
 import { OverviewPage } from '@/pages/overview.tsx';
+import { ClosedShopPage, ShopSettingsPage } from '@/pages/shop-settings.tsx';
 import { SitePage } from '@/pages/site.tsx';
 import { InvitationPage, TeamPage } from '@/pages/team.tsx';
 import { UsagePage } from '@/pages/usage.tsx';
@@ -49,6 +50,9 @@ function Shell() {
             </Link>
             <Link to="/team" className={link}>
               {t.nav.team}
+            </Link>
+            <Link to="/settings" className={link}>
+              {t.nav.settings}
             </Link>
           </nav>
         )}
@@ -98,7 +102,10 @@ const shop = createRoute({
   id: 'shop',
   component: Outlet,
   beforeLoad: async () => {
-    if (!(await me())?.organization) throw redirect({ to: '/create-shop' });
+    const organization = (await me())?.organization;
+    if (!organization) throw redirect({ to: '/create-shop' });
+    // A deleted shop in its grace period, or one the operator closed (ADR 0014).
+    if (organization.tenant.status === 'closed') throw redirect({ to: '/closed' });
   },
 });
 
@@ -120,6 +127,14 @@ const routeTree = root.addChildren([
         if ((await me())?.organization) throw redirect({ to: '/' });
       },
     }),
+    createRoute({
+      getParentRoute: () => shell,
+      path: '/closed',
+      component: ClosedShopPage,
+      beforeLoad: async () => {
+        if ((await me())?.organization?.tenant.status !== 'closed') throw redirect({ to: '/' });
+      },
+    }),
     shop.addChildren([
       createRoute({
         getParentRoute: () => shop,
@@ -137,6 +152,7 @@ const routeTree = root.addChildren([
       page('/conversations/$id', ConversationPage),
       page('/usage', UsagePage),
       page('/team', TeamPage),
+      page('/settings', ShopSettingsPage),
     ]),
   ]),
 ]);

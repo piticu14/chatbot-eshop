@@ -83,6 +83,40 @@ test('a new merchant goes from sign-up to a working widget without help', async 
   await expect(page.getByRole('link', { name: 'Máte trekové boty?' })).toBeVisible();
   await page.getByRole('link', { name: 'Máte trekové boty?' }).click();
   await expect(page.getByText('Asistent ·')).toBeVisible();
+
+  // A shopper asked for deletion (ADR 0014): two clicks, then the conversation is gone.
+  await page.getByRole('button', { name: 'Smazat konverzaci' }).click();
+  await expect(page.getByText('Opravdu smazat?')).toBeVisible();
+  await page.getByRole('button', { name: 'Smazat konverzaci' }).click();
+  await expect(page).toHaveURL(/\/conversations$/);
+  await expect(page.getByRole('link', { name: 'Máte trekové boty?' })).toHaveCount(0);
+
+  // Shorter retention, then delete the shop and undo it.
+  await page.getByRole('link', { name: 'Nastavení' }).click();
+  await page.getByRole('combobox', { name: 'Jak dlouho uchovávat konverzace' }).click();
+  await page.getByRole('option', { name: '30 dní' }).click();
+  await page.getByRole('button', { name: 'Uložit' }).click();
+  await expect(page.getByRole('status')).toHaveText('Uloženo');
+
+  const deleteButton = page.getByRole('button', { name: 'Smazat obchod' });
+  await expect(deleteButton).toBeDisabled();
+  await page.getByLabel(/napište název obchodu/).fill('Kola Test');
+  await deleteButton.click();
+  await expect(page.getByRole('heading', { name: 'Obchod bude smazán' })).toBeVisible();
+  // The chat is off at once. A new visitor (new tab, no stored token) is refused on opening it.
+  const visitor = await page.context().newPage();
+  await visitor.goto(`${SHOP}/shop?snippet=${encodeURIComponent(snippet)}`);
+  const refused = visitor.waitForResponse((r) => r.url().endsWith('/v1/chat/sessions'));
+  await visitor.getByRole('button', { name: /Otevřít chat/ }).click();
+  expect((await refused).status()).toBe(403);
+  await expect(visitor.getByRole('dialog').getByText('Chat teď není k dispozici.')).toBeVisible();
+  // The open chat with the old token gets no more answers either.
+  await chat.getByRole('textbox').fill('Jste tam?');
+  await chat.getByRole('textbox').press('Enter');
+  await expect(chat.getByText('Odpověď se nepodařilo načíst.').first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Zrušit smazání' }).click();
+  await expect(page.getByRole('heading', { name: 'Kola Test' })).toBeVisible();
 });
 
 test('the dashboard speaks English, and a forgotten password can be reset', async ({ page }) => {
