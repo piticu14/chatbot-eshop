@@ -1,0 +1,24 @@
+{
+  "name": "@eshop-chat/mail",
+  "version": "0.0.0",
+  "private": true,
+  "description": "E-mail to merchants over SMTP, with Czech and English texts (B-12)",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "dependencies": {
+    "@eshop-chat/contracts": "workspace:*",
+    "nodemailer": "10.6.8"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

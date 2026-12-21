@@ -32,7 +32,10 @@ export type Api = Awaited<ReturnType<typeof startApi>>;
 /** Runs the real server on a free port, with the real Postgres and Redis and a replaceable model. */
 export async function startApi(
   limits: Partial<AppDependencies['config']> = {},
-  extra: Pick<AppDependencies, 'searchIndex' | 'challenge' | 'globalSpend' | 'orders'> = {},
+  extra: Pick<
+    AppDependencies,
+    'searchIndex' | 'challenge' | 'globalSpend' | 'orders' | 'merchant'
+  > = {},
 ) {
   const keys = newKeys();
   const database = await connectDatabase({ url: urls.app });

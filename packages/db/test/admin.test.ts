@@ -11,23 +11,39 @@ import {
   DEMO_TENANT_ID,
   seedDemo,
 } from '../src/seed.ts';
-import { APP_URL, OWNER_URL } from './urls.ts';
+import { APP_URL, AUTH_URL, METRICS_URL, OWNER_URL } from './urls.ts';
 
 describe('migrations and seed', () => {
   it('can be applied again without changes', async () => {
-    await expect(migrateDatabase(OWNER_URL, APP_URL)).resolves.toBeUndefined();
+    await expect(
+      migrateDatabase(OWNER_URL, { app: APP_URL, metrics: METRICS_URL, auth: AUTH_URL }),
+    ).resolves.toBeUndefined();
   });
 
   it('refuses the owner as the app user', async () => {
-    await expect(migrateDatabase(OWNER_URL, OWNER_URL)).rejects.toThrow('must not use the owner');
+    await expect(migrateDatabase(OWNER_URL, { app: OWNER_URL })).rejects.toThrow(
+      'must not use the owner',
+    );
   });
 
   it('refuses the app user or the owner as the metrics user (B-11)', async () => {
-    await expect(migrateDatabase(OWNER_URL, APP_URL, APP_URL)).rejects.toThrow(
-      'METRICS_DATABASE_URL must not use the app user',
+    await expect(migrateDatabase(OWNER_URL, { app: APP_URL, metrics: APP_URL })).rejects.toThrow(
+      'METRICS_DATABASE_URL must not use the same user as DATABASE_URL',
     );
-    await expect(migrateDatabase(OWNER_URL, APP_URL, OWNER_URL)).rejects.toThrow(
+    await expect(migrateDatabase(OWNER_URL, { app: APP_URL, metrics: OWNER_URL })).rejects.toThrow(
       'METRICS_DATABASE_URL must not use the owner',
+    );
+  });
+
+  it('refuses a shared or owner user for merchant accounts (B-12)', async () => {
+    await expect(migrateDatabase(OWNER_URL, { app: APP_URL, auth: APP_URL })).rejects.toThrow(
+      'DATABASE_AUTH_URL must not use the same user as DATABASE_URL',
+    );
+    await expect(
+      migrateDatabase(OWNER_URL, { app: APP_URL, metrics: METRICS_URL, auth: METRICS_URL }),
+    ).rejects.toThrow('DATABASE_AUTH_URL must not use the same user as METRICS_DATABASE_URL');
+    await expect(migrateDatabase(OWNER_URL, { app: APP_URL, auth: OWNER_URL })).rejects.toThrow(
+      'DATABASE_AUTH_URL must not use the owner',
     );
   });
 

@@ -17,7 +17,7 @@
     "evals": "pnpm --filter evals cli",
     "demo": "docker compose -f infra/docker-compose.yml up -d --wait && pnpm --filter @eshop-chat/db migrate && pnpm --filter @eshop-chat/db seed && pnpm --filter widget build && pnpm --parallel --filter api --filter widget demo",
     "demo:sync": "docker compose -f infra/docker-compose.yml up -d --wait && pnpm --filter @eshop-chat/db migrate && pnpm --filter @eshop-chat/db seed && pnpm --filter worker demo:sync",
-    "e2e": "docker compose -f infra/docker-compose.yml --profile e2e up -d --wait && pnpm --filter widget build && pnpm --filter widget e2e",
+    "e2e": "docker compose -f infra/docker-compose.yml --profile e2e up -d --wait && pnpm --filter widget build && pnpm --filter dashboard build && pnpm --filter widget e2e && pnpm --filter dashboard e2e",
     "ops": "docker compose -f infra/docker-compose.yml up -d --wait postgres && METRICS_DATABASE_URL=${METRICS_DATABASE_URL:-postgres://eshop_metrics:local-dev-only@127.0.0.1:15432/eshop_chat} pnpm --filter @eshop-chat/db migrate && docker compose $(test -f .env && echo --env-file .env) -f infra/docker-compose.yml --profile ops up -d --force-recreate --wait grafana"
   },
   "devDependencies": {

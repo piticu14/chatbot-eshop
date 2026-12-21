@@ -47,6 +47,23 @@ services:
       timeout: 3s
       retries: 12
 
+  # Merchant e-mails (B-12) for local development and tests: Mailpit accepts every message over SMTP
+  # and shows it on http://127.0.0.1:18025. Nothing is delivered to anyone; no data leaves the machine.
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    environment:
+      MP_MAX_MESSAGES: 2000
+      # No update check: the container talks to nobody.
+      MP_DISABLE_VERSION_CHECK: "true"
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+    ports: ["127.0.0.1:11025:1025", "127.0.0.1:18025:8025"]
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
   # Browsers for the widget tests (`pnpm e2e`). Same version as @playwright/test. Loopback only: the
   # server has no login, and it can reach servers on this machine.
   playwright:

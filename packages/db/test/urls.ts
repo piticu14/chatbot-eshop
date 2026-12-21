@@ -5,4 +5,5 @@ export const {
   owner: OWNER_URL,
   app: APP_URL,
   metrics: METRICS_URL,
+  auth: AUTH_URL,
 } = testDatabaseUrls(TEST_SUFFIX);

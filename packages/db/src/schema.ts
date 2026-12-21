@@ -40,6 +40,11 @@ import { newId } from './ids.ts';
  * `list_due_sources()`. It can read only the few columns those functions need.
  */
 export const resolverRole = pgRole('chat_resolver').existing();
+/**
+ * Owns `sync_merchant_tenant()` (B-12): creates the tenant of a new merchant organisation, or renames
+ * it. It can write merchant tenants only, never budgets or status after creation.
+ */
+export const tenantWriterRole = pgRole('chat_tenant_writer').existing();
 /** Owns the metrics_* views for the operator dashboard (B-11); reads number columns only. */
 export const metricsOwnerRole = pgRole('chat_metrics_owner').existing();
 const metricsRead = pgPolicy('metrics_read', {
@@ -85,6 +90,11 @@ export const tenants = pgTable(
     /** NULL: use DEFAULT_TENANT_MONTHLY_BUDGET_USD (B-08). */
     monthlyBudgetUsd: numeric('monthly_budget_usd', { precision: 10, scale: 2, mode: 'number' }),
     status: text({ enum: TENANT_STATUSES }).notNull().default('active'),
+    /**
+     * The merchant organisation (Better Auth, schema `auth`) that owns this tenant (B-12). NULL for
+     * tenants the operator made (demo shop, tests).
+     */
+    organizationId: text('organization_id').unique(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -92,6 +102,12 @@ export const tenants = pgTable(
     oneOf('tenants_status_check', t.status, TENANT_STATUSES),
     tenantIsolation(t.id),
     pgPolicy('resolver_read', { for: 'select', to: resolverRole, using: sql`true` }),
+    pgPolicy('tenant_writer', {
+      for: 'all',
+      to: tenantWriterRole,
+      using: sql`${t.organizationId} is not null`,
+      withCheck: sql`${t.organizationId} is not null`,
+    }),
     metricsRead,
   ],
 );
@@ -412,7 +428,7 @@ export const BUDGET_ALERT_LEVELS = [80, 100] as const;
 
 /**
  * Outbox of budget warnings (B-08): one row per tenant, month and level, written once when the
- * month's spend first reaches it. Sending the e-mail comes later (B-11/B-12) and sets `sent_at`.
+ * month's spend first reaches it. The worker e-mails the shop's owners and sets `sent_at` (B-12).
  */
 export const budgetAlerts = pgTable(
   'budget_alerts',
@@ -432,7 +448,10 @@ export const budgetAlerts = pgTable(
   (t) => [
     primaryKey({ name: 'budget_alerts_pk', columns: [t.tenantId, t.month, t.level] }),
     check('budget_alerts_level_check', sql`${t.level} in (80, 100)`),
+    // The worker's e-mail outbox (B-12): list_unsent_budget_alerts() reads IDs and sent_at only.
+    index('budget_alerts_unsent_idx').on(t.createdAt).where(sql`${t.sentAt} is null`),
     tenantIsolation(t.tenantId),
+    pgPolicy('resolver_read', { for: 'select', to: resolverRole, using: sql`true` }),
     metricsRead,
   ],
 );

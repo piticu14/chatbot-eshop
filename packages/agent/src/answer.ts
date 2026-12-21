@@ -47,6 +47,10 @@ export interface ShopProfile {
     phone?: string | undefined;
     openingHours?: string | undefined;
   };
+  /** How the merchant wants the assistant to sound (B-12). */
+  tone?: 'neutral' | 'friendly' | 'formal' | undefined;
+  /** Extra subjects besides products, orders and policies, as short labels (B-12). */
+  topics?: string[] | undefined;
 }
 
 /** Everything a real model needs besides the turns. The fake model ignores it. */

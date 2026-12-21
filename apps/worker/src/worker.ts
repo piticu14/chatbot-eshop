@@ -8,7 +8,7 @@ import type { SyncRequest, SyncSummary } from './sync.ts';
 
 /**
  * Three queues: `scan` looks once a minute for due sources and for sites with items waiting for the
- * search index; `sync` and `index` do the work. The plan lives in Postgres (`next_sync_at`,
+ * search index, and sends budget e-mails; `sync` and `index` do the work. The plan lives in Postgres (`next_sync_at`,
  * `indexed_at`), so losing Redis loses nothing.
  */
 const ATTEMPTS = 3;
@@ -36,6 +36,8 @@ export interface WorkerOptions {
   scanEveryMs?: number;
   retryDelayMs?: number;
   prefix?: string;
+  /** The budget e-mail outbox (B-12), run with each scan. A failure never stops the scan. */
+  sendAlerts?: (() => Promise<unknown>) | undefined;
 }
 
 export async function startWorker(options: WorkerOptions) {
@@ -52,6 +54,7 @@ export async function startWorker(options: WorkerOptions) {
   } as const;
 
   const scan = async () => {
+    await options.sendAlerts?.().catch((error: unknown) => logError('Budget e-mails', error));
     const due = await database.listDueSources(SCAN_LIMIT);
     await syncs.addBulk(
       due.map((data) => ({

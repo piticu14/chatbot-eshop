@@ -23,4 +23,6 @@ if (jwt.length === 2) {
   fill('JWT_PUBLIC_KEY', publicKey);
 }
 if (isEmpty('SECRETS_ENCRYPTION_KEY')) fill('SECRETS_ENCRYPTION_KEY', randomBytes(32));
+// Merchant sessions (B-12). Replacing it later signs every merchant out.
+if (isEmpty('BETTER_AUTH_SECRET')) fill('BETTER_AUTH_SECRET', randomBytes(32));
 writeFileSync(file, env, { mode: 0o600 });

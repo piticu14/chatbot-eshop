@@ -18,9 +18,11 @@ export {
   connectDatabase,
   type Database,
   type DueSource,
+  type MerchantTenant,
   type ResolvedApiKey,
   type ResolvedSite,
   type UnindexedSite,
+  type UnsentBudgetAlert,
 } from './database.ts';
 export { ID_PREFIXES, type IdKind, newId, newVisitorId } from './ids.ts';
 export {

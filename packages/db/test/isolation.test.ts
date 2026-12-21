@@ -75,6 +75,8 @@ describe('schema rules', () => {
         'api_keys',
         'products',
         'pages',
+        // The worker's budget e-mails (B-12).
+        'budget_alerts',
       ].includes(row.relname);
       // The metrics views' owner reads number columns of these (B-11, metrics.test.ts).
       const measured = ['tenants', 'messages', 'usage_daily', 'budget_alerts'].includes(
@@ -87,6 +89,8 @@ describe('schema rules', () => {
           ...(measured ? ['metrics_read'] : []),
           ...(resolvable ? ['resolver_read'] : []),
           'tenant_isolation',
+          // sync_merchant_tenant() (B-12, merchant.test.ts).
+          ...(row.relname === 'tenants' ? ['tenant_writer'] : []),
         ],
       });
     }
@@ -94,7 +98,9 @@ describe('schema rules', () => {
 
   it('includes tenant_id in every foreign key', async () => {
     const { rows } = await owner.query(
-      `select conname from pg_constraint k where contype = 'f' and not exists (
+      // Merchant accounts (schema auth, B-12) are not tenant data.
+      `select conname from pg_constraint k where contype = 'f'
+         and connamespace = 'public'::regnamespace and not exists (
          select from pg_attribute where attrelid = k.conrelid and attnum = any(k.conkey)
            and attname = 'tenant_id')`,
     );

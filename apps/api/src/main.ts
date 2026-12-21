@@ -1,6 +1,8 @@
 import { createAnthropicClient, createClaudeModel, createFakeModel } from '@eshop-chat/agent';
 import { createOrderLookup, createSafeFetch } from '@eshop-chat/connectors';
 import { connectDatabase, createSecretBox } from '@eshop-chat/db';
+import { connectAuthDatabase } from '@eshop-chat/db/auth';
+import { createSmtpMailer } from '@eshop-chat/mail';
 import { configureLogs, log } from '@eshop-chat/observability';
 import { createLangfuseProcessor, startTracing } from '@eshop-chat/observability/setup';
 import { retrievalFromEnv } from '@eshop-chat/retrieval';
@@ -10,6 +12,7 @@ import { createGlobalSpend } from './budget.ts';
 import { createTurnstileVerifier } from './challenge.ts';
 import { loadConfig } from './config.ts';
 import { logError } from './errors.ts';
+import { createMerchantAuth } from './merchant/auth.ts';
 import { createRateLimiter } from './rate-limit.ts';
 import { connectRedis } from './redis.ts';
 import { createVisitorTokens } from './visitor-token.ts';
@@ -34,6 +37,33 @@ const tokens = await createVisitorTokens({
 });
 const database = await connectDatabase({ url: config.DATABASE_URL });
 const redis = await connectRedis(config.REDIS_URL);
+
+const secrets = createSecretBox(config.SECRETS_ENCRYPTION_KEY);
+// Merchant dashboard (B-12): only with its own database user and session secret.
+const authDatabase =
+  config.DATABASE_AUTH_URL && config.BETTER_AUTH_SECRET
+    ? await connectAuthDatabase({ url: config.DATABASE_AUTH_URL })
+    : undefined;
+const mailer = authDatabase
+  ? createSmtpMailer({ url: config.SMTP_URL, from: config.MAIL_FROM })
+  : undefined;
+const merchant =
+  authDatabase && mailer && config.BETTER_AUTH_SECRET
+    ? {
+        auth: createMerchantAuth({
+          secret: config.BETTER_AUTH_SECRET,
+          baseUrl: config.BETTER_AUTH_URL,
+          authDatabase,
+          database,
+          mailer,
+          rateLimitFactor: config.AUTH_RATE_LIMIT_FACTOR,
+        }),
+        authDatabase,
+        secrets,
+        config,
+        turnstile: !!config.TURNSTILE_SITE_KEY,
+      }
+    : undefined;
 
 const claude = config.ANSWER_MODEL === 'claude';
 const retrieval = claude ? retrievalFromEnv(process.env) : undefined;
@@ -62,8 +92,9 @@ const app = createApp({
         }
       : undefined,
   globalSpend: config.GLOBAL_DAILY_COST_LIMIT_USD ? createGlobalSpend(redis) : undefined,
+  merchant,
   orders: {
-    secrets: createSecretBox(config.SECRETS_ENCRYPTION_KEY),
+    secrets,
     lookup: createOrderLookup({
       fetch: createSafeFetch({ allowPrivateHosts: config.ORDER_LOOKUP_ALLOW_PRIVATE_HOSTS }),
     }),
@@ -80,6 +111,7 @@ const server = serve(
       answers: claude ? 'claude' : 'fake',
       traces: tracing ? config.LANGFUSE_BASE_URL : 'off',
       traceBodySampleRate: config.TRACE_BODY_SAMPLE_RATE,
+      merchantDashboard: merchant ? config.BETTER_AUTH_URL : 'off',
     }),
 );
 
@@ -88,6 +120,8 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {
     server.close(async (error) => {
       await database.close();
+      await authDatabase?.close();
+      mailer?.close();
       redis.disconnect();
       // Sends the spans still buffered for Langfuse.
       await tracing?.shutdown().catch((e: unknown) => logError('Trace flush failed', e));

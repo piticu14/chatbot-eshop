@@ -87,6 +87,33 @@ const ConfigSchema = z
       unsetIfEmpty,
       z.coerce.number().min(0).max(1).default(0.1),
     ),
+    /**
+     * Merchant dashboard (B-12, ADR 0013). Both or neither: without them the merchant API and sign-in
+     * are off, and the chat API works as before. The auth user can use the `auth` schema only.
+     */
+    DATABASE_AUTH_URL: z.preprocess(unsetIfEmpty, z.url().optional()),
+    /** At least 32 characters. Signs session cookies; changing it signs every merchant out. */
+    BETTER_AUTH_SECRET: z.preprocess(unsetIfEmpty, z.string().min(32).optional()),
+    /**
+     * The dashboard's public address. The dashboard serves `/api/auth` and `/v1/merchant` from this
+     * API (Vite proxy locally, the reverse proxy in production), so cookies stay first-party.
+     */
+    BETTER_AUTH_URL: z.preprocess(unsetIfEmpty, z.url().default('http://127.0.0.1:5174')),
+    /** Locally Mailpit (`docker compose up`), which keeps every e-mail on this machine. */
+    SMTP_URL: z.preprocess(unsetIfEmpty, z.url().default('smtp://127.0.0.1:11025')),
+    MAIL_FROM: z.preprocess(
+      unsetIfEmpty,
+      z.string().default('E-shop chat <noreply@eshop-chat.local>'),
+    ),
+    /** For the script tag the dashboard shows: where shops load the widget from. */
+    WIDGET_SCRIPT_URL: z.preprocess(
+      unsetIfEmpty,
+      z.url().default('http://127.0.0.1:5173/widget.js'),
+    ),
+    /** The chat API's public address, for the script tag and the shop's CSP `connect-src`. */
+    API_PUBLIC_URL: z.preprocess(unsetIfEmpty, z.url().default('http://127.0.0.1:8787')),
+    /** Multiplies the sign-in and sign-up limits; browser tests only. Must be 1 in production. */
+    AUTH_RATE_LIMIT_FACTOR: z.coerce.number().int().min(1).max(10_000).default(1),
     NODE_ENV: z.string().optional(),
   })
   .refine((c) => c.ANSWER_MODEL !== 'claude' || !!c.ANTHROPIC_API_KEY, {
@@ -100,6 +127,24 @@ const ConfigSchema = z
   .refine((c) => !c.LANGFUSE_PUBLIC_KEY === !c.LANGFUSE_SECRET_KEY, {
     path: ['LANGFUSE_SECRET_KEY'],
     message: 'set both LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY, or neither',
+  })
+  .refine((c) => !c.DATABASE_AUTH_URL === !c.BETTER_AUTH_SECRET, {
+    path: ['BETTER_AUTH_SECRET'],
+    message: 'set both DATABASE_AUTH_URL and BETTER_AUTH_SECRET, or neither',
+  })
+  .refine(
+    (c) =>
+      c.NODE_ENV !== 'production' ||
+      !c.BETTER_AUTH_SECRET ||
+      c.BETTER_AUTH_URL.startsWith('https:'),
+    {
+      path: ['BETTER_AUTH_URL'],
+      message: 'must use https in production',
+    },
+  )
+  .refine((c) => c.NODE_ENV !== 'production' || c.AUTH_RATE_LIMIT_FACTOR === 1, {
+    path: ['AUTH_RATE_LIMIT_FACTOR'],
+    message: 'must be 1 in production',
   })
   .refine((c) => !c.TURNSTILE_SITE_KEY === !c.TURNSTILE_SECRET_KEY, {
     path: ['TURNSTILE_SECRET_KEY'],

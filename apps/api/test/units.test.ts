@@ -39,6 +39,26 @@ describe('loadConfig', () => {
     );
   });
 
+  it('keeps merchant sign-in safe in production (B-12)', () => {
+    const auth = {
+      ...env,
+      DATABASE_AUTH_URL: 'postgres://a:b@127.0.0.1/x',
+      BETTER_AUTH_SECRET: 'x'.repeat(32),
+    };
+    expect(() => loadConfig({ ...env, BETTER_AUTH_SECRET: 'x'.repeat(32) })).toThrow(
+      'DATABASE_AUTH_URL',
+    );
+    expect(loadConfig(auth).AUTH_RATE_LIMIT_FACTOR).toBe(1);
+    const prod = { ...auth, NODE_ENV: 'production', BETTER_AUTH_URL: 'https://dash.example' };
+    expect(loadConfig(prod).BETTER_AUTH_URL).toBe('https://dash.example');
+    expect(() => loadConfig({ ...prod, BETTER_AUTH_URL: 'http://dash.example' })).toThrow(
+      'BETTER_AUTH_URL',
+    );
+    expect(() => loadConfig({ ...prod, AUTH_RATE_LIMIT_FACTOR: '1000' })).toThrow(
+      'AUTH_RATE_LIMIT_FACTOR',
+    );
+  });
+
   it('never serves the fake model unless asked to', () => {
     expect(() => loadConfig({ ...env, ANSWER_MODEL: undefined })).toThrow('ANSWER_MODEL');
   });

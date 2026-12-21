@@ -32,9 +32,21 @@ export const PublicSiteSchema = z.strictObject({
 });
 export type PublicSite = z.infer<typeof PublicSiteSchema>;
 
-/** The part of `sites.settings` the API reads so far. Unknown keys belong to later steps (B-12). */
+/** How the assistant speaks (B-12). `neutral`: the default prompt, no extra line. */
+export const ToneSchema = z.enum(['neutral', 'friendly', 'formal']);
+export type Tone = z.infer<typeof ToneSchema>;
+
+/**
+ * Extra subjects the assistant may help with, besides products, orders and the shop's policies, such
+ * as "care instructions" (B-12). Short labels only: they are the merchant's, but still data.
+ */
+export const TopicsSchema = z.array(z.string().trim().min(1).max(80)).max(10);
+
+/** `sites.settings` (JSONB). Unknown keys are kept but ignored. */
 export const SiteSettingsSchema = z.object({
   handover: PublicSiteSchema.shape.handover.default({}),
+  tone: ToneSchema.optional(),
+  topics: TopicsSchema.optional(),
   privacyUrl: HttpUrlSchema.optional(),
   /** The shop's home page, for the assistant's prompt (B-07). */
   shopUrl: HttpUrlSchema.optional(),
@@ -97,6 +109,12 @@ export const ApiErrorCodeSchema = z.enum([
   'challenge_required',
   /** The shop's signature on `init({ customer })` is missing, wrong or expired (B-10). */
   'customer_not_verified',
+  /** Merchant API (B-12): no valid dashboard session. */
+  'not_signed_in',
+  /** Merchant API: the merchant has not created or joined a shop organisation yet. */
+  'no_organization',
+  /** Merchant API: the role may only look (members), or the request came from another site. */
+  'forbidden',
   'internal_error',
 ]);
 export type ApiErrorCode = z.infer<typeof ApiErrorCodeSchema>;

@@ -42,6 +42,8 @@ import {
   startAnswer,
 } from './conversations.ts';
 import { ApiError, logError } from './errors.ts';
+import { CLIENT_IP_HEADER } from './merchant/auth.ts';
+import { createMerchantRoutes, type MerchantRoutesOptions } from './merchant/routes.ts';
 import { customerRef, type OrderSupport, orderStatusLookup, verifiedCustomerId } from './orders.ts';
 import { createPushRoutes } from './push.ts';
 import { DAY_MS, HOUR_MS, type RateLimiter } from './rate-limit.ts';
@@ -86,6 +88,11 @@ export interface AppDependencies {
    * no site gets the `orders` tool.
    */
   orders?: OrderSupport | undefined;
+  /**
+   * Merchant sign-in (`/api/auth/*`) and the merchant API (`/v1/merchant/*`), B-12. Without it both
+   * answer 404, and the chat API works as before.
+   */
+  merchant?: Omit<MerchantRoutesOptions, 'database'> | undefined;
 }
 
 export function createApp({
@@ -98,6 +105,7 @@ export function createApp({
   challenge,
   globalSpend,
   orders,
+  merchant,
 }: AppDependencies) {
   const app = new Hono<{ Variables: RequestIdVariables }>();
   const budget = {
@@ -163,6 +171,29 @@ export function createApp({
 
   app.get('/healthz', (c) => c.json({ status: 'ok' }));
   app.route('/', createPushRoutes({ config, database, rateLimiter, ipKey }));
+
+  if (merchant) {
+    // Better Auth rate-limits by client IP. It reads only our header, set here from the address we
+    // trust (TRUSTED_PROXY_HOPS), so a client cannot pick its own.
+    app.on(
+      ['GET', 'POST'],
+      '/api/auth/*',
+      bodyLimit({
+        maxSize: 16 * 1024,
+        onError: () => {
+          throw new ApiError(413, 'payload_too_large', 'Request is too large');
+        },
+      }),
+      async (c) => {
+        const headers = new Headers(c.req.raw.headers);
+        headers.set(CLIENT_IP_HEADER, clientIp(c, config.TRUSTED_PROXY_HOPS));
+        const init: RequestInit = { method: c.req.method, headers };
+        if (c.req.method === 'POST') init.body = await c.req.arrayBuffer();
+        return merchant.auth.handler(new Request(c.req.raw.url, init));
+      },
+    );
+    app.route('/v1/merchant', createMerchantRoutes({ ...merchant, database }));
+  }
 
   // Any origin may read responses, because there are no cookies. Which shop a website may use is
   // decided by its allowlist on every request, not by CORS.

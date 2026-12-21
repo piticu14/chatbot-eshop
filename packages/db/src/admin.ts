@@ -22,31 +22,42 @@ export async function withOwner<T>(
   }
 }
 
+export interface LoginUrls {
+  /** DATABASE_URL: the app user, tenant data through RLS only. */
+  app: string;
+  /** METRICS_DATABASE_URL: the Grafana user (B-11), the metrics_* views only. */
+  metrics?: string | undefined;
+  /** DATABASE_AUTH_URL: the merchant-account user (B-12), the `auth` schema only. */
+  auth?: string | undefined;
+}
+
 /**
- * Applies pending migrations, then makes sure the app's login user exists with app rights only, and
- * the metrics login user (Grafana, B-11) with read rights on the metrics_* views only, when given.
+ * Applies pending migrations, then makes sure each given login user exists with the rights of its
+ * group only. Two variables may not share a user: one user would then have both sets of rights.
  */
-export async function migrateDatabase(
-  ownerUrl: string,
-  appUrl: string,
-  metricsUrl?: string,
-): Promise<void> {
+export async function migrateDatabase(ownerUrl: string, urls: LoginUrls): Promise<void> {
+  const users = [
+    { url: urls.app, group: 'chat_app', variable: 'DATABASE_URL' },
+    { url: urls.metrics, group: 'chat_metrics', variable: 'METRICS_DATABASE_URL' },
+    { url: urls.auth, group: 'chat_auth', variable: 'DATABASE_AUTH_URL' },
+  ] as const;
+  const given = users.filter((u): u is (typeof users)[number] & { url: string } => !!u.url);
+  for (const [i, user] of given.entries()) {
+    const other = given.slice(0, i).find((u) => userName(u.url) === userName(user.url));
+    if (other) throw new Error(`${user.variable} must not use the same user as ${other.variable}`);
+  }
   await withOwner(ownerUrl, async (db, client) => {
     await migrate(db, { migrationsFolder: MIGRATIONS });
-    await ensureLoginUser(client, appUrl, 'chat_app', 'DATABASE_URL');
-    if (metricsUrl) {
-      if (new URL(metricsUrl).username === new URL(appUrl).username) {
-        throw new Error('METRICS_DATABASE_URL must not use the app user');
-      }
-      await ensureLoginUser(client, metricsUrl, 'chat_metrics', 'METRICS_DATABASE_URL');
-    }
+    for (const user of given) await ensureLoginUser(client, user.url, user.group, user.variable);
   });
 }
+
+const userName = (url: string) => decodeURIComponent(new URL(url).username);
 
 async function ensureLoginUser(
   client: pg.Client,
   loginUrl: string,
-  group: 'chat_app' | 'chat_metrics',
+  group: 'chat_app' | 'chat_metrics' | 'chat_auth',
   variable: string,
 ): Promise<void> {
   const url = new URL(loginUrl);

@@ -40,7 +40,13 @@
   "overrides": [
     {
       "includes": ["docs/integration-guide/examples/**"],
-      "linter": { "rules": { "suspicious": { "noUndeclaredEnvVars": "off" } } }
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noUndeclaredEnvVars": "off"
+          }
+        }
+      }
     },
     {
       "includes": ["apps/**", "packages/**", "evals/**"],
@@ -86,5 +92,10 @@
         }
       }
     }
-  ]
+  ],
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  }
 }

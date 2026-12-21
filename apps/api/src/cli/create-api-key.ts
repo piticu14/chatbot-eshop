@@ -1,6 +1,6 @@
 import { connectDatabase, createApiKey } from '@eshop-chat/db';
 
-/** `pnpm --filter api api-key <site key>`: a push API key, until the dashboard exists (B-12). */
+/** `pnpm --filter api api-key <site key>`: a push API key; the dashboard makes them too (B-12). */
 const [siteKey] = process.argv.slice(2).filter((a) => a !== '--');
 const url = process.env.DATABASE_URL;
 if (!siteKey || !url) throw new Error('Usage: pnpm --filter api api-key <site key>');

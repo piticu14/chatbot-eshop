@@ -28,3 +28,4 @@ export {
 } from './orders/signing.ts';
 export { connectorIds, getConnector } from './registry.ts';
 export { createSafeFetch, FetchError, type SafeFetch } from './safe-fetch.ts';
+export { checkSourceInput, parseSchedule, SourceInputError } from './sources.ts';

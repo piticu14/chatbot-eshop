@@ -208,6 +208,8 @@ export async function startAnswer(
           ...(settings?.shopUrl ? { url: settings.shopUrl } : {}),
           locale: site.defaultLocale,
           contact: settings?.handover ?? {},
+          ...(settings?.tone ? { tone: settings.tone } : {}),
+          ...(settings?.topics?.length ? { topics: settings.topics } : {}),
         },
         capabilities: CAPABILITIES.filter(
           (c) => site.capabilities.includes(c) && (c !== 'orders' || orderLookup),

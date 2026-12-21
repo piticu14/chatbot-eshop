@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import { hashApiKey } from './api-keys.ts';
+import { newId } from './ids.ts';
 import * as schema from './schema.ts';
 import { runWithTenant, type TenantTx } from './tenant-scope.ts';
 
@@ -30,6 +31,18 @@ export interface UnindexedSite {
   siteId: string;
 }
 
+export interface MerchantTenant {
+  tenantId: string;
+  tenantStatus: ResolvedSite['tenantStatus'];
+}
+
+export interface UnsentBudgetAlert {
+  tenantId: string;
+  /** First day of the month, `YYYY-MM-DD`. */
+  month: string;
+  level: number;
+}
+
 export interface Database {
   /** The only way to read or write tenant data. The tenant ID comes from the verified visitor JWT. */
   withTenant<T>(tenantId: string, fn: (tx: TenantTx) => Promise<T>): Promise<T>;
@@ -41,6 +54,15 @@ export interface Database {
   listDueSources(limit: number): Promise<DueSource[]>;
   /** Sites of active tenants with items waiting for the search index (B-06). IDs only. */
   listUnindexedSites(limit: number): Promise<UnindexedSite[]>;
+  /**
+   * Creates the tenant of a new merchant organisation with the trial plan and budget, or renames the
+   * existing one (B-12). Returns the tenant ID. Cannot touch tenants without an organisation.
+   */
+  syncMerchantTenant(organizationId: string, name: string): Promise<string>;
+  /** The tenant of a merchant organisation (B-12), before a tenant is known. */
+  resolveMerchantTenant(organizationId: string): Promise<MerchantTenant | undefined>;
+  /** Budget warnings not e-mailed yet, oldest first, across tenants (B-12). IDs only. */
+  listUnsentBudgetAlerts(limit: number): Promise<UnsentBudgetAlert[]>;
   close(): Promise<void>;
 }
 
@@ -113,6 +135,33 @@ export async function connectDatabase(options: {
       );
       return result.rows.map((r) => ({ tenantId: r.tenant_id, siteId: r.site_id }));
     },
+    async syncMerchantTenant(organizationId, name) {
+      const result = await db.execute<{ id: string }>(
+        sql`select sync_merchant_tenant(${organizationId}, ${newId('tenant')}, ${name}) as id`,
+      );
+      const id = result.rows[0]?.id;
+      if (!id) throw new Error('The tenant was not created');
+      return id;
+    },
+    async resolveMerchantTenant(organizationId) {
+      const result = await db.execute<{ tenant_id: string; tenant_status: string }>(
+        sql`select * from resolve_merchant_tenant(${organizationId})`,
+      );
+      const row = result.rows[0];
+      return (
+        row && {
+          tenantId: row.tenant_id,
+          tenantStatus: row.tenant_status as MerchantTenant['tenantStatus'],
+        }
+      );
+    },
+    async listUnsentBudgetAlerts(limit) {
+      const result = await db.execute<{ tenant_id: string; month: string; level: number }>(
+        sql`select tenant_id, to_char(month, 'YYYY-MM-DD') as month, level
+            from list_unsent_budget_alerts(${limit})`,
+      );
+      return result.rows.map((r) => ({ tenantId: r.tenant_id, month: r.month, level: r.level }));
+    },
     close: () => pool.end(),
   };
 }
@@ -125,6 +174,8 @@ async function assertRestrictedUser(pool: pg.Pool): Promise<void> {
       select from pg_roles r
       where pg_has_role(current_user, r.oid, 'member')
         and (r.rolsuper or r.rolbypassrls
+          -- Merchant accounts (B-12) have their own user; the app must not read them.
+          or r.rolname = 'chat_auth'
           or exists (select from pg_class c
                      where c.relowner = r.oid and c.relnamespace = 'public'::regnamespace))
     ) as unsafe`);

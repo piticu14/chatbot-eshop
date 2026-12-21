@@ -92,6 +92,27 @@
       "when": 1797847970235,
       "tag": "0012_metrics_views",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797852723929,
+      "tag": "0013_merchant_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797852739776,
+      "tag": "0014_merchant_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797852761816,
+      "tag": "0015_merchant_grants",
+      "breakpoints": true
     }
   ]
 }

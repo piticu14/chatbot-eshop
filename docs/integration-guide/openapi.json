@@ -762,6 +762,9 @@
                   "budget_exhausted",
                   "challenge_required",
                   "customer_not_verified",
+                  "not_signed_in",
+                  "no_organization",
+                  "forbidden",
                   "internal_error"
                 ]
               },
