@@ -5,7 +5,15 @@
     "outDir": "dist",
     "types": ["node", "vite/client"],
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "rewriteRelativeImportExtensions": false,
+    "noEmit": true,
+    "declaration": false
   },
   "include": ["src", "test", "vite.config.ts"]
 }
