@@ -52,13 +52,13 @@ sending real data to external services, changing infrastructure, deleting files.
 
 ## Commands (update when they change)
 - `pnpm i` · `pnpm turbo build test lint typecheck`
-- `pnpm --filter <app> dev`: api (port 8787), worker, widget (5173), dashboard (5174)
-- `pnpm demo`: demo shop with the widget on http://127.0.0.1:5173 (fake answers) · `pnpm e2e`: widget browser tests in Docker
+- `pnpm --filter <app> dev`: api (port 8787), worker, widget (5173), dashboard (5174; sign up there, confirmation e-mails in Mailpit http://127.0.0.1:18025)
+- `pnpm demo`: demo shop with the widget on http://127.0.0.1:5173 (fake answers) · `pnpm e2e`: widget and dashboard browser tests in Docker
 - `pnpm demo:sync`: loads the demo shop's products and pages through the real sync, then indexes them · `pnpm --filter worker source …`: data sources · `pnpm --filter api api-key <site key>`: push API key
 - `pnpm --filter api site-secret <site key> [--replace]`: site secret for customer sign-in and order lookups · `pnpm --filter api order-lookup <site key> <URL|off>` · `pnpm --filter api integration-guide`: regenerates `docs/integration-guide/` schemas and OpenAPI
 - `pnpm --filter worker index --site <key> [--rebuild]`: search index now · `pnpm --filter evals retrieval`: search recall@5 on the demo shop (Voyage, paid)
 - `pnpm evals run --target api [--model auto|haiku|sonnet]`: Track B answers on the demo shop (Claude + Voyage, paid; root `.env`, after `pnpm demo:sync`) · `ANSWER_MODEL=claude` in `.env` for real answers in `pnpm --filter api dev`
-- `pnpm --filter api keys`: fills empty visitor-token and encryption keys in `.env`
+- `pnpm --filter api keys`: fills empty visitor-token, encryption and dashboard-session keys in `.env`
 - `pnpm --filter api load-test [--minutes 15] [--rate 10]`: budget load test with a stand-in model (own test database, free)
 - `pnpm ops`: Grafana with the operations dashboard and alerts on http://127.0.0.1:13000 (admin / `GRAFANA_ADMIN_PASSWORD`, default local-dev-only); creates the read-only metrics user first · Langfuse traces only with `LANGFUSE_PUBLIC_KEY`/`LANGFUSE_SECRET_KEY` in `.env`
 - `docker compose -f infra/docker-compose.yml up -d --wait` (also needed by the `packages/db`, `packages/retrieval`, `api` and `worker` tests)

@@ -21,8 +21,10 @@ pnpm --filter @eshop-chat/db seed      # demo shop, local databases only
 |---|---|
 | Owner (`DATABASE_MIGRATION_URL`) | Migrations and the seed. In production: not a superuser, but with `CREATEROLE`. |
 | App user (`DATABASE_URL`) | api and worker. Member of `chat_app`; RLS always applies. |
-| `chat_resolver` | Owns the cross-tenant lookups that return IDs only: `resolve_site()`, `resolve_api_key()`, `list_due_sources()`, `list_unindexed_sites()`. No login. |
+| `chat_resolver` | Owns the cross-tenant lookups that return IDs only: `resolve_site()`, `resolve_api_key()`, `list_due_sources()`, `list_unindexed_sites()`, `resolve_merchant_tenant()`, `list_unsent_budget_alerts()`. No login. |
 | `chat_metrics_owner` | Owns the `metrics_*` views for the operator dashboard (B-11). Reads number, status and time columns of `messages`, `usage_daily`, `tenants`, `budget_alerts` only. No login, no members. |
+| `chat_tenant_writer` | Owns `sync_merchant_tenant()`: creates a merchant's trial tenant or renames it, never an operator tenant (B-12). No login. |
+| Auth user (`DATABASE_AUTH_URL`, optional) | Better Auth in the API (B-12). Member of `chat_auth`: the `auth` schema only, no shop data. Created by `migrate` when the variable is set. |
 | Metrics user (`METRICS_DATABASE_URL`, optional) | Grafana. Member of `chat_metrics`: may read the `metrics_*` views and nothing else. Created by `migrate` when the variable is set. |
 
 ## Adding a table
