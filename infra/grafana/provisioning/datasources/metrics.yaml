@@ -1,0 +1,19 @@
+# The read-only metrics user (B-11, ADR 0012): it can read the metrics_* views and nothing else.
+# Values come from the grafana service's environment in infra/docker-compose.yml.
+apiVersion: 1
+datasources:
+  - name: eshop-metrics
+    uid: eshop-metrics
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: $METRICS_DB_HOST
+    user: $METRICS_DB_USER
+    isDefault: true
+    editable: false
+    jsonData:
+      database: $METRICS_DB_NAME
+      sslmode: $METRICS_DB_SSLMODE
+      postgresVersion: 1700
+      maxOpenConns: 5
+    secureJsonData:
+      password: $METRICS_DB_PASSWORD

@@ -16,11 +16,17 @@ const ownerUrl = (database: string) =>
 export interface TestDatabaseUrls {
   owner: string;
   app: string;
+  /** The Grafana user (B-11): reads the metrics_* views only. */
+  metrics: string;
 }
 
 export function testDatabaseUrls(suffix: string): TestDatabaseUrls {
   const name = `eshop_chat_test_${suffix}`;
-  return { owner: ownerUrl(name), app: `postgres://${name}_app:local-test-only@${SERVER}/${name}` };
+  return {
+    owner: ownerUrl(name),
+    app: `postgres://${name}_app:local-test-only@${SERVER}/${name}`,
+    metrics: `postgres://${name}_metrics:local-test-only@${SERVER}/${name}`,
+  };
 }
 
 /** Drops and rebuilds the test database from zero, with all migrations. */
@@ -41,7 +47,7 @@ export async function createTestDatabase(suffix: string): Promise<void> {
     await client.query(`drop database if exists ${name} with (force)`);
     await client.query(`create database ${name}`);
     const urls = testDatabaseUrls(suffix);
-    await migrateDatabase(urls.owner, urls.app);
+    await migrateDatabase(urls.owner, urls.app, urls.metrics);
   } finally {
     await client.end();
   }

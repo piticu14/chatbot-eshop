@@ -4,7 +4,7 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connectDatabase, type Database, newId, schema } from '../src/index.ts';
 import { runWithTenant } from '../src/tenant-scope.ts';
-import { createTenant, rowsFor, type TenantFixture } from './fixtures.ts';
+import { createTenant, METRICS_VIEWS, rowsFor, type TenantFixture } from './fixtures.ts';
 import { APP_URL, OWNER_URL } from './urls.ts';
 
 /** Every table except `tenants`, which the app can only read (tested separately). */
@@ -55,7 +55,8 @@ describe('schema rules', () => {
       `select relname as name from pg_class
        where relnamespace = 'public'::regnamespace and relkind in ('r', 'p', 'v', 'm', 'f')`,
     );
-    const tested = ['tenants', ...named.map((t) => t.name)];
+    // The metrics_* views are tested in metrics.test.ts.
+    const tested = ['tenants', ...named.map((t) => t.name), ...METRICS_VIEWS];
     expect(rows.map((r) => r.name).sort()).toEqual(tested.sort());
   });
 
@@ -75,10 +76,18 @@ describe('schema rules', () => {
         'products',
         'pages',
       ].includes(row.relname);
+      // The metrics views' owner reads number columns of these (B-11, metrics.test.ts).
+      const measured = ['tenants', 'messages', 'usage_daily', 'budget_alerts'].includes(
+        row.relname,
+      );
       expect(row).toMatchObject({
         relrowsecurity: true,
         relforcerowsecurity: true,
-        policies: resolvable ? ['resolver_read', 'tenant_isolation'] : ['tenant_isolation'],
+        policies: [
+          ...(measured ? ['metrics_read'] : []),
+          ...(resolvable ? ['resolver_read'] : []),
+          'tenant_isolation',
+        ],
       });
     }
   });

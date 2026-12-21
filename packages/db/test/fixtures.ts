@@ -96,3 +96,6 @@ export async function createTenant(ownerDb: Db): Promise<TenantFixture> {
   });
   return f;
 }
+
+/** The operator dashboard's views (B-11), tested in metrics.test.ts. */
+export const METRICS_VIEWS = ['metrics_answers', 'metrics_budget', 'metrics_usage_daily'];

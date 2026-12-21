@@ -40,6 +40,13 @@ import { newId } from './ids.ts';
  * `list_due_sources()`. It can read only the few columns those functions need.
  */
 export const resolverRole = pgRole('chat_resolver').existing();
+/** Owns the metrics_* views for the operator dashboard (B-11); reads number columns only. */
+export const metricsOwnerRole = pgRole('chat_metrics_owner').existing();
+const metricsRead = pgPolicy('metrics_read', {
+  for: 'select',
+  to: metricsOwnerRole,
+  using: sql`true`,
+});
 
 /** Without a tenant the setting is NULL or '', so nothing matches. USING also checks new rows. */
 const tenantIsolation = (column: AnyPgColumn) =>
@@ -85,6 +92,7 @@ export const tenants = pgTable(
     oneOf('tenants_status_check', t.status, TENANT_STATUSES),
     tenantIsolation(t.id),
     pgPolicy('resolver_read', { for: 'select', to: resolverRole, using: sql`true` }),
+    metricsRead,
   ],
 );
 
@@ -344,6 +352,7 @@ export const messages = pgTable(
     oneOf('messages_status_check', t.status, MESSAGE_STATUSES),
     oneOf('messages_feedback_check', t.feedback, FEEDBACK_VALUES),
     tenantIsolation(t.tenantId),
+    metricsRead,
   ],
 );
 
@@ -395,6 +404,7 @@ export const usageDaily = pgTable(
     primaryKey({ name: 'usage_daily_pk', columns: [t.tenantId, t.siteId, t.date] }),
     siteReference('usage_daily_site_fk', t),
     tenantIsolation(t.tenantId),
+    metricsRead,
   ],
 );
 
@@ -423,5 +433,6 @@ export const budgetAlerts = pgTable(
     primaryKey({ name: 'budget_alerts_pk', columns: [t.tenantId, t.month, t.level] }),
     check('budget_alerts_level_check', sql`${t.level} in (80, 100)`),
     tenantIsolation(t.tenantId),
+    metricsRead,
   ],
 );

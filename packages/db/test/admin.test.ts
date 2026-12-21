@@ -22,6 +22,15 @@ describe('migrations and seed', () => {
     await expect(migrateDatabase(OWNER_URL, OWNER_URL)).rejects.toThrow('must not use the owner');
   });
 
+  it('refuses the app user or the owner as the metrics user (B-11)', async () => {
+    await expect(migrateDatabase(OWNER_URL, APP_URL, APP_URL)).rejects.toThrow(
+      'METRICS_DATABASE_URL must not use the app user',
+    );
+    await expect(migrateDatabase(OWNER_URL, APP_URL, OWNER_URL)).rejects.toThrow(
+      'METRICS_DATABASE_URL must not use the owner',
+    );
+  });
+
   it('seeds the demo shop twice without duplicates', async () => {
     await withOwner(OWNER_URL, async (db) => {
       await seedDemo(db);

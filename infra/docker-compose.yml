@@ -64,7 +64,46 @@ services:
       timeout: 3s
       retries: 30
 
+  # Operator dashboard and alerts (B-11, ADR 0012): `pnpm ops`, then http://127.0.0.1:13000.
+  # It reads only the metrics_* views, as the user `migrate` creates from METRICS_DATABASE_URL.
+  # Usage reporting and update checks are off: nothing leaves this machine except alert webhooks.
+  grafana:
+    profiles: [ops]
+    image: grafana/grafana:13.4.0
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-local-dev-only}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_ANALYTICS_FEEDBACK_LINKS_ENABLED: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      METRICS_DB_HOST: postgres:5432
+      METRICS_DB_NAME: ${METRICS_DB_NAME:-eshop_chat}
+      METRICS_DB_USER: ${METRICS_DB_USER:-eshop_metrics}
+      METRICS_DB_PASSWORD: ${METRICS_DB_PASSWORD:-local-dev-only}
+      METRICS_DB_SSLMODE: disable
+      # Where alerts are sent (Slack-compatible webhook or any HTTPS endpoint). The default goes
+      # nowhere: alerts still show as firing in Grafana.
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-http://127.0.0.1:9/no-webhook-configured}
+    ports: ["127.0.0.1:13000:3000"]
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+
 volumes:
   postgres-data:
   redis-data:
   qdrant-data:
+  grafana-data:

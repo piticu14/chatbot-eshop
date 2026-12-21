@@ -1,0 +1,824 @@
+{
+  "uid": "eshop-chat-operations",
+  "title": "E-shop chat: operations",
+  "tags": ["eshop-chat", "b-11"],
+  "timezone": "utc",
+  "editable": false,
+  "graphTooltip": 1,
+  "refresh": "1m",
+  "schemaVersion": 41,
+  "version": 1,
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "description": "Per-tenant answers, cost, time to first token, error rate, cache hit rate and budget (guide B-11). Reads the metrics_* views only.",
+  "templating": {
+    "list": [
+      {
+        "name": "tenant",
+        "label": "Shop",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "eshop-metrics"
+        },
+        "query": "SELECT tenant_id AS __value, tenant_name || ' (' || tenant_id || ')' AS __text FROM metrics_budget ORDER BY tenant_name",
+        "definition": "SELECT tenant_id AS __value, tenant_name || ' (' || tenant_id || ')' AS __text FROM metrics_budget ORDER BY tenant_name",
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "selected": true,
+          "text": ["All"],
+          "value": ["$__all"]
+        },
+        "refresh": 2,
+        "sort": 0
+      },
+      {
+        "name": "default_budget_usd",
+        "label": "Default monthly budget (USD)",
+        "type": "constant",
+        "query": "10",
+        "hide": 2
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Answers",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "eshop-metrics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "eshop-metrics"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) AS value FROM metrics_answers WHERE $__timeFilter(created_at) AND tenant_id IN (${tenant:sqlstring})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Finished answers (complete, error, cancelled) in the time range."
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Cost",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "eshop-metrics"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "eshop-metrics"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT coalesce(sum(cost_usd), 0) AS value FROM metrics_usage_daily WHERE date BETWEEN $__timeFrom()::date AND $__timeTo()::date AND tenant_id IN (${tenant:sqlstring})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Claude cost from usage_daily, whole UTC days in the range."
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Error rate",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "eshop-metrics"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "eshop-metrics"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT (count(*) FILTER (WHERE status = 'error'))::float8 / nullif(count(*), 0) AS value FROM metrics_answers WHERE $__timeFilter(created_at) AND tenant_id IN (${tenant:sqlstring}) AND status IN ('complete', 'error')"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.05
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Failed answers / (complete + failed). Alert: over 5 % in 15 minutes."
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Time to first token p50",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "eshop-metrics"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "eshop-metrics"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY ttft_ms) / 1000.0 AS value FROM metrics_answers WHERE $__timeFilter(created_at) AND tenant_id IN (${tenant:sqlstring}) AND status = 'complete'"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 2.5
+              },
+              {
+                "color": "red",
+                "value": 4
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Time to first token p95",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "eshop-metrics"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "eshop-metrics"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT percentile_cont(0.95) WITHIN GROUP (ORDER BY ttft_ms) / 1000.0 AS value FROM metrics_answers WHERE $__timeFilter(created_at) AND tenant_id IN (${tenant:sqlstring}) AND status = 'complete'"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 2.5
+              },
+              {
+                "color": "red",
+                "value": 4
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Target 2.5 s (guide §10.2). Alert: over 4 s in 15 minutes."
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Cache hit rate",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "eshop-metrics"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "eshop-metrics"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sum(tokens_cached)::float8 / nullif(sum(tokens_input + tokens_cached), 0) AS value FROM metrics_usage_daily WHERE date BETWEEN $__timeFrom()::date AND $__timeTo()::date AND tenant_id IN (${tenant:sqlstring})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Prompt tokens read from Anthropic's cache / all prompt tokens (input counts cache writes)."
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Answers per hour",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "eshop-metrics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "eshop-metrics"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT $__timeGroupAlias(created_at, '1h'), tenant_id AS metric, count(*) AS value FROM metrics_answers WHERE $__timeFilter(created_at) AND tenant_id IN (${tenant:sqlstring}) GROUP BY 1, 2 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Time to first token per hour",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "eshop-metrics"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "eshop-metrics"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT $__timeGroupAlias(created_at, '1h'), percentile_cont(0.5) WITHIN GROUP (ORDER BY ttft_ms) / 1000.0 AS \"p50\", percentile_cont(0.95) WITHIN GROUP (ORDER BY ttft_ms) / 1000.0 AS \"p95\" FROM metrics_answers WHERE $__timeFilter(created_at) AND tenant_id IN (${tenant:sqlstring}) AND status = 'complete' GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Error rate per hour",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "eshop-metrics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "eshop-metrics"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT $__timeGroupAlias(created_at, '1h'), tenant_id AS metric, (count(*) FILTER (WHERE status = 'error'))::float8 / nullif(count(*), 0) AS value FROM metrics_answers WHERE $__timeFilter(created_at) AND tenant_id IN (${tenant:sqlstring}) AND status IN ('complete', 'error') GROUP BY 1, 2 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Cost per day",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "eshop-metrics"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "eshop-metrics"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT date::timestamptz AS time, tenant_id AS metric, cost_usd AS value FROM metrics_usage_daily WHERE date BETWEEN $__timeFrom()::date AND $__timeTo()::date AND tenant_id IN (${tenant:sqlstring}) ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "stacking": {
+              "mode": "normal"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "table",
+      "title": "Per shop",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "eshop-metrics"
+      },
+      "description": "Range figures, plus this UTC month's budget. A shop without its own budget uses the default_budget_usd variable, which must match DEFAULT_TENANT_MONTHLY_BUDGET_USD of the API.",
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "eshop-metrics"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH a AS (\n  SELECT tenant_id, count(*) AS answers,\n    (count(*) FILTER (WHERE status = 'error'))::float8 / nullif(count(*) FILTER (WHERE status IN ('complete', 'error')), 0) AS error_rate,\n    percentile_cont(0.5) WITHIN GROUP (ORDER BY ttft_ms) FILTER (WHERE status = 'complete') / 1000.0 AS ttft_p50,\n    percentile_cont(0.95) WITHIN GROUP (ORDER BY ttft_ms) FILTER (WHERE status = 'complete') / 1000.0 AS ttft_p95\n  FROM metrics_answers WHERE $__timeFilter(created_at) AND tenant_id IN (${tenant:sqlstring}) GROUP BY tenant_id\n), u AS (\n  SELECT tenant_id, sum(cost_usd) AS cost_usd,\n    sum(tokens_cached)::float8 / nullif(sum(tokens_input + tokens_cached), 0) AS cache_hit_rate\n  FROM metrics_usage_daily WHERE date BETWEEN $__timeFrom()::date AND $__timeTo()::date AND tenant_id IN (${tenant:sqlstring}) GROUP BY tenant_id\n)\nSELECT b.tenant_name AS \"Shop\", b.tenant_id AS \"Tenant\", b.tenant_status AS \"Status\",\n  coalesce(a.answers, 0) AS \"Answers\", a.error_rate AS \"Error rate\", a.ttft_p50 AS \"TTFT p50\", a.ttft_p95 AS \"TTFT p95\",\n  coalesce(u.cost_usd, 0) AS \"Cost\", u.cache_hit_rate AS \"Cache hit rate\",\n  b.spent_usd AS \"Spent this month\", coalesce(b.budget_usd, $default_budget_usd) AS \"Monthly budget\",\n  b.spent_usd / nullif(coalesce(b.budget_usd, $default_budget_usd), 0) AS \"Budget used\",\n  b.alert_level AS \"Budget alert\"\nFROM metrics_budget b LEFT JOIN a USING (tenant_id) LEFT JOIN u USING (tenant_id)\nWHERE b.tenant_id IN (${tenant:sqlstring})\nORDER BY \"Budget used\" DESC NULLS LAST, \"Answers\" DESC"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Error rate"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.05
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "TTFT p50"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 2.5
+                    },
+                    {
+                      "color": "red",
+                      "value": 4
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "TTFT p95"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 2.5
+                    },
+                    {
+                      "color": "red",
+                      "value": 4
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cost"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Spent this month"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Monthly budget"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cache hit rate"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Budget used"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.8
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

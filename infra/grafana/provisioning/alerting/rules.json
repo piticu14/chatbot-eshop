@@ -1,0 +1,229 @@
+{
+  "apiVersion": 1,
+  "groups": [
+    {
+      "orgId": 1,
+      "name": "eshop-chat",
+      "folder": "eshop-chat",
+      "interval": "1m",
+      "rules": [
+        {
+          "uid": "answer-error-rate",
+          "title": "Answer error rate over 5%",
+          "condition": "C",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 900,
+                "to": 0
+              },
+              "datasourceUid": "eshop-metrics",
+              "model": {
+                "refId": "A",
+                "format": "table",
+                "rawQuery": true,
+                "editorMode": "code",
+                "rawSql": "SELECT tenant_id, (count(*) FILTER (WHERE status = 'error'))::float8 / count(*) AS value FROM metrics_answers WHERE created_at > now() - interval '15 minutes' AND status IN ('complete', 'error') GROUP BY tenant_id HAVING count(*) >= 10"
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "reduce",
+                "expression": "A",
+                "reducer": "last",
+                "settings": {
+                  "mode": "dropNN"
+                }
+              }
+            },
+            {
+              "refId": "C",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "C",
+                "type": "threshold",
+                "expression": "B",
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [0.05]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "OK",
+          "execErrState": "Error",
+          "for": "5m",
+          "labels": {
+            "severity": "critical",
+            "service": "eshop-chat"
+          },
+          "annotations": {
+            "summary": "Answers are failing for a shop",
+            "description": "More than 5% of a shop's answers in the last 15 minutes failed (at least 10 answers). Tenant: {{ $labels.tenant_id }}, rate: {{ $values.B }}."
+          },
+          "isPaused": false
+        },
+        {
+          "uid": "ttft-p95",
+          "title": "Time to first token p95 over 4 s",
+          "condition": "C",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 900,
+                "to": 0
+              },
+              "datasourceUid": "eshop-metrics",
+              "model": {
+                "refId": "A",
+                "format": "table",
+                "rawQuery": true,
+                "editorMode": "code",
+                "rawSql": "SELECT tenant_id, percentile_cont(0.95) WITHIN GROUP (ORDER BY ttft_ms) / 1000.0 AS value FROM metrics_answers WHERE created_at > now() - interval '15 minutes' AND status = 'complete' AND ttft_ms IS NOT NULL GROUP BY tenant_id HAVING count(*) >= 10"
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "reduce",
+                "expression": "A",
+                "reducer": "last",
+                "settings": {
+                  "mode": "dropNN"
+                }
+              }
+            },
+            {
+              "refId": "C",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "C",
+                "type": "threshold",
+                "expression": "B",
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [4]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "OK",
+          "execErrState": "Error",
+          "for": "5m",
+          "labels": {
+            "severity": "critical",
+            "service": "eshop-chat"
+          },
+          "annotations": {
+            "summary": "Answers start slowly for a shop",
+            "description": "p95 time to the first word over the last 15 minutes is above 4 s (at least 10 answers). Tenant: {{ $labels.tenant_id }}, p95: {{ $values.B }} s."
+          },
+          "isPaused": false
+        },
+        {
+          "uid": "tenant-budget-80",
+          "title": "Tenant at 80% of its monthly budget",
+          "condition": "C",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 900,
+                "to": 0
+              },
+              "datasourceUid": "eshop-metrics",
+              "model": {
+                "refId": "A",
+                "format": "table",
+                "rawQuery": true,
+                "editorMode": "code",
+                "rawSql": "SELECT tenant_id, alert_level::float8 AS value FROM metrics_budget WHERE alert_level > 0"
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "reduce",
+                "expression": "A",
+                "reducer": "last",
+                "settings": {
+                  "mode": "dropNN"
+                }
+              }
+            },
+            {
+              "refId": "C",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "C",
+                "type": "threshold",
+                "expression": "B",
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gte",
+                      "params": [80]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "OK",
+          "execErrState": "Error",
+          "for": "0s",
+          "labels": {
+            "severity": "critical",
+            "service": "eshop-chat"
+          },
+          "annotations": {
+            "summary": "A shop has used 80% of its monthly budget",
+            "description": "Tenant {{ $labels.tenant_id }} reached {{ $values.B }}% of its budget this month; at 100% its answers stop."
+          },
+          "isPaused": false
+        }
+      ]
+    }
+  ]
+}
