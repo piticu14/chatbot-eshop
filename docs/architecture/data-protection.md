@@ -47,7 +47,7 @@
 | Usage and cost totals | Aggregation | Postgres `usage_daily` | Stripe (B-14, numbers only) | Billing, budgets | Kept (no personal data) |
 | Merchant accounts (name, e-mail, password hash, language, team roles) | Dashboard sign-up (B-12) | Postgres schema `auth`, own database user | – | Dashboard sign-in, invitations | While the account exists; deleted with the tenant |
 | Merchant sessions (token, IP address, browser) | Sign-in | Postgres `auth.session` | – | Staying signed in | 7 days after the last use |
-| Sign-in rate-limit counters (IP address) | Sign-in, sign-up | Postgres `auth.rate_limit` | – | Abuse protection | Overwritten each window; cleanup with the retention job |
+| Sign-in rate-limit counters (IP address) | Sign-in, sign-up | Postgres `auth.rate_limit` | – | Abuse protection | 24 hours (nightly job) |
 | E-mails to merchants (verification, reset, invitations, budget warnings) | API, worker | – | E-mail provider (locally Mailpit, nothing leaves the machine) | Account and budget notices | Provider's retention |
 
 **Never collected:** payment card data, passwords, health or other special-category data. The system prompt tells the bot not to ask for such data. The widget shows a short notice not to enter it.
@@ -110,18 +110,21 @@
 
 ## 5. Retention schedule (owner decision, 14 Dec 2026)
 
-Pilot defaults. A merchant can choose **shorter** periods (the retention step after B-12). Longer periods need a new decision.
+Pilot defaults. A merchant can choose **shorter** periods: 30, 60, 90 or 180 days for conversations, in the dashboard (ADR 0014). Longer periods need a new decision.
 
 | Data | Retention | How |
 |---|---|---|
-| Conversations and messages | **180 days** after the last message | Daily deletion job (B-08/B-11) |
-| Tool-call logs (arguments already redacted) | **30 days** | Daily deletion job |
+| Conversations and messages | **180 days** after the last message (or the merchant's shorter choice) | Nightly job in the worker (ADR 0014) |
+| Tool-call logs (arguments already redacted) | **30 days** | Nightly job |
+| Removed products and pages | **30 days** after removal | Nightly job (once out of the search index) |
+| Merchant sessions, e-mail links, invitations | Until they expire | Nightly job |
+| Sign-in rate-limit counters (contain IP) | **24 hours** | Nightly job |
 | Application logs | **14 days** | Log rotation |
 | Traces (Langfuse) | **30 days** | Langfuse project retention setting (Pro and above; Hobby shows 30 days of data, B-11: confirm deletion with Langfuse before B-13) |
 | Rate-limit keys (contain IP) | **≤ 24 hours** | Redis TTL |
 | Usage and cost totals | Kept | No personal data |
 | Catalogue and pages | While the tenant is active | Deleted within 30 days after the tenant leaves |
-| Everything of a tenant | Deleted within **30 days of contract end** | Mirrors Anthropic's DPA timeline |
+| Everything of a tenant | Deleted within **30 days of contract end** | Mirrors Anthropic's DPA timeline. When the owner deletes the shop in the dashboard: chat off at once, everything (database, search index, team accounts in no other shop) deleted after **14 days** (ADR 0014) |
 
 Backups follow the same periods: a deleted row disappears from backups when the backup rotates out. Backup rotation is ≤ 30 days.
 
@@ -146,7 +149,7 @@ Backups follow the same periods: a deleted row disappears from backups when the 
 
   The search is always limited to that merchant's tenant.
 - **Access:** we export as JSON.
-- **Deletion:** we delete in Postgres and Qdrant (Qdrant holds no conversations, only catalogue data). Anthropic's copy expires under its 30-day retention. We can't delete it earlier, and the DPA checklist says so.
+- **Deletion:** the merchant deletes a conversation in the dashboard (conversation detail, "Delete conversation"; ADR 0014); the operator can still delete by visitor ID or `customer_ref`. Qdrant holds no conversations, only catalogue data. Anthropic's copy expires under its 30-day retention. We can't delete it earlier, and the DPA checklist says so.
 - **Target:** done within 14 days, so the merchant can answer within the one-month GDPR deadline.
 
 ## 8. Security incidents

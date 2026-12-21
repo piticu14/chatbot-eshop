@@ -504,6 +504,7 @@ Repository layout (stack doc §5.3, extended):
   - **Settings in answers:** tone and extra topics go into the prompt's `<shop>` block as data.
   - **E-mail:** SMTP (Mailpit locally, http://127.0.0.1:18025). The worker sends the merchant's 80 %/100 % budget e-mails from the `budget_alerts` outbox.
   - **Tests:** database rights and functions, merchant API (sessions, roles, origin checks, tenant isolation), e-mail, budget e-mails, and the done-when path in a browser (`apps/dashboard/e2e`, in `pnpm e2e`).
+- **Retention and shop deletion (after B-12, 2026-12-21):** ADR 0014. A nightly worker job deletes conversations past the shop's retention (180 days, or 30/60/90 chosen in the dashboard), tool calls after 30 days, removed products and pages after 30 days, and expired sign-in data. The owner can delete the shop: the chat stops at once and everything (database, search index, team accounts in no other shop) is deleted after 14 days unless the owner cancels. Merchants can delete one conversation for a shopper's request. `pnpm --filter worker retention` runs the job now.
 
 ### B-13 Pilot
 - **Tasks:** run on the demo shop, then on 1–3 friendly merchants (with a signed DPA, S-04) for 2–4 weeks; weekly review of negative feedback; failing questions go into the dataset.
