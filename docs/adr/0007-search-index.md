@@ -36,7 +36,7 @@ not English. All shops share the infrastructure, and a search must never return 
      page title and heading path.
 5. **Search** (`index.search({ tenantId, siteId, query, type, filters })`):
    - 30 dense and 30 keyword candidates are merged by RRF.
-   - Products are grouped by product key (`groupId ?? externalId`), one hit per product.
+   - Products are grouped by product key (`groupId ?? externalId`), one hit per product. Grouped in our code from the merged list, not with Qdrant's `query/groups`: in Qdrant 1.20 that API scored products from neither list at the top rank (found by a flaky CI test, 2026-12-21).
    - The top 20 go to the optional `rerank-2.5-lite` reranker, which drops candidates below 0.45.
    - The top 5 (at most 8) are returned.
    - Filters: price range, in stock, category (any level of the path), page kinds, language.

@@ -185,14 +185,14 @@ export function createSearchIndex(options: SearchIndexOptions): SearchIndex {
 
     let candidates: { score: number; payload: Record<string, unknown> }[];
     if (request.type === 'product') {
-      // Variants share a product key; one hit per product, the best-matching variant.
-      const result = await client.queryGroups(collection, {
+      // Variants share a product key; one hit per product, the best-matching variant. Grouped here,
+      // not with Qdrant's query/groups: there (v1.20) RRF over prefetches scored products that are
+      // in neither list at the top rank, so unrelated products pushed out exact code matches.
+      const result = await client.query(collection, {
         ...common,
-        group_by: 'product_key',
-        group_size: 1,
-        limit: CANDIDATES,
+        limit: prefetch.length * PREFETCH,
       } as never);
-      candidates = result.groups.flatMap((g) => g.hits.slice(0, 1)).map(toCandidate);
+      candidates = bestPerProduct(result.points.map(toCandidate)).slice(0, CANDIDATES);
     } else {
       const result = await client.query(collection, { ...common, limit: CANDIDATES } as never);
       candidates = result.points.map(toCandidate);
@@ -337,6 +337,17 @@ function filterConditions(request: SearchRequest): object[] {
 
 function toCandidate(point: { score: number; payload?: Record<string, unknown> | null }) {
   return { score: point.score, payload: point.payload ?? {} };
+}
+
+/** Keeps the first (best-ranked) point of each product key, in rank order. */
+function bestPerProduct<T extends { payload: Record<string, unknown> }>(points: T[]): T[] {
+  const seen = new Set<unknown>();
+  return points.filter((p) => {
+    const key = p.payload.product_key;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 function toHit(
