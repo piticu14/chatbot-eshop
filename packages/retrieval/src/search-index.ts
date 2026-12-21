@@ -125,6 +125,8 @@ export interface SearchIndex {
   upsertItems(scope: Scope, items: IndexItem[], signal?: AbortSignal): Promise<void>;
   /** Removes all points of these items. */
   removeItems(scope: Scope, itemIds: string[]): Promise<void>;
+  /** Removes every point of one site: a deleted shop (ADR 0014). */
+  removeSite(scope: Scope): Promise<void>;
   search(request: SearchRequest & { type: 'product' }): Promise<ProductHit[]>;
   search(request: SearchRequest & { type: 'page' }): Promise<PageHit[]>;
   search(request: SearchRequest): Promise<SearchHit[]>;
@@ -322,6 +324,11 @@ export function createSearchIndex(options: SearchIndexOptions): SearchIndex {
           must: [...scopeConditions(scope), { key: 'item_id', match: { any: itemIds } }],
         },
       });
+    },
+
+    async removeSite(scope) {
+      assertScope(scope);
+      await client.delete(collection, { wait: true, filter: { must: scopeConditions(scope) } });
     },
 
     search: search as SearchIndex['search'],

@@ -244,6 +244,23 @@ describe('writes', () => {
     expect(await index.search({ ...other, query: 'Smazat', type: 'product' })).toHaveLength(1);
   });
 
+  it('removes a whole site, and nothing of another site of the same tenant', async () => {
+    const s = shop();
+    const sibling = { tenantId: s.tenantId, siteId: fakeId('site') };
+    const item = product({ name: 'Celý web pryč' });
+    await index.upsertItems(s, [productItem(item), pageItem(page({ title: 'Doprava' }))]);
+    await index.upsertItems(sibling, [productItem(item)]);
+
+    await index.removeSite(s);
+    expect(await index.search({ ...s, query: 'Celý web pryč', type: 'product' })).toEqual([]);
+    expect(await index.search({ ...s, query: 'Doprava', type: 'page' })).toEqual([]);
+    expect(
+      await index.search({ ...sibling, query: 'Celý web pryč', type: 'product' }),
+    ).toHaveLength(1);
+    // @ts-expect-error the site is required: never a tenant-wide or collection-wide delete
+    await expect(index.removeSite({ tenantId: s.tenantId })).rejects.toThrow('siteId');
+  });
+
   it('rejects an existing collection with another vector size', async () => {
     const other = createSearchIndex({
       url: QDRANT_URL,

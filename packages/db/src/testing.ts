@@ -109,3 +109,15 @@ export async function setTenantStatus(
     ),
   );
 }
+
+/** Moves a scheduled shop deletion into the past, as if the grace period were over (ADR 0014). */
+export async function endDeletionGrace(owner: string, tenantId: string): Promise<void> {
+  await withOwner(owner, (db) =>
+    runWithTenant(db, tenantId, (tx) =>
+      tx
+        .update(tenants)
+        .set({ deleteAfter: new Date(Date.now() - 1000) })
+        .where(eq(tenants.id, tenantId)),
+    ),
+  );
+}

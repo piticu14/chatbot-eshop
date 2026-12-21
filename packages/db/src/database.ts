@@ -43,6 +43,11 @@ export interface UnsentBudgetAlert {
   level: number;
 }
 
+export interface TenantRetention {
+  tenantId: string;
+  retentionDays: number;
+}
+
 export interface Database {
   /** The only way to read or write tenant data. The tenant ID comes from the verified visitor JWT. */
   withTenant<T>(tenantId: string, fn: (tx: TenantTx) => Promise<T>): Promise<T>;
@@ -63,6 +68,18 @@ export interface Database {
   resolveMerchantTenant(organizationId: string): Promise<MerchantTenant | undefined>;
   /** Budget warnings not e-mailed yet, oldest first, across tenants (B-12). IDs only. */
   listUnsentBudgetAlerts(limit: number): Promise<UnsentBudgetAlert[]>;
+  /** A merchant's conversation retention, 30 to 180 days (ADR 0014). Undefined: no such tenant. */
+  setMerchantRetention(organizationId: string, days: number): Promise<number | undefined>;
+  /** Closes the shop now and deletes it after the grace period. Undefined: not an active shop. */
+  scheduleMerchantDeletion(organizationId: string): Promise<Date | undefined>;
+  /** Undoes a scheduled deletion within the grace period. */
+  cancelMerchantDeletion(organizationId: string): Promise<boolean>;
+  /** Deletes a closed tenant whose grace period is over; returns its organisation, if it did. */
+  deleteMerchantTenant(tenantId: string): Promise<string | undefined>;
+  /** Every tenant's conversation retention (the daily job). IDs and numbers only. */
+  listTenantRetention(): Promise<TenantRetention[]>;
+  /** Deleted shops whose grace period is over. */
+  listDueTenantDeletions(limit: number): Promise<string[]>;
   close(): Promise<void>;
 }
 
@@ -161,6 +178,43 @@ export async function connectDatabase(options: {
             from list_unsent_budget_alerts(${limit})`,
       );
       return result.rows.map((r) => ({ tenantId: r.tenant_id, month: r.month, level: r.level }));
+    },
+    async setMerchantRetention(organizationId, days) {
+      const result = await db.execute<{ days: number | null }>(
+        sql`select set_merchant_retention(${organizationId}, ${days}) as days`,
+      );
+      return result.rows[0]?.days ?? undefined;
+    },
+    async scheduleMerchantDeletion(organizationId) {
+      const result = await db.execute<{ at: string | Date | null }>(
+        sql`select schedule_merchant_deletion(${organizationId}) as at`,
+      );
+      const at = result.rows[0]?.at;
+      return at ? new Date(at) : undefined;
+    },
+    async cancelMerchantDeletion(organizationId) {
+      const result = await db.execute<{ ok: boolean }>(
+        sql`select cancel_merchant_deletion(${organizationId}) as ok`,
+      );
+      return result.rows[0]?.ok === true;
+    },
+    async deleteMerchantTenant(tenantId) {
+      const result = await db.execute<{ org: string | null }>(
+        sql`select delete_merchant_tenant(${tenantId}) as org`,
+      );
+      return result.rows[0]?.org ?? undefined;
+    },
+    async listTenantRetention() {
+      const result = await db.execute<{ tenant_id: string; retention_days: number }>(
+        sql`select tenant_id, retention_days from list_tenant_retention()`,
+      );
+      return result.rows.map((r) => ({ tenantId: r.tenant_id, retentionDays: r.retention_days }));
+    },
+    async listDueTenantDeletions(limit) {
+      const result = await db.execute<{ tenant_id: string }>(
+        sql`select tenant_id from list_due_tenant_deletions(${limit})`,
+      );
+      return result.rows.map((r) => r.tenant_id);
     },
     close: () => pool.end(),
   };

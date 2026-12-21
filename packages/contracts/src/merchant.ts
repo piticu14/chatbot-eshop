@@ -65,6 +65,10 @@ export const MeResponseSchema = z.strictObject({
         plan: z.string(),
         status: z.enum(['active', 'suspended', 'closed']),
         monthlyBudgetUsd: z.number(),
+        /** Days after the last message before a conversation is deleted (ADR 0014). */
+        retentionDays: z.number().int(),
+        /** Set when the owner deleted the shop: everything is deleted after this time. */
+        deleteAfter: z.iso.datetime().nullable(),
       }),
     })
     .nullable(),
@@ -224,3 +228,21 @@ export const UsageResponseSchema = z.strictObject({
   ),
 });
 export type UsageResponse = z.infer<typeof UsageResponseSchema>;
+
+/** Conversation retention a merchant may choose (data-protection §5, ADR 0014). */
+export const RETENTION_DAY_CHOICES = [30, 60, 90, 180] as const;
+export const RetentionRequestSchema = z.strictObject({
+  days: z.number().int().min(30).max(180),
+});
+export type RetentionRequest = z.infer<typeof RetentionRequestSchema>;
+
+/** The owner types the shop's name to delete it. */
+export const ShopDeletionRequestSchema = z.strictObject({
+  confirmName: z.string().min(1).max(200),
+});
+export type ShopDeletionRequest = z.infer<typeof ShopDeletionRequestSchema>;
+
+export const ShopDeletionResponseSchema = z.strictObject({
+  deleteAfter: z.iso.datetime(),
+});
+export type ShopDeletionResponse = z.infer<typeof ShopDeletionResponseSchema>;

@@ -586,3 +586,115 @@ async function tenantOf(browser: Browser): Promise<string | undefined> {
     ? (await api.database.resolveMerchantTenant(me.organization.id))?.tenantId
     : undefined;
 }
+
+describe('retention and deletion (ADR 0014)', () => {
+  async function addPerson(shop: { organizationId: string }, role: 'admin' | 'member') {
+    const { browser } = await newMerchant();
+    const me = (await (await browser.get('/v1/merchant/me')).json()) as { user: { id: string } };
+    await authDatabase.db.insert(authDatabase.schema.member).values({
+      id: `mem_${unique()}`,
+      organizationId: shop.organizationId,
+      userId: me.user.id,
+      role,
+      createdAt: new Date(),
+    });
+    await browser.post('/api/auth/organization/set-active', {
+      organizationId: shop.organizationId,
+    });
+    return browser;
+  }
+
+  async function chat(siteKey: string, text: string) {
+    const session = await api.post('/v1/chat/sessions', { siteKey }, { origin: SHOP_ORIGIN });
+    if (session.status !== 201) return session;
+    const { token } = (await session.json()) as { token: string };
+    await (await api.post('/v1/chat/messages', { text }, { origin: SHOP_ORIGIN, token })).text();
+    return session;
+  }
+
+  const tenantOf = async (browser: Browser) =>
+    (
+      (await (await browser.get('/v1/merchant/me')).json()) as {
+        organization: {
+          tenant: { status: string; retentionDays: number; deleteAfter: string | null };
+        };
+      }
+    ).organization.tenant;
+
+  it('lets owners and admins shorten retention to 30–180 days, and members only look', async () => {
+    const shop = await newShop();
+    expect(await tenantOf(shop.browser)).toMatchObject({ retentionDays: 180, deleteAfter: null });
+    const saved = await shop.browser.put('/v1/merchant/retention', { days: 30 });
+    expect(await saved.json()).toEqual({ retentionDays: 30 });
+    expect((await tenantOf(shop.browser)).retentionDays).toBe(30);
+    for (const days of [29, 181, 90.5]) {
+      expect((await shop.browser.put('/v1/merchant/retention', { days })).status).toBe(400);
+    }
+    const admin = await addPerson(shop, 'admin');
+    expect((await admin.put('/v1/merchant/retention', { days: 90 })).status).toBe(200);
+    const member = await addPerson(shop, 'member');
+    expect((await member.put('/v1/merchant/retention', { days: 60 })).status).toBe(403);
+    expect((await tenantOf(shop.browser)).retentionDays).toBe(90);
+  });
+
+  it('deletes one conversation on request, and only in its own shop', async () => {
+    const shop = await newShop();
+    const other = await newShop();
+    const site = await newSite(shop.browser);
+    await chat(site.siteKey, 'Smažte mě prosím');
+    const list = (await (await shop.browser.get('/v1/merchant/conversations')).json()) as {
+      conversations: { id: string }[];
+    };
+    const id = list.conversations[0]?.id ?? '';
+    expect(id).toMatch(/^conv_/);
+
+    const foreign = await other.browser.request('DELETE', `/v1/merchant/conversations/${id}`);
+    expect(foreign.status).toBe(404);
+    const member = await addPerson(shop, 'member');
+    expect((await member.request('DELETE', `/v1/merchant/conversations/${id}`)).status).toBe(403);
+    expect((await shop.browser.request('DELETE', `/v1/merchant/conversations/${id}`)).status).toBe(
+      204,
+    );
+    expect((await shop.browser.get(`/v1/merchant/conversations/${id}`)).status).toBe(404);
+    expect((await shop.browser.request('DELETE', `/v1/merchant/conversations/${id}`)).status).toBe(
+      404,
+    );
+  });
+
+  it('closes a deleted shop at once, lets the owner undo it, and no one else', async () => {
+    const shop = await newShop('Kola Konec');
+    const site = await newSite(shop.browser);
+    const admin = await addPerson(shop, 'admin');
+
+    expect((await admin.post('/v1/merchant/deletion', { confirmName: 'Kola Konec' })).status).toBe(
+      403,
+    );
+    const wrong = await shop.browser.post('/v1/merchant/deletion', { confirmName: 'Kola' });
+    expect(wrong.status).toBe(400);
+    const deleted = await shop.browser.post('/v1/merchant/deletion', {
+      confirmName: ' Kola Konec ',
+    });
+    expect(deleted.status).toBe(200);
+    const { deleteAfter } = (await deleted.json()) as { deleteAfter: string };
+    const days = (Date.parse(deleteAfter) - Date.now()) / 86_400_000;
+    expect(days).toBeGreaterThan(13.9);
+    expect(days).toBeLessThanOrEqual(14);
+
+    expect(await tenantOf(shop.browser)).toMatchObject({ status: 'closed', deleteAfter });
+    const sites = await shop.browser.get('/v1/merchant/sites');
+    expect(sites.status).toBe(403);
+    expect(await errorCode(sites)).toBe('shop_inactive');
+    expect((await chat(site.siteKey, 'Haló')).status).toBe(403);
+    // A second request does not move the date.
+    expect(
+      (await shop.browser.post('/v1/merchant/deletion', { confirmName: 'Kola Konec' })).status,
+    ).toBe(403);
+
+    expect((await admin.request('DELETE', '/v1/merchant/deletion')).status).toBe(403);
+    expect((await shop.browser.request('DELETE', '/v1/merchant/deletion')).status).toBe(204);
+    expect(await tenantOf(shop.browser)).toMatchObject({ status: 'active', deleteAfter: null });
+    expect((await shop.browser.get('/v1/merchant/sites')).status).toBe(200);
+    expect((await chat(site.siteKey, 'Haló')).status).toBe(201);
+    expect((await shop.browser.request('DELETE', '/v1/merchant/deletion')).status).toBe(404);
+  });
+});

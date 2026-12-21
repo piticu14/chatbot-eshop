@@ -10,6 +10,7 @@ import { loadConfig } from './config.ts';
 import { createHostLimiter } from './host-limiter.ts';
 import { indexSite } from './indexing.ts';
 import { log, logError } from './log.ts';
+import { runRetention } from './retention.ts';
 import { syncSource } from './sync.ts';
 import { startWorker } from './worker.ts';
 
@@ -60,6 +61,7 @@ const worker = await startWorker({
             dashboardUrl: config.BETTER_AUTH_URL,
           })
       : undefined,
+  retention: () => runRetention({ database, authDatabase, index: retrieval.index }),
 });
 log.info('worker started');
 

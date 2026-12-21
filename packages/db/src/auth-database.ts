@@ -1,5 +1,5 @@
 import { redact } from '@eshop-chat/contracts';
-import { and, asc, count, eq, inArray, like } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, like, lt, notExists, sql } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import * as authSchema from './auth-schema.ts';
@@ -33,8 +33,25 @@ export interface AuthDatabase {
   ownedOrganizations(userId: string): Promise<number>;
   /** The organisation the person joined first, where a new session starts. */
   firstOrganization(userId: string): Promise<string | undefined>;
+  /**
+   * A deleted shop's team (ADR 0014): the organisation with its members and invitations, and every
+   * member's account that belongs to no other organisation.
+   */
+  deleteOrganization(organizationId: string): Promise<{ accounts: number }>;
+  /** Expired sessions, e-mail links and invitations, and rate-limit counters older than a day. */
+  deleteExpired(now?: Date): Promise<ExpiredCounts>;
   close(): Promise<void>;
 }
+
+export interface ExpiredCounts {
+  sessions: number;
+  verifications: number;
+  invitations: number;
+  rateLimits: number;
+}
+
+/** Rate-limit rows hold an IP address: kept at most a day (data-protection §5). */
+const RATE_LIMIT_KEEP_MS = 24 * 3600 * 1000;
 
 export async function connectAuthDatabase(options: {
   url: string;
@@ -51,7 +68,7 @@ export async function connectAuthDatabase(options: {
     throw error;
   }
   const db = drizzle({ client: pool, schema: authSchema });
-  const { member, organization, user } = authSchema;
+  const { member, organization, user, session, verification, invitation, rateLimit } = authSchema;
 
   return {
     db,
@@ -101,6 +118,51 @@ export async function connectAuthDatabase(options: {
         .orderBy(asc(member.createdAt))
         .limit(1);
       return row?.id;
+    },
+    async deleteOrganization(organizationId) {
+      return db.transaction(async (tx) => {
+        const members = await tx
+          .select({ userId: member.userId })
+          .from(member)
+          .where(eq(member.organizationId, organizationId));
+        await tx
+          .update(session)
+          .set({ activeOrganizationId: null })
+          .where(eq(session.activeOrganizationId, organizationId));
+        await tx.delete(organization).where(eq(organization.id, organizationId));
+        const ids = members.map((m) => m.userId);
+        if (ids.length === 0) return { accounts: 0 };
+        const gone = await tx
+          .delete(user)
+          .where(
+            and(
+              inArray(user.id, ids),
+              notExists(tx.select({ one: sql`1` }).from(member).where(eq(member.userId, user.id))),
+            ),
+          )
+          .returning({ id: user.id });
+        return { accounts: gone.length };
+      });
+    },
+    async deleteExpired(now = new Date()) {
+      const [sessions, verifications, invitations, rateLimits] = await Promise.all([
+        db.delete(session).where(lt(session.expiresAt, now)).returning({ id: session.id }),
+        db
+          .delete(verification)
+          .where(lt(verification.expiresAt, now))
+          .returning({ id: verification.id }),
+        db.delete(invitation).where(lt(invitation.expiresAt, now)).returning({ id: invitation.id }),
+        db
+          .delete(rateLimit)
+          .where(lt(rateLimit.lastRequest, now.getTime() - RATE_LIMIT_KEEP_MS))
+          .returning({ id: rateLimit.id }),
+      ]);
+      return {
+        sessions: sessions.length,
+        verifications: verifications.length,
+        invitations: invitations.length,
+        rateLimits: rateLimits.length,
+      };
     },
     close: () => pool.end(),
   };

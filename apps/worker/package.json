@@ -8,6 +8,7 @@
     "dev": "node --env-file-if-exists=../../.env --watch src/main.ts",
     "source": "node --env-file=../../.env src/cli/source.ts",
     "index": "node --env-file=../../.env src/cli/index-site.ts",
+    "retention": "node --env-file=../../.env src/cli/retention.ts",
     "demo:sync": "node --env-file=../../.env src/cli/demo-sync.ts",
     "build": "tsdown",
     "start": "node dist/main.mjs",

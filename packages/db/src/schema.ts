@@ -76,6 +76,13 @@ const AVAILABILITIES = AvailabilitySchema.options as [Availability, ...Availabil
 /** `held`: saved, but deletions wait for a check because over half of the items were missing. */
 export const SYNC_STATUSES = ['ok', 'unchanged', 'held', 'failed'] as const;
 export const TENANT_STATUSES = ['active', 'suspended', 'closed'] as const;
+/** Conversation retention a merchant may choose (data-protection §5; owner decision 2026-12-14). */
+export const RETENTION_DAYS_MIN = 30;
+export const RETENTION_DAYS_MAX = 180;
+/** Tool-call logs, removed products and pages (data-protection §5). */
+export const TOOL_CALL_RETENTION_DAYS = 30;
+/** Owner decision 2026-12-21: a deleted shop can be restored for 14 days. */
+export const SHOP_DELETION_GRACE_DAYS = 14;
 export const MESSAGE_ROLES = ['user', 'assistant'] as const;
 export const MESSAGE_STATUSES = ['pending', 'complete', 'cancelled', 'error'] as const;
 export const FEEDBACK_VALUES = ['up', 'down'] as const;
@@ -95,11 +102,22 @@ export const tenants = pgTable(
      * tenants the operator made (demo shop, tests).
      */
     organizationId: text('organization_id').unique(),
+    /**
+     * Days after the last message before a conversation is deleted (data-protection §5). A merchant
+     * may choose a shorter period, never a longer one.
+     */
+    retentionDays: integer('retention_days').notNull().default(RETENTION_DAYS_MAX),
+    /** Set when the merchant deleted the shop (status `closed`): everything goes after this time. */
+    deleteAfter: at('delete_after'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     oneOf('tenants_status_check', t.status, TENANT_STATUSES),
+    check(
+      'tenants_retention_days_check',
+      sql`${t.retentionDays} between ${sql.raw(String(RETENTION_DAYS_MIN))} and ${sql.raw(String(RETENTION_DAYS_MAX))}`,
+    ),
     tenantIsolation(t.id),
     pgPolicy('resolver_read', { for: 'select', to: resolverRole, using: sql`true` }),
     pgPolicy('tenant_writer', {

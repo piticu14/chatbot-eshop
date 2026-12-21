@@ -10,6 +10,9 @@ import {
   MerchantOrderLookupRequestSchema,
   type MerchantSiteSettings,
   ReplaceSecretRequestSchema,
+  RetentionRequestSchema,
+  ShopDeletionRequestSchema,
+  type ShopDeletionResponse,
   type SiteDetail,
   SiteSettingsSchema,
   type SiteSummary,
@@ -25,13 +28,15 @@ import {
   eq,
   newId,
   PUSH_CONNECTOR_ID,
+  RETENTION_DAYS_MAX,
   type SecretBox,
   schema,
   sql,
   type TenantTx,
 } from '@eshop-chat/db';
 import type { AuthDatabase } from '@eshop-chat/db/auth';
-import { Hono } from 'hono';
+import { log } from '@eshop-chat/observability';
+import { type Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { ApiError } from '../errors.ts';
 import { readBody } from '../read-body.ts';
@@ -104,7 +109,12 @@ export function createMerchantRoutes(options: MerchantRoutesOptions) {
       if (tenant) {
         const [row] = await database.withTenant(tenant.tenantId, (tx) =>
           tx
-            .select({ plan: tenants.plan, budget: tenants.monthlyBudgetUsd })
+            .select({
+              plan: tenants.plan,
+              budget: tenants.monthlyBudgetUsd,
+              retentionDays: tenants.retentionDays,
+              deleteAfter: tenants.deleteAfter,
+            })
             .from(tenants)
             .where(eq(tenants.id, tenant.tenantId)),
         );
@@ -116,12 +126,52 @@ export function createMerchantRoutes(options: MerchantRoutesOptions) {
             plan: row?.plan ?? 'trial',
             status: tenant.tenantStatus,
             monthlyBudgetUsd: row?.budget ?? config.DEFAULT_TENANT_MONTHLY_BUDGET_USD,
+            retentionDays: row?.retentionDays ?? RETENTION_DAYS_MAX,
+            deleteAfter: iso(row?.deleteAfter ?? null),
           },
         };
       }
     }
     const body: MeResponse = { user, organization };
     return c.json(body);
+  });
+
+  /**
+   * Deleting the shop (ADR 0014): the owner only, with the shop's name typed. These two routes also
+   * work on a closed shop, so the owner can undo within the grace period.
+   */
+  const ownerOf = async (c: Context<MerchantEnv>) => {
+    const organizationId = c.get('organizationId');
+    const role =
+      organizationId && (await authDatabase.memberRole(organizationId, c.get('user').id));
+    if (!organizationId || !role)
+      throw new ApiError(409, 'no_organization', 'Create your shop first');
+    if (role !== 'owner')
+      throw new ApiError(403, 'forbidden', 'Only the owner can delete the shop');
+    return organizationId;
+  };
+
+  app.post('/deletion', async (c) => {
+    const organizationId = await ownerOf(c);
+    const { confirmName } = await readBody(c, ShopDeletionRequestSchema);
+    const name = await authDatabase.organizationName(organizationId);
+    if (!name || confirmName.trim() !== name.trim()) {
+      throw new ApiError(400, 'invalid_request', 'Type the shop name exactly to delete it');
+    }
+    const at = await database.scheduleMerchantDeletion(organizationId);
+    if (!at) throw new ApiError(403, 'shop_inactive', 'Only an active shop can be deleted here');
+    log.info('shop deletion scheduled', { deleteAfter: at.toISOString() });
+    const body: ShopDeletionResponse = { deleteAfter: at.toISOString() };
+    return c.json(body);
+  });
+
+  app.delete('/deletion', async (c) => {
+    const organizationId = await ownerOf(c);
+    if (!(await database.cancelMerchantDeletion(organizationId))) {
+      throw new ApiError(404, 'not_found', 'No deletion to cancel');
+    }
+    log.info('shop deletion cancelled');
+    return c.body(null, 204);
   });
 
   const shop = new Hono<ScopedEnv>();
@@ -459,6 +509,26 @@ export function createMerchantRoutes(options: MerchantRoutesOptions) {
       ...toSummary(result.head),
       messageList: result.list.map((m) => ({ ...m, createdAt: m.createdAt.toISOString() })),
     });
+  });
+
+  /** A shopper asked the merchant to delete their data (data-protection §7). */
+  shop.delete('/conversations/:id', async (c) => {
+    const { tenantId } = assertCanEdit(c);
+    const id = c.req.param('id');
+    const deleted = await inTenant(tenantId, (tx) =>
+      tx.delete(conversations).where(eq(conversations.id, id)).returning({ id: conversations.id }),
+    );
+    if (deleted.length === 0) throw new ApiError(404, 'not_found', 'Conversation not found');
+    log.info('conversation deleted by merchant', { conversationId: id });
+    return c.body(null, 204);
+  });
+
+  shop.put('/retention', async (c) => {
+    const { organizationId } = assertCanEdit(c);
+    const { days } = await readBody(c, RetentionRequestSchema);
+    const saved = await database.setMerchantRetention(organizationId, days);
+    if (saved === undefined) throw new ApiError(404, 'not_found', 'Shop not found');
+    return c.json({ retentionDays: saved });
   });
 
   shop.get('/usage', async (c) => {

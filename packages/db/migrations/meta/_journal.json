@@ -113,6 +113,20 @@
       "when": 1797852761816,
       "tag": "0015_merchant_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797858349107,
+      "tag": "0016_retention",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797858349657,
+      "tag": "0017_retention_functions",
+      "breakpoints": true
     }
   ]
 }

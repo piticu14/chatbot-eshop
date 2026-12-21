@@ -3,7 +3,7 @@
  * exposes tenant data through `withTenant()` alone. Migrations and seeding: `src/cli/`.
  */
 /** Query helpers for `withTenant()` callbacks, so callers use this package's Drizzle version. */
-export { and, asc, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
+export { and, asc, desc, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
 export { createApiKey, hashApiKey, PUSH_CONNECTOR_ID } from './api-keys.ts';
 export {
   deleteItems,
@@ -21,6 +21,7 @@ export {
   type MerchantTenant,
   type ResolvedApiKey,
   type ResolvedSite,
+  type TenantRetention,
   type UnindexedSite,
   type UnsentBudgetAlert,
 } from './database.ts';
@@ -35,5 +36,11 @@ export {
   type UnindexedProduct,
 } from './indexing.ts';
 export * as schema from './schema.ts';
+export {
+  RETENTION_DAYS_MAX,
+  RETENTION_DAYS_MIN,
+  SHOP_DELETION_GRACE_DAYS,
+  TOOL_CALL_RETENTION_DAYS,
+} from './schema.ts';
 export { createSecretBox, type SecretBox } from './secrets.ts';
 export type { TenantTx } from './tenant-scope.ts';

@@ -8,8 +8,9 @@ import type { SyncRequest, SyncSummary } from './sync.ts';
 
 /**
  * Three queues: `scan` looks once a minute for due sources and for sites with items waiting for the
- * search index, and sends budget e-mails; `sync` and `index` do the work. The plan lives in Postgres (`next_sync_at`,
- * `indexed_at`), so losing Redis loses nothing.
+ * search index, and sends budget e-mails; `sync` and `index` do the work; `maintenance` runs the
+ * nightly deletion job. The plan lives in Postgres (`next_sync_at`, `indexed_at`, retention dates),
+ * so losing Redis loses nothing.
  */
 const ATTEMPTS = 3;
 const SCAN_LIMIT = 500;
@@ -38,6 +39,10 @@ export interface WorkerOptions {
   prefix?: string;
   /** The budget e-mail outbox (B-12), run with each scan. A failure never stops the scan. */
   sendAlerts?: (() => Promise<unknown>) | undefined;
+  /** The daily deletion job (ADR 0014). */
+  retention?: (() => Promise<unknown>) | undefined;
+  /** Cron pattern in UTC; default once a night. */
+  retentionPattern?: string;
 }
 
 export async function startWorker(options: WorkerOptions) {
@@ -46,6 +51,7 @@ export async function startWorker(options: WorkerOptions) {
   const scans = new Queue('scan', common);
   const syncs = new Queue<SyncJob>('sync', common);
   const indexes = new Queue<IndexJob>('index', common);
+  const maintenance = new Queue('maintenance', common);
   const retry = {
     attempts: ATTEMPTS,
     backoff: { type: 'exponential', delay: options.retryDelayMs ?? 60_000 },
@@ -96,8 +102,15 @@ export async function startWorker(options: WorkerOptions) {
       },
     );
 
+  const runRetention = () =>
+    withLogContext({ jobId: 'retention' }, async () => {
+      const summary = await options.retention?.();
+      log.info('retention finished', { ...(summary as object) });
+    });
+
   const workers = [
     new Worker('scan', scan, common),
+    new Worker('maintenance', runRetention, { ...common, lockDuration: 600_000 }),
     new Worker<SyncJob>('sync', runSync, {
       ...common,
       concurrency: options.concurrency,
@@ -115,19 +128,29 @@ export async function startWorker(options: WorkerOptions) {
       logError(`Job ${worker.name} ${job?.id ?? ''} (attempt ${job?.attemptsMade ?? '?'})`, error),
     );
   }
-  for (const queue of [scans, syncs, indexes])
+  for (const queue of [scans, syncs, indexes, maintenance])
     queue.on('error', (e) => logError(`Queue ${queue.name}`, e));
   await scans.upsertJobScheduler(
     'scan-due-sources',
     { every: options.scanEveryMs ?? 60_000 },
     { name: 'scan', opts: { removeOnComplete: true, removeOnFail: 10 } },
   );
+  if (options.retention) {
+    // One job for all worker processes; the next night retries anything that failed.
+    await maintenance.upsertJobScheduler(
+      'retention-daily',
+      { pattern: options.retentionPattern ?? '30 2 * * *', tz: 'UTC' },
+      { name: 'retention', opts: { removeOnComplete: true, removeOnFail: 10 } },
+    );
+  } else {
+    await maintenance.removeJobScheduler('retention-daily');
+  }
 
   return {
     async close() {
       shutdown.abort(new Error('The worker is shutting down'));
       await Promise.all(workers.map((w) => w.close()));
-      await Promise.all([scans.close(), syncs.close(), indexes.close()]);
+      await Promise.all([scans.close(), syncs.close(), indexes.close(), maintenance.close()]);
     },
   };
 }
